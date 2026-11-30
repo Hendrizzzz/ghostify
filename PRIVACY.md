@@ -1,6 +1,6 @@
 # Privacy Policy for Ghostify
 
-**Last Updated:** November 30, 2026
+**Last Updated:** December 1, 2026
 
 ## 1. Introduction
 Ghostify ("we," "our," or "the Extension") is a browser extension designed to enhance user privacy on social media platforms by preventing the transmission of "read receipts," "typing indicators," and "story view" telemetry. We are committed to protecting your personal information and your right to privacy.
@@ -54,6 +54,14 @@ works differently and is optional.
     stats, follower lists, and downloads stay in your browser. They are not sent
     to Ghostify or anyone else. Unsent-message recovery keeps text for 7 days,
     then deletes it.
+*   **Pro fix feed:** Pro users' browsers fetch a small signed "fix feed" from
+    Ghostify's server about every 6 hours. The feed holds only short settings
+    and on/off switches for Pro features. It contains no code. The request
+    carries no license key, account, or personal data. Free users never fetch
+    the feed.
+*   **Optional site access:** Some Pro modules need access to extra sites, for
+    example WhatsApp Web or Telegram Web. Your browser asks for this permission
+    only when you turn that module on. You can remove the permission at any time.
 *   **Your control:** You can export or delete all Pro data from the Pro hub. You
     can also release a device from your license.
 *   **Chrome Web Store:** The Pro listing declares the license key as
