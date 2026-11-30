@@ -12,6 +12,7 @@ export function Header({ store, base, extra }: { store: Store; base: string; ext
       </a>
       <nav aria-label="Primary">
         <a href={`${base}/status`}>Status</a>
+        <a href={`${base}/pro`}>Pro</a>
         <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
           Source
         </a>
