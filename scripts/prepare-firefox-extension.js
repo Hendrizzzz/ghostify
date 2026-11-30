@@ -26,8 +26,38 @@ function addPackageFile(files, file, label) {
     files.add(normalized);
 }
 
+// Translation files: one messages.json per folder in dist/_locales. The
+// default_locale folder must exist, or the browser rejects the package.
+function collectLocaleFiles(manifest) {
+    const files = [];
+    const localesDir = path.join(repoRoot, "dist", "_locales");
+    if (fs.existsSync(localesDir)) {
+        for (const entry of fs.readdirSync(localesDir, {
+            withFileTypes: true,
+        })) {
+            if (entry.isDirectory() && /^[A-Za-z0-9_]+$/.test(entry.name)) {
+                files.push(`_locales/${entry.name}/messages.json`);
+            }
+        }
+    }
+    const defaultLocale = manifest.default_locale;
+    if (defaultLocale) {
+        if (!files.includes(`_locales/${defaultLocale}/messages.json`)) {
+            throw new Error(
+                `Missing Firefox package asset: _locales/${defaultLocale}/messages.json (default_locale)`,
+            );
+        }
+    } else if (files.length) {
+        throw new Error(
+            "dist/_locales exists but the Firefox manifest has no default_locale",
+        );
+    }
+    return files;
+}
+
 function collectManifestFiles(manifest) {
     const files = new Set(["manifest.json", ...staticPackageAssets]);
+    for (const file of collectLocaleFiles(manifest)) files.add(file);
 
     for (const [index, script] of (
         manifest.background?.scripts || []

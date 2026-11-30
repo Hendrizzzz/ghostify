@@ -1,0 +1,328 @@
+{
+    "statusSummaryReview": {
+        "message": "Review",
+        "description": "Short word in the header pill when the public status needs review or cannot load."
+    },
+    "statusLoadingTooltip": {
+        "message": "Public status details are loading.",
+        "description": "Tooltip on the header status pill while the public status loads."
+    },
+    "statusUnavailableTooltip": {
+        "message": "Public status details are temporarily unavailable.",
+        "description": "Tooltip on the header status pill when the public status feed cannot be reached."
+    },
+    "statusOpenStatusPage": {
+        "message": "Open the public status page for the latest review.",
+        "description": "Tooltip on the header status pill when the feed has no title to show."
+    },
+    "statusAriaDefault": {
+        "message": "Open Ghostify status page. Verification needs review.",
+        "description": "Screen reader label of the header status pill before the status loads."
+    },
+    "statusAriaVerified": {
+        "message": "Open Ghostify status page. Verified $DATE$.",
+        "description": "Screen reader label of the header status pill when verified. The placeholder is a short date such as Jul 18.",
+        "placeholders": {
+            "date": {
+                "content": "$1",
+                "example": "Jul 18"
+            }
+        }
+    },
+    "statusAriaReview": {
+        "message": "Open Ghostify status page. Reports or review recorded $DATE$.",
+        "description": "Screen reader label of the header status pill when reports or review are recorded. The placeholder is a short date.",
+        "placeholders": {
+            "date": {
+                "content": "$1",
+                "example": "Jul 18"
+            }
+        }
+    },
+    "statusAriaUnavailable": {
+        "message": "Open Ghostify status page. Public status feed unavailable.",
+        "description": "Screen reader label of the header status pill when the feed cannot load."
+    },
+    "statusAriaPaused": {
+        "message": "Open Ghostify status page. Ghostify is paused.",
+        "description": "Screen reader label of the header status pill while Ghostify is paused."
+    },
+    "brandLinkAria": {
+        "message": "Open the Ghostify website",
+        "description": "Screen reader label of the Ghostify logo link."
+    },
+    "openInstagramAria": {
+        "message": "Open Instagram",
+        "description": "Screen reader label of the Instagram heading link. Instagram is a brand name."
+    },
+    "openFacebookAria": {
+        "message": "Open Facebook",
+        "description": "Screen reader label of the Facebook heading link. Facebook is a brand name."
+    },
+    "openMessengerAria": {
+        "message": "Open Messenger",
+        "description": "Screen reader label of the Messenger heading link. Messenger is a brand name."
+    },
+    "rowHideSeen": {
+        "message": "Hide Seen",
+        "description": "Switch label. Seen is the read receipt shown in chats."
+    },
+    "rowHideTyping": {
+        "message": "Hide Typing",
+        "description": "Switch label. Typing is the typing indicator shown in chats."
+    },
+    "rowHideStory": {
+        "message": "Hide Story Views",
+        "description": "Switch label. Story views is the list of people who watched a story."
+    },
+    "ariaIgSeen": {
+        "message": "Hide Instagram seen receipts",
+        "description": "Screen reader label of the Instagram Seen switch."
+    },
+    "ariaIgTyping": {
+        "message": "Hide Instagram typing indicator",
+        "description": "Screen reader label of the Instagram Typing switch."
+    },
+    "ariaIgStory": {
+        "message": "Hide Instagram story views",
+        "description": "Screen reader label of the Instagram Story views switch."
+    },
+    "ariaMsgSeen": {
+        "message": "Hide Messenger and Facebook seen receipts",
+        "description": "Screen reader label of the Messenger and Facebook Seen switch."
+    },
+    "ariaMsgTyping": {
+        "message": "Hide Messenger and Facebook typing indicator",
+        "description": "Screen reader label of the Messenger and Facebook Typing switch."
+    },
+    "ariaMsgStory": {
+        "message": "Hide Messenger and Facebook story views",
+        "description": "Screen reader label of the Messenger and Facebook Story views switch."
+    },
+    "countOn": {
+        "message": "$ENABLED$ of $TOTAL$ on",
+        "description": "Count above each group of switches. Placeholders are the number of switches that are on and the total.",
+        "placeholders": {
+            "enabled": {
+                "content": "$1",
+                "example": "2"
+            },
+            "total": {
+                "content": "$2",
+                "example": "3"
+            }
+        }
+    },
+    "rateLink": {
+        "message": "Rate Ghostify",
+        "description": "Footer link that opens the store page to rate the extension. Keep it short, no longer than the English text, because the footer is narrow."
+    },
+    "rateAriaChrome": {
+        "message": "Rate Ghostify on the Chrome Web Store",
+        "description": "Screen reader label of the rating link in Chrome."
+    },
+    "rateTooltipChrome": {
+        "message": "Enjoying Ghostify? Leave a quick rating on the Chrome Web Store.",
+        "description": "Tooltip of the rating link in Chrome."
+    },
+    "rateAriaEdge": {
+        "message": "Rate Ghostify on Microsoft Edge Add-ons",
+        "description": "Screen reader label of the rating link in Edge."
+    },
+    "rateTooltipEdge": {
+        "message": "Enjoying Ghostify? Leave a quick rating on Microsoft Edge Add-ons.",
+        "description": "Tooltip of the rating link in Edge."
+    },
+    "rateAriaFirefox": {
+        "message": "Rate Ghostify on Firefox Add-ons",
+        "description": "Screen reader label of the one-time rating link in Firefox."
+    },
+    "helpFeedbackLink": {
+        "message": "Help & feedback",
+        "description": "Footer button that opens the help and feedback menu. Keep it short, no longer than the English text, because the footer is narrow."
+    },
+    "helpFeedbackTooltip": {
+        "message": "Helpful bug reports or ideas will be credited in release notes and on the website, with permission.",
+        "description": "Tooltip of the help and feedback button."
+    },
+    "soundAria": {
+        "message": "Sound effects",
+        "description": "Screen reader label of the sound button before its state is known."
+    },
+    "soundOnAria": {
+        "message": "Sound effects on",
+        "description": "Screen reader label of the sound button when sound is on."
+    },
+    "soundOffAria": {
+        "message": "Sound effects off",
+        "description": "Screen reader label of the sound button when sound is off."
+    },
+    "optionsAria": {
+        "message": "Options",
+        "description": "Screen reader label of the small footer button that opens two display options."
+    },
+    "optionsMenuAria": {
+        "message": "Display options",
+        "description": "Screen reader label of the group of two display options."
+    },
+    "helpMenuAria": {
+        "message": "Help and feedback options",
+        "description": "Screen reader label of the help and feedback menu."
+    },
+    "helpReportTitle": {
+        "message": "Report on GitHub",
+        "description": "Help menu item title. GitHub is a brand name."
+    },
+    "helpReportNote": {
+        "message": "Guided form, public",
+        "description": "Help menu item note under the GitHub title."
+    },
+    "helpReportAria": {
+        "message": "Get help or share feedback using a guided GitHub form",
+        "description": "Screen reader label of the GitHub help item."
+    },
+    "helpCopyTitle": {
+        "message": "Copy email address",
+        "description": "Help menu item title that copies the support email address."
+    },
+    "helpCopiedTitle": {
+        "message": "Copied to clipboard",
+        "description": "Help menu item title for a moment after the address was copied."
+    },
+    "helpCopyAria": {
+        "message": "Copy email address $EMAIL$",
+        "description": "Screen reader label of the copy button. The placeholder is the email address.",
+        "placeholders": {
+            "email": {
+                "content": "$1",
+                "example": "name@example.com"
+            }
+        }
+    },
+    "pauseFor15m": {
+        "message": "Pause for 15 minutes",
+        "description": "Toolbar menu item and screen reader label of the 15 minute pause button."
+    },
+    "pauseFor1h": {
+        "message": "Pause for 1 hour",
+        "description": "Toolbar menu item and screen reader label of the 1 hour pause button."
+    },
+    "pauseFor24h": {
+        "message": "Pause for 24 hours",
+        "description": "Toolbar menu item and screen reader label of the 24 hour pause button."
+    },
+    "resumeGhostify": {
+        "message": "Resume Ghostify",
+        "description": "Toolbar menu item that ends a pause, and the screen reader label of the Resume button."
+    },
+    "letSeenThrough": {
+        "message": "Let Seen through for this chat",
+        "description": "Toolbar menu item and popup switch. It lets the Seen receipt show in the current chat only."
+    },
+    "prefWarn": {
+        "message": "Warn before replying",
+        "description": "Toolbar menu item and popup switch. A short note appears before the user replies in a chat."
+    },
+    "prefBlur": {
+        "message": "Blur chats until hover",
+        "description": "Toolbar menu item and popup switch. Chat names and messages are blurred until the pointer is over them."
+    },
+    "pauseGroupAria": {
+        "message": "Pause Ghostify",
+        "description": "Screen reader label of the group of pause buttons."
+    },
+    "pauseLabel": {
+        "message": "Pause",
+        "description": "Short label before the three pause buttons. Verb."
+    },
+    "pauseButton15m": {
+        "message": "15m",
+        "description": "Short pause button, 15 minutes. Keep it very short."
+    },
+    "pauseButton1h": {
+        "message": "1h",
+        "description": "Short pause button, 1 hour. Keep it very short."
+    },
+    "pauseButton24h": {
+        "message": "24h",
+        "description": "Short pause button, 24 hours. Keep it very short."
+    },
+    "pausedLabel": {
+        "message": "Paused",
+        "description": "Shown while Ghostify is paused: the header pill, the pause strip and the platform counts."
+    },
+    "pauseTimeLeft": {
+        "message": "$TIME$ left",
+        "description": "Time left in a pause. The placeholder is a time such as 14:32.",
+        "placeholders": {
+            "time": {
+                "content": "$1",
+                "example": "14:32"
+            }
+        }
+    },
+    "timeHoursMinutes": {
+        "message": "$HOURS$h $MINUTES$m",
+        "description": "Time left when it is one hour or more. Placeholders are hours and minutes.",
+        "placeholders": {
+            "hours": {
+                "content": "$1",
+                "example": "2"
+            },
+            "minutes": {
+                "content": "$2",
+                "example": "05"
+            }
+        }
+    },
+    "resumeButton": {
+        "message": "Resume",
+        "description": "Short button that ends a pause. Verb."
+    },
+    "pausedFor": {
+        "message": "Paused for $DURATION$",
+        "description": "Spoken once when a pause starts. The placeholder is a length such as 15 minutes.",
+        "placeholders": {
+            "duration": {
+                "content": "$1",
+                "example": "15 minutes"
+            }
+        }
+    },
+    "duration15m": {
+        "message": "15 minutes",
+        "description": "Length of a pause, used inside a sentence."
+    },
+    "duration1h": {
+        "message": "1 hour",
+        "description": "Length of a pause, used inside a sentence."
+    },
+    "duration24h": {
+        "message": "24 hours",
+        "description": "Length of a pause, used inside a sentence."
+    },
+    "resumedAnnounce": {
+        "message": "Resumed",
+        "description": "Spoken once when a pause ends."
+    },
+    "letSeenNote": {
+        "message": "Seen can show in this chat until you leave it or reload.",
+        "description": "Note under the Let Seen through switch while it is on."
+    },
+    "reviewQuestion": {
+        "message": "Is Ghostify working well for you?",
+        "description": "One-time question in the popup. Shown once, never again after an answer."
+    },
+    "reviewRate": {
+        "message": "Rate it",
+        "description": "Short link that opens the store page to leave a rating. Keep it very short."
+    },
+    "reviewNotNow": {
+        "message": "Not now",
+        "description": "Short button that dismisses the one-time question. Keep it very short."
+    },
+    "replyWarningNote": {
+        "message": "Replying may show Seen in this chat.",
+        "description": "Small note shown on a chat page before the user replies. It warns that replying can show the Seen receipt."
+    }
+}

@@ -135,6 +135,13 @@ try {
     assert(extensionZip.entries.has("js/ghost.js"));
     assert(extensionZip.entries.has("js/messenger_patch.js"));
     assert(extensionZip.entries.has("js/popup.js"));
+    assert.strictEqual(manifest.default_locale, "en");
+    for (const locale of ["en", "es", "pt_BR", "id"]) {
+        assert(
+            extensionZip.entries.has(`_locales/${locale}/messages.json`),
+            `Firefox package must carry the ${locale} translation`,
+        );
+    }
     assert(!extensionZip.entries.has("icons/icon48.png"));
     assert(!extensionZip.entries.has("dist/manifest.json"));
 

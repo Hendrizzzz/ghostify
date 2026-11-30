@@ -20,7 +20,8 @@ export const MENU_IDS = Object.freeze({
     blur: "ghostify-blur",
 });
 
-// One place for every menu title, so a later release can localize them.
+// One place for every menu title. These are the English fallbacks; the shown
+// title is the translation of the matching message in _locales (see below).
 export const MENU_TITLES = Object.freeze({
     [MENU_IDS.pause15m]: "Pause for 15 minutes",
     [MENU_IDS.pause1h]: "Pause for 1 hour",
@@ -31,6 +32,28 @@ export const MENU_TITLES = Object.freeze({
     [MENU_IDS.blur]: "Blur chats until hover",
 });
 
+// The _locales message behind each title. The same messages name the popup
+// buttons and switches, so one translation serves both.
+export const MENU_MESSAGE_KEYS = Object.freeze({
+    [MENU_IDS.pause15m]: "pauseFor15m",
+    [MENU_IDS.pause1h]: "pauseFor1h",
+    [MENU_IDS.pause24h]: "pauseFor24h",
+    [MENU_IDS.resume]: "resumeGhostify",
+    [MENU_IDS.letSeen]: "letSeenThrough",
+    [MENU_IDS.warn]: "prefWarn",
+    [MENU_IDS.blur]: "prefBlur",
+});
+
+// The translated title, or the English one when chrome.i18n is missing or
+// returns nothing, so a menu item can never lose its text.
+function menuTitle(id) {
+    try {
+        const text = chrome.i18n.getMessage(MENU_MESSAGE_KEYS[id]);
+        if (text) return text;
+    } catch (e) {}
+    return MENU_TITLES[id];
+}
+
 const PAUSE_MENU_DURATIONS = Object.freeze({
     [MENU_IDS.pause15m]: "15m",
     [MENU_IDS.pause1h]: "1h",
@@ -40,7 +63,7 @@ const PAUSE_MENU_DURATIONS = Object.freeze({
 export function buildMenuItems({ paused, prefs }) {
     const item = (id, extra = {}) => ({
         id,
-        title: MENU_TITLES[id],
+        title: menuTitle(id),
         contexts: ["action"],
         ...extra,
     });

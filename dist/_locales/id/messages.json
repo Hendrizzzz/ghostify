@@ -1,0 +1,259 @@
+{
+    "statusSummaryReview": {
+        "message": "Tinjau"
+    },
+    "statusLoadingTooltip": {
+        "message": "Memuat detail status publik."
+    },
+    "statusUnavailableTooltip": {
+        "message": "Detail status publik sedang tidak tersedia."
+    },
+    "statusOpenStatusPage": {
+        "message": "Buka halaman status publik untuk melihat tinjauan terbaru."
+    },
+    "statusAriaDefault": {
+        "message": "Buka halaman status Ghostify. Verifikasi perlu ditinjau."
+    },
+    "statusAriaVerified": {
+        "message": "Buka halaman status Ghostify. Terverifikasi $DATE$.",
+        "placeholders": {
+            "date": {
+                "content": "$1",
+                "example": "Jul 18"
+            }
+        }
+    },
+    "statusAriaReview": {
+        "message": "Buka halaman status Ghostify. Laporan atau tinjauan tercatat $DATE$.",
+        "placeholders": {
+            "date": {
+                "content": "$1",
+                "example": "Jul 18"
+            }
+        }
+    },
+    "statusAriaUnavailable": {
+        "message": "Buka halaman status Ghostify. Feed status publik tidak tersedia."
+    },
+    "statusAriaPaused": {
+        "message": "Buka halaman status Ghostify. Ghostify dijeda."
+    },
+    "brandLinkAria": {
+        "message": "Buka situs web Ghostify"
+    },
+    "openInstagramAria": {
+        "message": "Buka Instagram"
+    },
+    "openFacebookAria": {
+        "message": "Buka Facebook"
+    },
+    "openMessengerAria": {
+        "message": "Buka Messenger"
+    },
+    "rowHideSeen": {
+        "message": "Sembunyikan Dilihat"
+    },
+    "rowHideTyping": {
+        "message": "Sembunyikan Mengetik"
+    },
+    "rowHideStory": {
+        "message": "Sembunyikan penonton cerita"
+    },
+    "ariaIgSeen": {
+        "message": "Sembunyikan tanda Dilihat di Instagram"
+    },
+    "ariaIgTyping": {
+        "message": "Sembunyikan indikator Mengetik di Instagram"
+    },
+    "ariaIgStory": {
+        "message": "Sembunyikan penonton cerita di Instagram"
+    },
+    "ariaMsgSeen": {
+        "message": "Sembunyikan tanda Dilihat di Messenger dan Facebook"
+    },
+    "ariaMsgTyping": {
+        "message": "Sembunyikan indikator Mengetik di Messenger dan Facebook"
+    },
+    "ariaMsgStory": {
+        "message": "Sembunyikan penonton cerita di Messenger dan Facebook"
+    },
+    "countOn": {
+        "message": "$ENABLED$ dari $TOTAL$ aktif",
+        "placeholders": {
+            "enabled": {
+                "content": "$1",
+                "example": "2"
+            },
+            "total": {
+                "content": "$2",
+                "example": "3"
+            }
+        }
+    },
+    "rateLink": {
+        "message": "Beri nilai"
+    },
+    "rateAriaChrome": {
+        "message": "Beri nilai Ghostify di Chrome Web Store"
+    },
+    "rateTooltipChrome": {
+        "message": "Suka Ghostify? Beri penilaian singkat di Chrome Web Store."
+    },
+    "rateAriaEdge": {
+        "message": "Beri nilai Ghostify di Microsoft Edge Add-ons"
+    },
+    "rateTooltipEdge": {
+        "message": "Suka Ghostify? Beri penilaian singkat di Microsoft Edge Add-ons."
+    },
+    "rateAriaFirefox": {
+        "message": "Beri nilai Ghostify di Firefox Add-ons"
+    },
+    "helpFeedbackLink": {
+        "message": "Bantuan"
+    },
+    "helpFeedbackTooltip": {
+        "message": "Laporan bug atau ide yang membantu akan dicantumkan di catatan rilis dan situs web, dengan izin Anda."
+    },
+    "soundAria": {
+        "message": "Efek suara"
+    },
+    "soundOnAria": {
+        "message": "Efek suara aktif"
+    },
+    "soundOffAria": {
+        "message": "Efek suara nonaktif"
+    },
+    "optionsAria": {
+        "message": "Opsi"
+    },
+    "optionsMenuAria": {
+        "message": "Opsi tampilan"
+    },
+    "helpMenuAria": {
+        "message": "Opsi bantuan dan masukan"
+    },
+    "helpReportTitle": {
+        "message": "Laporkan di GitHub"
+    },
+    "helpReportNote": {
+        "message": "Formulir terpandu, publik"
+    },
+    "helpReportAria": {
+        "message": "Dapatkan bantuan atau kirim masukan lewat formulir GitHub terpandu"
+    },
+    "helpCopyTitle": {
+        "message": "Salin alamat email"
+    },
+    "helpCopiedTitle": {
+        "message": "Disalin ke papan klip"
+    },
+    "helpCopyAria": {
+        "message": "Salin alamat email $EMAIL$",
+        "placeholders": {
+            "email": {
+                "content": "$1",
+                "example": "name@example.com"
+            }
+        }
+    },
+    "pauseFor15m": {
+        "message": "Jeda selama 15 menit"
+    },
+    "pauseFor1h": {
+        "message": "Jeda selama 1 jam"
+    },
+    "pauseFor24h": {
+        "message": "Jeda selama 24 jam"
+    },
+    "resumeGhostify": {
+        "message": "Lanjutkan Ghostify"
+    },
+    "letSeenThrough": {
+        "message": "Izinkan Dilihat muncul di obrolan ini"
+    },
+    "prefWarn": {
+        "message": "Peringatkan sebelum membalas"
+    },
+    "prefBlur": {
+        "message": "Buramkan obrolan hingga disorot"
+    },
+    "pauseGroupAria": {
+        "message": "Jeda Ghostify"
+    },
+    "pauseLabel": {
+        "message": "Jeda"
+    },
+    "pauseButton15m": {
+        "message": "15 mnt"
+    },
+    "pauseButton1h": {
+        "message": "1 jam"
+    },
+    "pauseButton24h": {
+        "message": "24 jam"
+    },
+    "pausedLabel": {
+        "message": "Dijeda"
+    },
+    "pauseTimeLeft": {
+        "message": "Sisa $TIME$",
+        "placeholders": {
+            "time": {
+                "content": "$1",
+                "example": "14:32"
+            }
+        }
+    },
+    "timeHoursMinutes": {
+        "message": "$HOURS$ j $MINUTES$ mnt",
+        "placeholders": {
+            "hours": {
+                "content": "$1",
+                "example": "2"
+            },
+            "minutes": {
+                "content": "$2",
+                "example": "05"
+            }
+        }
+    },
+    "resumeButton": {
+        "message": "Lanjutkan"
+    },
+    "pausedFor": {
+        "message": "Dijeda selama $DURATION$",
+        "placeholders": {
+            "duration": {
+                "content": "$1",
+                "example": "15 minutes"
+            }
+        }
+    },
+    "duration15m": {
+        "message": "15 menit"
+    },
+    "duration1h": {
+        "message": "1 jam"
+    },
+    "duration24h": {
+        "message": "24 jam"
+    },
+    "resumedAnnounce": {
+        "message": "Dilanjutkan"
+    },
+    "letSeenNote": {
+        "message": "Dilihat dapat muncul di obrolan ini sampai Anda keluar atau memuat ulang."
+    },
+    "reviewQuestion": {
+        "message": "Apakah Ghostify bekerja dengan baik?"
+    },
+    "reviewRate": {
+        "message": "Beri nilai"
+    },
+    "reviewNotNow": {
+        "message": "Nanti saja"
+    },
+    "replyWarningNote": {
+        "message": "Membalas dapat menampilkan «Dilihat» di obrolan ini."
+    }
+}

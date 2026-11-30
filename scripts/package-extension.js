@@ -172,9 +172,38 @@ function addDistFile(files, file, label) {
     files.add(normalized);
 }
 
-function collectPackageFiles(manifest) {
+// Translation files: one messages.json per folder in _locales. A manifest that
+// names a default_locale must ship that folder, or the browser rejects the
+// package.
+function collectLocaleFiles(distDir, manifest) {
+    const files = [];
+    const localesDir = path.join(distDir, "_locales");
+    if (fs.existsSync(localesDir)) {
+        for (const entry of fs.readdirSync(localesDir, {
+            withFileTypes: true,
+        })) {
+            if (entry.isDirectory() && /^[A-Za-z0-9_]+$/.test(entry.name)) {
+                files.push(`_locales/${entry.name}/messages.json`);
+            }
+        }
+    }
+    const defaultLocale = manifest.default_locale;
+    if (defaultLocale) {
+        if (!files.includes(`_locales/${defaultLocale}/messages.json`)) {
+            fail(
+                `Missing dist file: _locales/${defaultLocale}/messages.json (default_locale)`,
+            );
+        }
+    } else if (files.length) {
+        fail("dist/_locales exists but manifest.json has no default_locale");
+    }
+    return files;
+}
+
+function collectPackageFiles(manifest, distDir) {
     const files = new Set(["manifest.json"]);
     for (const file of STATIC_PACKAGE_ASSETS) files.add(file);
+    for (const file of collectLocaleFiles(distDir, manifest)) files.add(file);
 
     addDistFile(
         files,
@@ -305,7 +334,7 @@ function main() {
 
     const packageFiles = resolvePackageFiles(
         distDir,
-        collectPackageFiles(manifest),
+        collectPackageFiles(manifest, distDir),
     );
     createZip(zipPath, packageFiles);
 

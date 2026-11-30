@@ -16,10 +16,44 @@ const SETTING_INPUT_IDS = {
     msgStory: 'msg-story'
 };
 
+const SETTING_INPUT_ID_SET = new Set(Object.values(SETTING_INPUT_IDS));
+
+// The status feed stays on this host until two store updates have shipped with
+// the new site. The later move to Cloudflare Pages is one change, and this is
+// its switch checklist:
+//   1. PUBLIC_STATUS_FEED_URL below (it must stay one full literal string,
+//      because the validator searches for the exact text).
+//   2. The two hrefs in popup.html: the brand link and the status link.
+//   3. scripts/lib/validation/popup.js (assertPopupPublicStatusLink).
+//   4. The URL pins in test/popup/browser-targets.test.js and
+//      test/regression/popup-contracts.test.js.
+//   5. The manifest host ghostify-extension.vercel.app/*. Do not add a new
+//      required host: the Pages feed answers with Access-Control-Allow-Origin,
+//      so no host permission is needed (the site stream confirms that header).
 const PUBLIC_STATUS_FEED_URL = 'https://ghostify-extension.vercel.app/status.json';
 const PUBLIC_STATUS_TIMEOUT_MS = 4000;
 const EDGE_ADDONS_LISTING_URL = 'https://microsoftedge.microsoft.com/addons/detail/mgbppdkolkeelimnemlbpmfdddhoeeal';
 const EDGE_USER_AGENT_PATTERN = /\bEdg(?:A|iOS)?\//;
+const CHROME_STORE_REVIEWS_URL = 'https://chromewebstore.google.com/detail/ghostify-hide-seen-typing/flpnibonbhdmnpgflnbemgghghhblmpm/reviews';
+const AMO_REVIEWS_URL = 'https://addons.mozilla.org/en-US/firefox/addon/ghostify-privacy-controls/reviews/';
+
+// Storage keys the popup shares with the background and the content script.
+// The pause rules below copy src/core/pause.js; a unit test compares them.
+const PAUSE_STORAGE_KEY = 'ghostifyPause';
+const PAUSE_DURATION_MS = { '15m': 15 * 60 * 1000, '1h': 60 * 60 * 1000, '24h': 24 * 60 * 60 * 1000 };
+const PAUSE_MAX_AHEAD_MS = PAUSE_DURATION_MS['24h'] + 5 * 60 * 1000;
+const PREFS_STORAGE_KEY = 'ghostifyPrefs';
+const DEFAULT_PREFS = { v: 1, warnBeforeReply: true, blurUntilHover: false };
+// Written by this popup only. The Pro build writes the trigger key.
+const REVIEW_STORAGE_KEY = 'ghostifyReview';
+const REVIEW_TRIGGER_STORAGE_KEY = 'ghostifyReviewTrigger';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REVIEW_MIN_AGE_MS = 7 * DAY_MS;
+const REVIEW_MIN_OPENS = 5;
+const REVIEW_OPENS_CAP = 999;
+const REVIEW_TRIGGER_WINDOW_MS = 3 * DAY_MS;
+const REVIEW_WRITE_WAIT_MS = 400;
+const PREVIEW_LANGUAGES = ['en', 'es', 'pt_BR', 'id'];
 
 const PUBLIC_STATUS_VERIFIED = new Set([
     'maintainer_verified',
@@ -293,7 +327,9 @@ function setupSoundToggle() {
 
     const render = () => {
         button.setAttribute('aria-pressed', String(soundEnabled));
-        button.setAttribute('aria-label', soundEnabled ? 'Sound effects on' : 'Sound effects off');
+        button.setAttribute('aria-label', soundEnabled
+            ? t('soundOnAria', 'Sound effects on')
+            : t('soundOffAria', 'Sound effects off'));
     };
 
     chrome.storage.local.get([SOUND_STORAGE_KEY], (result) => {
@@ -492,7 +528,9 @@ function runFlourish(theme) {
 }
 
 // All six switches on: Christmas lights the star, New Year strikes midnight.
+// While paused nothing is protected, so nothing celebrates.
 function celebrate() {
+    if (isPopupPaused()) return;
     const theme = document.documentElement.dataset.theme;
     const header = document.querySelector('.header');
     if (!header) return;
@@ -543,14 +581,32 @@ function applyTheme(forced) {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+// Every new feature starts behind its own guard, so a failing API or a missing
+// element can never stop the six privacy switches from working.
+function runSafely(step) {
+    try {
+        step();
+    } catch (e) {
+        // The core controls keep working without this feature.
+    }
+}
+
+function startPopup() {
     applyTheme();
+    runSafely(applyTranslations);
     loadSettings();
     attachEventListeners();
     configureStoreRatingLink();
     setupHelpMenu();
+    runSafely(setupOptionsMenu);
     setupSoundToggle();
+    runSafely(setupPauseStrip);
+    runSafely(setupLetSeenRow);
+    runSafely(setupPrefs);
+    runSafely(setupReviewButtons);
     updatePublicStatusSummary();
+    runSafely(loadPauseAndPrefs);
+    runSafely(probeLetSeen);
 
     const manifestData = chrome.runtime.getManifest();
     const versionSpan = document.getElementById('version-number');
@@ -558,6 +614,15 @@ document.addEventListener('DOMContentLoaded', () => {
         versionSpan.innerText = `v${manifestData.version}`;
     }
     configureEditionRow();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // ?lang=es|pt_BR|id|en previews a language without changing the browser.
+    if (!getPreviewLanguage()) {
+        startPopup();
+        return;
+    }
+    loadPreviewMessages().then(startPopup, startPopup);
 });
 
 // js/edition.js defines GHOSTIFY_EDITION. The free build is { id: 'free' } and
@@ -566,18 +631,183 @@ function configureEditionRow() {
     const edition = typeof GHOSTIFY_EDITION === 'undefined' ? null : GHOSTIFY_EDITION;
     if (!edition || edition.id !== 'pro') return;
     const row = document.getElementById('edition-row');
-    if (row) row.hidden = false;
+    if (!row) return;
+    row.hidden = false;
+    // The Pro build ships pro/hub.html. Creating a tab needs no tabs permission.
+    row.addEventListener('click', () => {
+        try {
+            chrome.tabs.create({ url: chrome.runtime.getURL('pro/hub.html') });
+        } catch (e) {
+            // Without the tabs API the row does nothing.
+        }
+    });
+}
+
+// ── Translations ─────────────────────────────────────────────────────────
+// Text lives in _locales/<lang>/messages.json. popup.html keeps its English
+// text, so the popup reads the same without any translation; t() returns the
+// browser's message and falls back to the English passed in (with $1 and $2 for
+// substitutions) whenever chrome.i18n is missing or returns nothing.
+let previewMessages = null;
+
+function fillPositional(text, subs) {
+    const list = subs === undefined ? [] : [].concat(subs);
+    return String(text).replace(/\$(\d)/g, (match, digit) => {
+        const value = list[Number(digit) - 1];
+        return value === undefined ? '' : String(value);
+    });
+}
+
+// The same rules as chrome.i18n for named placeholders, used by ?lang= only.
+function formatPreviewMessage(entry, subs) {
+    if (!entry || typeof entry.message !== 'string') return '';
+    const placeholders = entry.placeholders || {};
+    const text = entry.message.replace(/\$([A-Za-z0-9_@]+)\$/g, (match, name) => {
+        const key = Object.keys(placeholders).find(item => item.toLowerCase() === name.toLowerCase());
+        const content = key && placeholders[key] ? placeholders[key].content : '';
+        return typeof content === 'string' ? content : '';
+    });
+    return fillPositional(text, subs);
+}
+
+function t(key, fallback, subs) {
+    let text = '';
+    try {
+        if (previewMessages) {
+            text = formatPreviewMessage(previewMessages[key], subs);
+        } else if (typeof chrome !== 'undefined' && chrome.i18n && typeof chrome.i18n.getMessage === 'function') {
+            text = chrome.i18n.getMessage(key, subs === undefined ? undefined : [].concat(subs).map(String)) || '';
+        }
+    } catch (e) {
+        text = '';
+    }
+    if (text) return text;
+    return typeof fallback === 'string' ? fillPositional(fallback, subs) : '';
+}
+
+function getPreviewLanguage() {
+    try {
+        const lang = new URLSearchParams(window.location.search).get('lang');
+        return PREVIEW_LANGUAGES.includes(lang) ? lang : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function loadPreviewMessages() {
+    const lang = getPreviewLanguage();
+    if (!lang || typeof fetch !== 'function') return Promise.resolve(null);
+    return Promise.resolve()
+        .then(() => fetch('_locales/' + lang + '/messages.json'))
+        .then(response => (response && response.ok ? response.json() : null))
+        .then(messages => {
+            if (messages && typeof messages === 'object') previewMessages = messages;
+            return previewMessages;
+        })
+        .catch(() => null);
+}
+
+function getUiLanguage() {
+    try {
+        const preview = getPreviewLanguage();
+        if (preview) return preview.replace('_', '-');
+        if (typeof chrome !== 'undefined' && chrome.i18n && typeof chrome.i18n.getUILanguage === 'function') {
+            return chrome.i18n.getUILanguage() || '';
+        }
+    } catch (e) {
+        // Keep the default language attribute.
+    }
+    return '';
+}
+
+function applyTranslations() {
+    const lang = getUiLanguage();
+    if (lang && document.documentElement) document.documentElement.lang = lang;
+
+    document.querySelectorAll('[data-i18n]').forEach(element => {
+        const text = t(element.dataset.i18n, null);
+        if (text) element.textContent = text;
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(element => {
+        const text = t(element.dataset.i18nAria, null);
+        if (text) element.setAttribute('aria-label', text);
+    });
+    document.querySelectorAll('[data-i18n-tooltip]').forEach(element => {
+        const text = t(element.dataset.i18nTooltip, null);
+        if (text) element.dataset.tooltip = text;
+    });
+}
+
+// ── Store links ──────────────────────────────────────────────────────────
+function isEdgeBrowser(userAgent) {
+    return EDGE_USER_AGENT_PATTERN.test(userAgent || '');
+}
+
+function isFirefoxManifest(manifest) {
+    return Boolean(manifest && manifest.browser_specific_settings && manifest.browser_specific_settings.gecko);
+}
+
+// The store page that takes a rating. Every store URL lives here and not in
+// popup.html, so the Firefox popup HTML never carries a Chrome store link.
+function getReviewUrl(userAgent, manifest) {
+    if (isEdgeBrowser(userAgent)) return EDGE_ADDONS_LISTING_URL;
+    if (isFirefoxManifest(manifest)) return AMO_REVIEWS_URL;
+    return CHROME_STORE_REVIEWS_URL;
+}
+
+function getReviewAriaLabel(userAgent, manifest) {
+    if (isEdgeBrowser(userAgent)) return t('rateAriaEdge', 'Rate Ghostify on Microsoft Edge Add-ons');
+    if (isFirefoxManifest(manifest)) return t('rateAriaFirefox', 'Rate Ghostify on Firefox Add-ons');
+    return t('rateAriaChrome', 'Rate Ghostify on the Chrome Web Store');
 }
 
 function configureStoreRatingLink(userAgent = navigator.userAgent) {
     const ratingLink = document.querySelector('.rate-link');
-    if (!ratingLink || !EDGE_USER_AGENT_PATTERN.test(userAgent || '')) return;
+    if (!ratingLink || !isEdgeBrowser(userAgent)) return;
 
     ratingLink.href = EDGE_ADDONS_LISTING_URL;
-    ratingLink.setAttribute('aria-label', 'Rate Ghostify on Microsoft Edge Add-ons');
-    ratingLink.dataset.tooltip = 'Enjoying Ghostify? Leave a quick rating on Microsoft Edge Add-ons.';
+    ratingLink.setAttribute('aria-label', t('rateAriaEdge', 'Rate Ghostify on Microsoft Edge Add-ons'));
+    ratingLink.dataset.tooltip = t('rateTooltipEdge', 'Enjoying Ghostify? Leave a quick rating on Microsoft Edge Add-ons.');
 }
 
+// ── Popovers ─────────────────────────────────────────────────────────────
+// The help menu and the display options open the same way: Escape closes,
+// an outside click closes, and opening one closes the other.
+const popovers = [];
+
+function registerPopover(trigger, menu) {
+    const setOpen = (open) => {
+        menu.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+    };
+    if (!popovers.length) {
+        document.addEventListener('click', (event) => {
+            popovers.forEach(popover => {
+                if (!popover.menu.hidden && !popover.menu.contains(event.target) && !popover.trigger.contains(event.target)) {
+                    popover.setOpen(false);
+                }
+            });
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            popovers.forEach(popover => {
+                if (!popover.menu.hidden) {
+                    popover.setOpen(false);
+                    popover.trigger.focus();
+                }
+            });
+        });
+    }
+    popovers.push({ trigger, menu, setOpen });
+    trigger.addEventListener('click', () => {
+        const open = menu.hidden;
+        popovers.forEach(popover => {
+            if (popover.menu !== menu) popover.setOpen(false);
+        });
+        setOpen(open);
+        playTone('tap');
+    });
+}
 
 function setupHelpMenu() {
     const trigger = document.getElementById('help-trigger');
@@ -585,43 +815,549 @@ function setupHelpMenu() {
     const copyButton = document.getElementById('help-copy');
     if (!trigger || !menu) return;
 
-    const setOpen = (open) => {
-        menu.hidden = !open;
-        trigger.setAttribute('aria-expanded', String(open));
-    };
-
-    trigger.addEventListener('click', () => {
-        setOpen(menu.hidden);
-        playTone('tap');
-    });
-    document.addEventListener('click', (event) => {
-        if (!menu.hidden && !menu.contains(event.target) && !trigger.contains(event.target)) {
-            setOpen(false);
-        }
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !menu.hidden) {
-            setOpen(false);
-            trigger.focus();
-        }
-    });
+    registerPopover(trigger, menu);
 
     if (!copyButton) return;
     const copyTitle = document.getElementById('help-copy-title');
+    copyButton.setAttribute('aria-label', t('helpCopyAria', 'Copy email address $1', [copyButton.dataset.email]));
     copyButton.addEventListener('click', async () => {
         try {
             await navigator.clipboard.writeText(copyButton.dataset.email);
             playTone('tap');
-            if (copyTitle) copyTitle.textContent = 'Copied to clipboard';
+            if (copyTitle) copyTitle.textContent = t('helpCopiedTitle', 'Copied to clipboard');
             copyButton.classList.add('is-copied');
             setTimeout(() => {
-                if (copyTitle) copyTitle.textContent = 'Copy email address';
+                if (copyTitle) copyTitle.textContent = t('helpCopyTitle', 'Copy email address');
                 copyButton.classList.remove('is-copied');
             }, 1600);
         } catch (e) {
             // Clipboard can be unavailable; the address stays visible to copy by hand.
         }
     });
+}
+
+function setupOptionsMenu() {
+    const trigger = document.getElementById('options-trigger');
+    const menu = document.getElementById('options-menu');
+    if (!trigger || !menu) return;
+    registerPopover(trigger, menu);
+}
+
+// ── Storage helpers ──────────────────────────────────────────────────────
+// Callbacks always read lastError so a failed call never logs a warning.
+function storageSet(values, done) {
+    try {
+        chrome.storage.local.set(values, () => {
+            const failed = Boolean(chrome.runtime && chrome.runtime.lastError);
+            if (done) done(!failed);
+        });
+    } catch (e) {
+        if (done) done(false);
+    }
+}
+
+function storageRemove(key, done) {
+    try {
+        chrome.storage.local.remove(key, () => {
+            const failed = Boolean(chrome.runtime && chrome.runtime.lastError);
+            if (done) done(!failed);
+        });
+    } catch (e) {
+        if (done) done(false);
+    }
+}
+
+function storageGet(keys, done) {
+    try {
+        chrome.storage.local.get(keys, (result) => {
+            const failed = Boolean(chrome.runtime && chrome.runtime.lastError);
+            done(failed ? null : (result || {}));
+        });
+    } catch (e) {
+        done(null);
+    }
+}
+
+// ── Pause ────────────────────────────────────────────────────────────────
+// The rules copy src/core/pause.js: the key must hold an integer `until` that
+// is still ahead, and not further away than the longest pause plus 5 minutes.
+function normalizePopupPause(raw, now) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const current = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const until = raw.until;
+    if (typeof until !== 'number' || !Number.isInteger(until)) return null;
+    if (!(current < until)) return null;
+    if (until > current + PAUSE_MAX_AHEAD_MS) return null;
+    return {
+        v: 1,
+        until,
+        startedAt: typeof raw.startedAt === 'number' && Number.isInteger(raw.startedAt) ? raw.startedAt : null,
+        duration: Object.prototype.hasOwnProperty.call(PAUSE_DURATION_MS, raw.duration) ? raw.duration : null,
+        source: ['popup', 'menu', 'command'].includes(raw.source) ? raw.source : null
+    };
+}
+
+function createPopupPause(duration, now) {
+    if (!Object.prototype.hasOwnProperty.call(PAUSE_DURATION_MS, duration)) return null;
+    const startedAt = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    return {
+        v: 1,
+        until: startedAt + PAUSE_DURATION_MS[duration],
+        startedAt,
+        duration,
+        source: 'popup'
+    };
+}
+
+let pauseState = null;
+let pauseLoaded = false;
+let settingsLoaded = false;
+let renderedPaused = null;
+let pauseTicker = null;
+
+function isPopupPaused() {
+    return normalizePopupPause(pauseState, Date.now()) !== null;
+}
+
+function pad2(value) {
+    return value < 10 ? '0' + value : String(value);
+}
+
+// Under one hour: mm:ss. One hour and over: hours and minutes. Rounded up, so
+// a pause that just started reads 15:00 and the display never shows 00:00
+// while time is left.
+function formatPauseRemaining(milliseconds) {
+    const total = Math.max(0, Math.ceil(milliseconds / 1000));
+    if (total >= 3600) {
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        return t('timeHoursMinutes', '$1h $2m', [hours, pad2(minutes)]);
+    }
+    return pad2(Math.floor(total / 60)) + ':' + pad2(total % 60);
+}
+
+function describePauseDuration(duration) {
+    if (duration === '15m') return t('duration15m', '15 minutes');
+    if (duration === '1h') return t('duration1h', '1 hour');
+    if (duration === '24h') return t('duration24h', '24 hours');
+    return '';
+}
+
+function announcePause(active) {
+    const region = document.getElementById('pause-announce');
+    if (!region) return;
+    if (!active) {
+        region.textContent = t('resumedAnnounce', 'Resumed');
+        return;
+    }
+    const length = describePauseDuration(active.duration);
+    region.textContent = length
+        ? t('pausedFor', 'Paused for $1', [length])
+        : t('pausedLabel', 'Paused');
+}
+
+function setPauseTime(active, now) {
+    const timeElement = document.getElementById('pause-time');
+    if (!timeElement) return;
+    timeElement.textContent = t('pauseTimeLeft', '$1 left', [formatPauseRemaining(active.until - now)]);
+}
+
+function stopPauseTicker() {
+    if (pauseTicker === null) return;
+    clearInterval(pauseTicker);
+    pauseTicker = null;
+}
+
+// The countdown always comes from `until - now`, never from a counter, so a
+// throttled timer cannot make it drift. When it reaches zero the strip goes
+// idle by itself; the background removes the key, the popup writes nothing.
+function tickPause() {
+    const now = Date.now();
+    const active = normalizePopupPause(pauseState, now);
+    if (!active) {
+        renderPause();
+        return;
+    }
+    setPauseTime(active, now);
+}
+
+function renderPause(options = {}) {
+    const now = Date.now();
+    const active = normalizePopupPause(pauseState, now);
+    const paused = active !== null;
+
+    const idleRow = document.getElementById('pause-idle');
+    const activeRow = document.getElementById('pause-active');
+    if (idleRow) idleRow.hidden = paused;
+    if (activeRow) activeRow.hidden = !paused;
+    if (paused) setPauseTime(active, now);
+    else {
+        const timeElement = document.getElementById('pause-time');
+        if (timeElement) timeElement.textContent = '';
+    }
+
+    const root = document.documentElement;
+    if (root && root.dataset) root.dataset.paused = String(paused);
+
+    if (renderedPaused !== null && renderedPaused !== paused && !options.silent) {
+        announcePause(active);
+    }
+    renderedPaused = paused;
+
+    if (paused && pauseTicker === null) pauseTicker = setInterval(tickPause, 1000);
+    if (!paused) stopPauseTicker();
+
+    renderStatusPill();
+    if (settingsLoaded && pauseLoaded) updatePlatformCounts();
+    renderLetSeen();
+    renderReview();
+}
+
+function focusElement(id) {
+    const element = document.getElementById(id);
+    if (element && typeof element.focus === 'function') element.focus();
+}
+
+function startPause(duration) {
+    if (isPopupPaused()) return;
+    const payload = createPopupPause(duration, Date.now());
+    if (!payload) return;
+    const previous = pauseState;
+    pauseState = payload;
+    renderPause();
+    focusElement('pause-resume');
+    storageSet({ [PAUSE_STORAGE_KEY]: payload }, (ok) => {
+        if (ok || pauseState !== payload) return;
+        // Not stored, so the strip must not claim a pause.
+        pauseState = previous;
+        renderPause({ silent: true });
+    });
+}
+
+function resumePause() {
+    const previous = pauseState;
+    pauseState = null;
+    renderPause();
+    focusElement('pause-15m');
+    storageRemove(PAUSE_STORAGE_KEY, (ok) => {
+        if (ok || pauseState !== null) return;
+        pauseState = previous;
+        renderPause({ silent: true });
+    });
+}
+
+function setupPauseStrip() {
+    document.querySelectorAll('.pause-btn').forEach(button => {
+        button.addEventListener('click', () => startPause(button.dataset.pause));
+    });
+    const resume = document.getElementById('pause-resume');
+    if (resume) resume.addEventListener('click', resumePause);
+
+    if (window.addEventListener) window.addEventListener('pagehide', stopPauseTicker);
+
+    // The toolbar menu, Alt+Shift+G, and another popup window all write these
+    // keys; an open popup follows them.
+    if (chrome.storage && chrome.storage.onChanged && chrome.storage.onChanged.addListener) {
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (area && area !== 'local') return;
+            if (changes[PAUSE_STORAGE_KEY]) {
+                pauseState = changes[PAUSE_STORAGE_KEY].newValue || null;
+                renderPause();
+            }
+            if (changes[PREFS_STORAGE_KEY]) {
+                prefsState = normalizePopupPrefs(changes[PREFS_STORAGE_KEY].newValue);
+                renderPrefs();
+            }
+        });
+    }
+}
+
+// ── Display options (warn and blur) ──────────────────────────────────────
+let prefsState = { ...DEFAULT_PREFS };
+
+function normalizePopupPrefs(raw) {
+    const prefs = { ...DEFAULT_PREFS };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return prefs;
+    if (typeof raw.warnBeforeReply === 'boolean') prefs.warnBeforeReply = raw.warnBeforeReply;
+    if (typeof raw.blurUntilHover === 'boolean') prefs.blurUntilHover = raw.blurUntilHover;
+    return prefs;
+}
+
+function renderPrefs() {
+    const warn = document.getElementById('pref-warn');
+    const blur = document.getElementById('pref-blur');
+    if (warn) warn.setAttribute('aria-checked', String(prefsState.warnBeforeReply));
+    if (blur) blur.setAttribute('aria-checked', String(prefsState.blurUntilHover));
+}
+
+// Reads the stored value first, so a change made in the toolbar menu in the
+// meantime is not overwritten, and always writes the full {v, warn, blur} shape.
+function togglePref(name) {
+    storageGet([PREFS_STORAGE_KEY], (result) => {
+        if (!result) return;
+        const current = normalizePopupPrefs(result[PREFS_STORAGE_KEY]);
+        const next = {
+            v: 1,
+            warnBeforeReply: current.warnBeforeReply,
+            blurUntilHover: current.blurUntilHover
+        };
+        next[name] = !current[name];
+        storageSet({ [PREFS_STORAGE_KEY]: next }, (ok) => {
+            if (!ok) return;
+            prefsState = next;
+            renderPrefs();
+        });
+    });
+}
+
+function setupPrefs() {
+    const warn = document.getElementById('pref-warn');
+    const blur = document.getElementById('pref-blur');
+    if (warn) warn.addEventListener('click', () => togglePref('warnBeforeReply'));
+    if (blur) blur.addEventListener('click', () => togglePref('blurUntilHover'));
+}
+
+function loadPauseAndPrefs() {
+    storageGet([PAUSE_STORAGE_KEY, PREFS_STORAGE_KEY], (result) => {
+        if (result) {
+            pauseState = result[PAUSE_STORAGE_KEY] || null;
+            prefsState = normalizePopupPrefs(result[PREFS_STORAGE_KEY]);
+        }
+        pauseLoaded = true;
+        renderPrefs();
+        renderPause();
+        // The review decision waits for the pause state, so a paused popup
+        // never flashes the question.
+        runSafely(setupReviewAsk);
+    });
+}
+
+// ── Let Seen through for this chat ───────────────────────────────────────
+// The background owns the state. The popup only learns `supported` and
+// `active` for the active tab; it never reads, shows, or stores the thread key
+// or the tab address.
+let letSeenTabId = null;
+let letSeenState = { supported: false, active: false };
+// The probe has answered (or failed). The review ask waits for this, because it
+// never shares a popup with the Let Seen row: both together would pass the 600 px
+// height a browser allows for a popup.
+let letSeenSettled = false;
+let letSeenSettleTimer = null;
+const LETSEEN_PROBE_WAIT_MS = 1500;
+
+function settleLetSeen() {
+    if (letSeenSettled) return;
+    letSeenSettled = true;
+    if (letSeenSettleTimer !== null) {
+        clearTimeout(letSeenSettleTimer);
+        letSeenSettleTimer = null;
+    }
+    renderReview();
+}
+
+function applyLetSeenResponse(response) {
+    const supported = Boolean(response) && typeof response === 'object' && response.supported === true;
+    letSeenState = { supported, active: supported && response.active === true };
+    renderLetSeen();
+}
+
+function renderLetSeen() {
+    const row = document.getElementById('letseen-switch');
+    const note = document.getElementById('letseen-note');
+    const visible = letSeenState.supported && !isPopupPaused();
+    if (row) {
+        row.hidden = !visible;
+        row.setAttribute('aria-checked', String(letSeenState.active));
+    }
+    if (note) note.hidden = !(visible && letSeenState.active);
+}
+
+function sendLetSeenMessage(type) {
+    if (!Number.isInteger(letSeenTabId)) return;
+    try {
+        chrome.runtime.sendMessage({ type, tabId: letSeenTabId }, (response) => {
+            const failed = Boolean(chrome.runtime.lastError);
+            if (type === 'GHOSTIFY_LETSEEN_GET') {
+                applyLetSeenResponse(failed ? null : response);
+                settleLetSeen();
+            } else if (!failed && response !== undefined) {
+                applyLetSeenResponse(response);
+            }
+        });
+    } catch (e) {
+        // The row stays as it is.
+    }
+}
+
+function probeLetSeen() {
+    try {
+        if (!chrome.tabs || typeof chrome.tabs.query !== 'function' ||
+            !chrome.runtime || typeof chrome.runtime.sendMessage !== 'function') {
+            settleLetSeen();
+            return;
+        }
+        letSeenSettleTimer = setTimeout(settleLetSeen, LETSEEN_PROBE_WAIT_MS);
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+            void chrome.runtime.lastError;
+            const tab = Array.isArray(tabs) ? tabs[0] : null;
+            if (!tab || !Number.isInteger(tab.id)) {
+                settleLetSeen();
+                return;
+            }
+            letSeenTabId = tab.id;
+            sendLetSeenMessage('GHOSTIFY_LETSEEN_GET');
+        });
+    } catch (e) {
+        settleLetSeen();
+    }
+}
+
+function setupLetSeenRow() {
+    const row = document.getElementById('letseen-switch');
+    if (row) row.addEventListener('click', () => sendLetSeenMessage('GHOSTIFY_LETSEEN_TOGGLE'));
+}
+
+// ── One-time review ask ──────────────────────────────────────────────────
+// Shown once, only here, never gated on anything. It needs five opens and seven
+// days, or a fresh Pro activation. Both answers end it for good. The state is
+// local and written by this popup only. Not shown while paused, and not on an
+// open where the Let Seen row is visible; those opens are deferred, not used up.
+let reviewState = null;
+let reviewEligible = false;
+
+function isWholeNumber(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function freshReviewState(now) {
+    return { v: 1, firstOpenAt: now, opens: 0, answered: null, answeredAt: null };
+}
+
+// Returns a clean state, or null when the stored value is not usable. An
+// unusable value shows nothing and is never overwritten.
+function normalizeReviewState(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (raw.v !== 1 || !isWholeNumber(raw.firstOpenAt) || !isWholeNumber(raw.opens)) return null;
+    if (![null, 'rate', 'dismiss'].includes(raw.answered)) return null;
+    if (raw.answeredAt !== null && !isWholeNumber(raw.answeredAt)) return null;
+    return {
+        v: 1,
+        firstOpenAt: raw.firstOpenAt,
+        opens: Math.min(raw.opens, REVIEW_OPENS_CAP),
+        answered: raw.answered,
+        answeredAt: raw.answeredAt
+    };
+}
+
+function recordReviewOpen(state) {
+    return { ...state, opens: Math.min(state.opens + 1, REVIEW_OPENS_CAP) };
+}
+
+function isReviewTriggerActive(trigger, now) {
+    if (!trigger || typeof trigger !== 'object' || trigger.v !== 1) return false;
+    if (!isWholeNumber(trigger.proActivatedAt)) return false;
+    const age = now - trigger.proActivatedAt;
+    return age >= 0 && age <= REVIEW_TRIGGER_WINDOW_MS;
+}
+
+function shouldShowReviewAsk(state, trigger, now) {
+    if (!state || state.answered !== null) return false;
+    if (isReviewTriggerActive(trigger, now)) return true;
+    return now - state.firstOpenAt >= REVIEW_MIN_AGE_MS && state.opens >= REVIEW_MIN_OPENS;
+}
+
+function setupReviewAsk() {
+    storageGet([REVIEW_STORAGE_KEY, REVIEW_TRIGGER_STORAGE_KEY], (result) => {
+        if (!result) return;
+        const now = Date.now();
+        const stored = result[REVIEW_STORAGE_KEY];
+        const state = stored === undefined ? freshReviewState(now) : normalizeReviewState(stored);
+        if (!state || state.answered !== null) return;
+        const next = recordReviewOpen(state);
+        storageSet({ [REVIEW_STORAGE_KEY]: next }, (ok) => {
+            // Fail closed: if the count could not be saved, nothing is shown.
+            if (!ok) return;
+            reviewState = next;
+            reviewEligible = shouldShowReviewAsk(next, result[REVIEW_TRIGGER_STORAGE_KEY], now);
+            renderReview();
+        });
+    });
+}
+
+function renderReview() {
+    const ask = document.getElementById('review-ask');
+    if (!ask) return;
+    const show = reviewEligible && reviewState !== null && reviewState.answered === null &&
+        !isPopupPaused() && letSeenSettled && !letSeenState.supported;
+    ask.hidden = !show;
+    if (!show) return;
+    const link = document.getElementById('review-rate');
+    if (!link) return;
+    const manifest = chrome.runtime.getManifest();
+    link.setAttribute('href', getReviewUrl(navigator.userAgent, manifest));
+    link.setAttribute('aria-label', getReviewAriaLabel(navigator.userAgent, manifest));
+}
+
+function openReviewPage(url) {
+    try {
+        if (chrome.tabs && typeof chrome.tabs.create === 'function') {
+            chrome.tabs.create({ url });
+            return;
+        }
+    } catch (e) {
+        // Fall through to a plain window.
+    }
+    try {
+        window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (e) {
+        // Nothing else to try.
+    }
+}
+
+// Writes the answer, then runs `then`. If the write callback does not come
+// within 400 ms, `then` still runs once, so a closing popup cannot trap the user.
+function answerReview(kind, then) {
+    if (!reviewState || reviewState.answered !== null) return;
+    const answered = { ...reviewState, answered: kind, answeredAt: Date.now() };
+    reviewState = answered;
+    reviewEligible = false;
+    renderReview();
+
+    let finished = false;
+    const finish = () => {
+        if (finished) return;
+        finished = true;
+        if (then) then();
+    };
+    storageSet({ [REVIEW_STORAGE_KEY]: answered }, finish);
+    if (then) setTimeout(finish, REVIEW_WRITE_WAIT_MS);
+}
+
+function setupReviewButtons() {
+    const rate = document.getElementById('review-rate');
+    const dismiss = document.getElementById('review-dismiss');
+    if (rate) {
+        rate.addEventListener('click', (event) => {
+            event.preventDefault();
+            const url = getReviewUrl(navigator.userAgent, chrome.runtime.getManifest());
+            answerReview('rate', () => openReviewPage(url));
+        });
+    }
+    if (dismiss) dismiss.addEventListener('click', () => answerReview('dismiss'));
+}
+
+// ── Switches ─────────────────────────────────────────────────────────────
+// The six privacy switches are found by id. Every other control in the popup
+// is a button, never one of these checkboxes, so the counts stay "of 3".
+function getSettingInputs() {
+    return Object.values(SETTING_INPUT_IDS)
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+}
+
+function getPlatformInputs(platform) {
+    return Array.from(platform.querySelectorAll('input[type="checkbox"]'))
+        .filter(input => SETTING_INPUT_ID_SET.has(input.id));
 }
 
 function loadSettings() {
@@ -634,17 +1370,23 @@ function loadSettings() {
                 element.checked = settings[settingKey];
             }
         });
-        updatePlatformCounts();
+        settingsLoaded = true;
+        if (pauseLoaded) updatePlatformCounts();
     });
 }
 
 function updatePlatformCounts() {
+    const paused = isPopupPaused();
     document.querySelectorAll('.platform').forEach(platform => {
         const countElement = platform.querySelector('.platform-count');
         if (!countElement) return;
-        const inputs = platform.querySelectorAll('input[type="checkbox"]');
-        const active = Array.from(inputs).filter(input => input.checked).length;
-        const label = `${active} of ${inputs.length} on`;
+        const inputs = getPlatformInputs(platform);
+        const active = inputs.filter(input => input.checked).length;
+        // While paused nothing is protected: no count, no lit glyphs, no "all".
+        const shown = paused ? 0 : active;
+        const label = paused
+            ? t('pausedLabel', 'Paused')
+            : t('countOn', '$1 of $2 on', [active, inputs.length]);
         const changed = countElement.dataset.label && countElement.dataset.label !== label;
         countElement.dataset.label = label;
         countElement.textContent = '';
@@ -664,7 +1406,7 @@ function updatePlatformCounts() {
                 const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
                 use.setAttribute('href', '#' + glyph);
                 svg.appendChild(use);
-                svg.setAttribute('class', 'count-glyph' + (index < active ? ' is-lit' : ''));
+                svg.setAttribute('class', 'count-glyph' + (index < shown ? ' is-lit' : ''));
                 glyphs.appendChild(svg);
             });
             countElement.appendChild(glyphs);
@@ -674,24 +1416,25 @@ function updatePlatformCounts() {
             void countElement.offsetWidth;
             countElement.classList.add('is-updating');
         }
-        countElement.dataset.state = active === 0 ? 'none' : active === inputs.length ? 'all' : 'some';
+        countElement.dataset.state = paused ? 'paused' : active === 0 ? 'none' : active === inputs.length ? 'all' : 'some';
         platform.dataset.state = countElement.dataset.state;
     });
 
     const { enabled, total } = countEnabled();
-    document.documentElement.style.setProperty('--on-ratio', String(total ? enabled / total : 0));
-    document.documentElement.dataset.complete = total && enabled === total ? 'true' : 'false';
+    const shownEnabled = paused ? 0 : enabled;
+    document.documentElement.style.setProperty('--on-ratio', String(total ? shownEnabled / total : 0));
+    document.documentElement.dataset.complete = !paused && total && enabled === total ? 'true' : 'false';
     document.querySelectorAll('.xm-orn').forEach((ornament, index) => {
-        ornament.classList.toggle('is-lit', index < enabled);
+        ornament.classList.toggle('is-lit', index < shownEnabled);
     });
     document.querySelectorAll('.vl-h').forEach((heart, index) => {
-        heart.classList.toggle('is-lit', index < enabled);
+        heart.classList.toggle('is-lit', index < shownEnabled);
     });
 }
 
 function countEnabled() {
-    const inputs = document.querySelectorAll('input[type="checkbox"]');
-    const enabled = Array.from(inputs).filter(input => input.checked).length;
+    const inputs = getSettingInputs();
+    const enabled = inputs.filter(input => input.checked).length;
     return { enabled, total: inputs.length };
 }
 
@@ -717,19 +1460,19 @@ function attachEventListeners() {
         });
     });
 
-    const inputs = document.querySelectorAll('input[type="checkbox"]');
-    inputs.forEach(input => {
+    getSettingInputs().forEach(input => {
         input.addEventListener('change', () => {
             saveSettings();
             updatePlatformCounts();
             pulseRow(input);
             spawnParticles(input.closest('.row'), '.switch', input.checked ? 6 : 2);
             const { enabled, total } = countEnabled();
+            const paused = isPopupPaused();
             playTone(input.checked ? 'on' : 'off', {
                 ratio: total ? enabled / total : 0,
                 count: enabled,
-                vanished: input.checked && enabled === total,
-                reappeared: !input.checked && enabled === total - 1
+                vanished: !paused && input.checked && enabled === total,
+                reappeared: !paused && !input.checked && enabled === total - 1
             });
             if (input.checked && enabled === total) celebrate();
         });
@@ -746,34 +1489,80 @@ function saveSettings() {
     chrome.storage.local.set({ ghostifySettings: settings });
 }
 
-async function updatePublicStatusSummary() {
+// ── Public status pill ───────────────────────────────────────────────────
+// The latest feed result is kept, and the pill is drawn from it. While paused
+// the pill says Paused whatever the feed says (a late response cannot turn it
+// green), and it returns to the feed result on Resume.
+let publicStatusView = null;
+let pillShowsPaused = false;
+
+function renderStatusPill() {
     const summaryElement = document.getElementById('public-status-summary');
     const linkElement = document.getElementById('public-status-link');
     const tooltipElement = document.getElementById('public-status-tooltip');
+    if (!summaryElement) return;
+
+    if (isPopupPaused()) {
+        pillShowsPaused = true;
+        summaryElement.textContent = t('pausedLabel', 'Paused');
+        if (linkElement) {
+            linkElement.classList.remove('is-fallback');
+            linkElement.dataset.status = 'paused';
+            linkElement.setAttribute('aria-label', t('statusAriaPaused', 'Open Ghostify status page. Ghostify is paused.'));
+        }
+        return;
+    }
+
+    if (!publicStatusView) {
+        if (pillShowsPaused) {
+            // Resumed before the feed answered: back to the loading look.
+            pillShowsPaused = false;
+            summaryElement.textContent = t('statusSummaryReview', 'Review');
+            if (linkElement) {
+                linkElement.dataset.status = 'review';
+                linkElement.setAttribute('aria-label', t('statusAriaDefault', 'Open Ghostify status page. Verification needs review.'));
+            }
+        }
+        return;
+    }
+
+    pillShowsPaused = false;
+    const tone = publicStatusView.tone;
+    summaryElement.textContent = publicStatusView.summary;
+    if (tooltipElement) tooltipElement.textContent = publicStatusView.description;
+    if (linkElement) {
+        if (publicStatusView.fallback) linkElement.classList.add('is-fallback');
+        else linkElement.classList.remove('is-fallback');
+        linkElement.dataset.status = tone;
+        linkElement.setAttribute('aria-label', publicStatusView.ariaLabel);
+    }
+}
+
+async function updatePublicStatusSummary() {
+    const summaryElement = document.getElementById('public-status-summary');
     if (!summaryElement) return;
 
     try {
         const data = await fetchPublicStatus();
         const summary = summarizePublicStatus(data);
         const tone = getPublicStatusTone(data);
-        const description = getPublicStatusDescription(data);
-        summaryElement.textContent = summary;
-        if (tooltipElement) tooltipElement.textContent = description;
-        if (linkElement) {
-            linkElement.classList.remove('is-fallback');
-            linkElement.dataset.status = tone;
-            linkElement.setAttribute('aria-label', buildPublicStatusAriaLabel(tone, summary));
-        }
+        publicStatusView = {
+            summary,
+            tone,
+            description: getPublicStatusDescription(data),
+            ariaLabel: buildPublicStatusAriaLabel(tone, summary),
+            fallback: false
+        };
     } catch (e) {
-        const summary = 'Review';
-        summaryElement.textContent = summary;
-        if (tooltipElement) tooltipElement.textContent = 'Public status details are temporarily unavailable.';
-        if (linkElement) {
-            linkElement.classList.add('is-fallback');
-            linkElement.dataset.status = 'review';
-            linkElement.setAttribute('aria-label', 'Open Ghostify status page. Public status feed unavailable.');
-        }
+        publicStatusView = {
+            summary: t('statusSummaryReview', 'Review'),
+            tone: 'review',
+            description: t('statusUnavailableTooltip', 'Public status details are temporarily unavailable.'),
+            ariaLabel: t('statusAriaUnavailable', 'Open Ghostify status page. Public status feed unavailable.'),
+            fallback: true
+        };
     }
+    renderStatusPill();
 }
 
 function fetchPublicStatus() {
@@ -811,12 +1600,12 @@ function validatePublicStatusData(data) {
 
 function summarizePublicStatus(data) {
     const latestRecord = latestPublicStatusRecord(data.history || []);
-    return formatStatusRecordDate(latestRecord) || formatLastVerifiedDate(data) || 'Review';
+    return formatStatusRecordDate(latestRecord) || formatLastVerifiedDate(data) || t('statusSummaryReview', 'Review');
 }
 
 function getPublicStatusDescription(data) {
     const latestRecord = latestPublicStatusRecord(data.history || []);
-    return latestRecord?.title || latestRecord?.summary || 'Open the public status page for the latest review.';
+    return latestRecord?.title || latestRecord?.summary || t('statusOpenStatusPage', 'Open the public status page for the latest review.');
 }
 
 function getPublicStatusTone(data) {
@@ -836,8 +1625,8 @@ function latestPublicStatusRecord(history) {
 }
 
 function buildPublicStatusAriaLabel(tone, summary) {
-    if (tone === 'verified') return `Open Ghostify status page. Verified ${summary}.`;
-    return `Open Ghostify status page. Reports or review recorded ${summary}.`;
+    if (tone === 'verified') return t('statusAriaVerified', 'Open Ghostify status page. Verified $1.', [summary]);
+    return t('statusAriaReview', 'Open Ghostify status page. Reports or review recorded $1.', [summary]);
 }
 
 function formatStatusRecordDate(record) {

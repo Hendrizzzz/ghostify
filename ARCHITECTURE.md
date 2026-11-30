@@ -36,6 +36,26 @@ controls the popup: a working record is green, while a report, confirmed issue,
 or review record is yellow. The popup shows that record's month and day without
 changing its color merely because the record is old.
 
+The popup also carries the pause strip, the Let Seen through row, two display
+options (`ghostifyPrefs`), and a one-time review question. It writes
+`ghostifyPause` (start and resume), `ghostifyPrefs`, and its own
+`ghostifyReview` counter, and never writes `ghostifySettings` for any of them.
+Its pause rules copy `src/core/pause.js`, and a test compares the two. The six
+privacy switches are found by id (`SETTING_INPUT_IDS`); every other popup
+switch is a `<button role="switch">`, so the counts and the seasonal stories
+stay at six. The Let Seen row asks the background with
+`GHOSTIFY_LETSEEN_GET` and `GHOSTIFY_LETSEEN_TOGGLE` and uses only `supported`
+and `active`.
+
+Popup text is translated with `chrome.i18n`. `dist/_locales/{en,es,pt_BR,id}`
+hold the messages and `manifest.json` names `default_locale`. `popup.html` keeps
+its English text; elements carry `data-i18n`, `data-i18n-aria`, or
+`data-i18n-tooltip`, and `t(key, englishFallback, subs)` in `popup.js` returns
+the translation or the English text. The toolbar menu titles and the reply note
+read the same messages. `popup.html?lang=es|pt_BR|id|en` loads a locale file to
+preview a language without changing the browser. The packaging scripts and
+validators accept `_locales`, and a locale that lacks a key fails validation.
+
 The daily verification workflow refreshes one status-data PR for maintainer review.
 Automation never merges those PRs or treats automated checks as live Meta proof.
 The public feed changes only after the maintainer completes the smoke checklist
@@ -231,6 +251,9 @@ every suite:
   bundles: send preservation, typing, read state, realtime bridges and workers,
   message requests, focus and visibility, media and stories, host scope, plus
   popup asset contracts, GitHub issue-form links, and release-doc smoke IDs.
+  The `popup-pause`, `popup-letseen-prefs`, `popup-review-ask`, and
+  `popup-i18n` suites load the real `dist/popup.html` into a small fake DOM
+  (`test/popup/support/`) with a fake `chrome` and a controllable clock.
   Shared fakes and page factories live in
   `test/helpers/regression-harness.js`. `test/regression/archived/` keeps
   scenarios for superseded Facebook read-state behavior; they are not executed

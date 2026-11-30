@@ -10,6 +10,7 @@ const {
     assertContentScripts,
     assertManifestAssets,
     assertManifestCommands,
+    assertManifestLocales,
     assertManifestPermissions,
     assertManifestVersion,
     assertWebAccessibleResources,
@@ -86,6 +87,7 @@ assertWebAccessibleResources(
 );
 assertFallbackConfigMatchesPatterns(fallbackConfig, patterns, pkg.version);
 assertManifestAssets(manifest, repoRoot);
+assertManifestLocales(manifest, repoRoot);
 
 console.log(
     `extension package metadata and fallback config are valid for ${pkg.version}`,
