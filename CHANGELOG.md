@@ -9,6 +9,43 @@ section, and GitHub Releases should match the facts recorded here.
 The format follows the spirit of Keep a Changelog: human-written entries,
 grouped by version, with the most recent changes first.
 
+## [2.3.0] - 2026-11-30
+
+### Added
+
+- Added a pause. Right-click the Ghostify toolbar button and choose Pause for
+  15 minutes, 1 hour, or 24 hours. While paused, Hide Seen, Hide Typing, and
+  Hide Story Views are all off on Instagram, Messenger, and Facebook, and the
+  toolbar button shows "II". Protection comes back by itself when the time is
+  up, even if the browser was closed. Resume Ghostify in the same menu ends it
+  early. Pausing never changes your six switches.
+- Added a keyboard shortcut, Alt+Shift+G, that pauses Ghostify for 1 hour or
+  resumes it. You can change it in your browser's extension shortcut settings.
+  Browsers without extension shortcuts or toolbar menus, such as Firefox for
+  Android, do not show these two controls.
+- Added "Let Seen through for this chat" in the same menu. It lets the Seen
+  receipt go out for the one Instagram or Messenger chat you have open. Typing
+  and story views stay hidden. It ends when you switch chats, close the tab, or
+  reload the page. It is not available on Facebook feed mini-chats.
+- Added a quiet note the first time you start typing in a chat while Hide Seen
+  is on: "Replying may show Seen in this chat." It never blocks typing or
+  sending and can be switched off in the same menu (Warn before replying).
+- Added an optional "Blur chats until hover" setting in the same menu. It is
+  off by default and blurs the chat list rows until you point at them.
+
+### Changed
+
+- Ghostify now asks the browser for two more permissions, alarms and context
+  menus. Browsers show no warning for them, and existing users stay enabled.
+  They are used only for the pause timer and the toolbar menu.
+
+### Known limitations
+
+- Replying to a chat may still show Seen to the other person. The note above
+  is there because Ghostify cannot prevent that.
+- In end-to-end encrypted Messenger chats, Let Seen through can briefly follow
+  you into the next chat if you switch chats faster than one tenth of a second.
+
 ## [2.2.0] - 2026-11-30
 
 ### Changed

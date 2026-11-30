@@ -6,6 +6,7 @@ import {
     sanitizeWholeJsonArrayBinary,
 } from "./utils/binary-json.js";
 import { DIAGNOSTIC_VERSION } from "./utils/diagnostic-version.js";
+import { applyRuntimeState, isSuspended } from "./core/runtime-state.js";
 
 (function () {
     "use strict";
@@ -143,6 +144,10 @@ import { DIAGNOSTIC_VERSION } from "./utils/diagnostic-version.js";
             }
         }
 
+        if (event.data.type === "GHOSTIFY_RUNTIME_STATE") {
+            applyRuntimeState(event.data);
+        }
+
         if (event.data.type === "GHOSTIFY_SETTINGS_UPDATE") {
             window.__GHOSTIFY_SETTINGS__ = normalizePrivacySettings(
                 event.data.settings,
@@ -160,7 +165,8 @@ import { DIAGNOSTIC_VERSION } from "./utils/diagnostic-version.js";
     window.__ghostify_shouldBlockTyping = function () {
         return (
             !!window.__GHOSTIFY_SETTINGS__?.[settingsKey] &&
-            !killedFeatures.has(settingsKey)
+            !killedFeatures.has(settingsKey) &&
+            !isSuspended(settingsKey)
         );
     };
 
@@ -171,7 +177,8 @@ import { DIAGNOSTIC_VERSION } from "./utils/diagnostic-version.js";
         return (
             isMessenger &&
             !!window.__GHOSTIFY_SETTINGS__?.msgSeen &&
-            !killedFeatures.has("msgSeen")
+            !killedFeatures.has("msgSeen") &&
+            !isSuspended("msgSeen")
         );
     };
 

@@ -26,9 +26,19 @@ as secret from the page that already owns and renders that content.
 
 The background service worker, popup, isolated content script, extension
 storage, and `declarativeNetRequest` API are privileged extension surfaces.
-Only `storage` and `declarativeNetRequest` permissions are declared. Host access
-is limited to the supported Meta domains, the Messenger proxy host, and the
-Ghostify status host.
+Only `storage`, `declarativeNetRequest`, `alarms`, and `contextMenus`
+permissions are declared. `alarms` ends a user-started pause and `contextMenus`
+adds the toolbar menu; neither reads page content. Host access is limited to
+the supported Meta domains, the Messenger proxy host, and the Ghostify status
+host.
+
+Pause and Let Seen through add one input to the main-world engine:
+`GHOSTIFY_RUNTIME_STATE` (a pause end time and a chat key) is posted by the
+isolated content script, the same trust level as `GHOSTIFY_SETTINGS_UPDATE`: a
+page that can forge one can already forge the other. The engine accepts a pause
+end time only within 24 hours and 5 minutes of now, re-checks the clock at each
+decision, and releases Seen only while the page address still names the same
+chat. Unclear input holds the signal.
 
 ### Isolated world to main world
 

@@ -17,6 +17,10 @@ import { startInstagramProtection } from "./platforms/instagram.js";
 import { startMessengerProtection } from "./platforms/messenger.js";
 import { traceMessengerHealth } from "./utils/debug.js";
 import { setActiveHooks } from "./core/hooks.js";
+import {
+    applyRuntimeState,
+    runtimePolicyProvider,
+} from "./core/runtime-state.js";
 
 export function startCoreGhost(options) {
     "use strict";
@@ -30,7 +34,7 @@ export function startCoreGhost(options) {
         return;
     if (window.__GHOSTIFY_GHOST_HOOKED__) return;
     window.__GHOSTIFY_GHOST_HOOKED__ = true;
-    setActiveHooks(hooks);
+    setActiveHooks(hooks).policy.add(runtimePolicyProvider);
 
     traceMessengerHealth("ghost.init", {
         world: "MAIN",
@@ -59,6 +63,10 @@ export function startCoreGhost(options) {
             const CONFIG = event.data.config;
             updatePatterns(CONFIG?.patterns);
             updateKillSwitch(CONFIG?.killSwitch);
+        }
+
+        if (event.data.type === "GHOSTIFY_RUNTIME_STATE") {
+            applyRuntimeState(event.data);
         }
 
         if (event.data.type === "GHOSTIFY_SETTINGS_UPDATE") {

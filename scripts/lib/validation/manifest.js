@@ -12,7 +12,21 @@ const {
     stableJson,
 } = require("./assertions");
 
-const ALLOWED_PERMISSIONS = ["storage", "declarativeNetRequest"];
+// `alarms` and `contextMenus` show no install warning in Chromium browsers;
+// the pause timer and the toolbar menu use them.
+const ALLOWED_PERMISSIONS = [
+    "storage",
+    "declarativeNetRequest",
+    "alarms",
+    "contextMenus",
+];
+
+const EXPECTED_COMMANDS = {
+    "toggle-pause": {
+        suggested_key: { default: "Alt+Shift+G" },
+        description: "Pause or resume Ghostify",
+    },
+};
 
 const ALLOWED_HOST_PERMISSIONS = [
     "https://*.instagram.com/*",
@@ -99,6 +113,42 @@ function assertManifestPermissions(manifest) {
         "dist/manifest.json host_permissions",
     );
     assertNoOptionalPermissionFields(manifest);
+}
+
+// The one keyboard command is the pause toggle. No command may run page
+// code or open other surfaces.
+function assertManifestCommands(manifest) {
+    const commands = manifest.commands;
+    if (!commands || typeof commands !== "object" || Array.isArray(commands))
+        fail("dist/manifest.json commands must be declared");
+    assertExactStringSet(
+        Object.keys(commands),
+        Object.keys(EXPECTED_COMMANDS),
+        "dist/manifest.json commands",
+    );
+    for (const [name, expected] of Object.entries(EXPECTED_COMMANDS)) {
+        const command = commands[name];
+        assertOnlyKeys(
+            command,
+            ["suggested_key", "description"],
+            `commands.${name}`,
+        );
+        assertOnlyKeys(
+            command.suggested_key,
+            ["default"],
+            `commands.${name}.suggested_key`,
+        );
+        assertEqual(
+            command.suggested_key.default,
+            expected.suggested_key.default,
+            `commands.${name}.suggested_key.default`,
+        );
+        assertEqual(
+            command.description,
+            expected.description,
+            `commands.${name}.description`,
+        );
+    }
 }
 
 function assertContentScripts(actual, expected) {
@@ -288,6 +338,7 @@ module.exports = {
     EXPECTED_WEB_ACCESSIBLE_RESOURCES,
     assertContentScripts,
     assertManifestAssets,
+    assertManifestCommands,
     assertManifestPermissions,
     assertManifestVersion,
     assertWebAccessibleResources,

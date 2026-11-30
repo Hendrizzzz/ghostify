@@ -23,6 +23,8 @@ To function correctly, the Extension requires specific permissions:
 *   **Ghostify status host permission (`https://ghostify-extension.vercel.app/*`):** Used only by the Chrome, Edge, and Firefox popup to fetch the display-only public status JSON. It does not grant Ghostify access to other tabs or send extension settings, tab URLs, messages, or social media activity.
 *   **Storage permission (`storage`):** Used to save your preferences (e.g., "Hide Seen: ON") and the optional popup sound setting locally in your browser's `chrome.storage.local`.
 *   **Declarative Net Request permission (`declarativeNetRequest`):** Used to register local browser rules that block supported privacy signals without sending your data to a Ghostify server.
+*   **Alarms permission (`alarms`):** Used only to end a pause you start. When you pause Ghostify for a set time, the browser wakes Ghostify at that time so protection resumes. The alarm holds only that end time. It reads no page.
+*   **Context menus permission (`contextMenus`):** Used only to add Ghostify's right-click menu on the toolbar button (pause, resume, let Seen through for one chat, and two display options). It does not add anything to web pages.
 
 ### 2.2. Chrome Web Store Limited Use
 Ghostify uses handled data only to provide or improve its single purpose: blocking supported read receipts, typing indicators, and story-view signals in your browser. Ghostify does not transfer, sell, or use user data for advertising, credit, or unrelated purposes. Ghostify's use of information received through Chrome extension APIs and supported website surfaces adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.

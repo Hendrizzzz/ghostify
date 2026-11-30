@@ -9,6 +9,7 @@ const {
     EXPECTED_WEB_ACCESSIBLE_RESOURCES,
     assertContentScripts,
     assertManifestAssets,
+    assertManifestCommands,
     assertManifestPermissions,
     assertManifestVersion,
     assertWebAccessibleResources,
@@ -68,6 +69,7 @@ const fallbackConfig = readFallbackConfig(contentSource);
 assertPackageVersions(pkg, lock);
 assertManifestVersion(manifest, pkg.version);
 assertManifestPermissions(manifest);
+assertManifestCommands(manifest);
 assertPrivacyPolicyCoversPermissions(privacyPolicy);
 assertPrivacyPolicyRequiredDisclosures(privacyPolicy);
 assertPopupHasNoLabsOrSurvey(popupHtml, popupJs);

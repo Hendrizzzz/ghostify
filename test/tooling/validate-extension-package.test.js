@@ -1058,6 +1058,118 @@ withFixture((fixtureRoot) => {
 });
 
 withFixture((fixtureRoot) => {
+    const { manifest } = readManifest(fixtureRoot);
+    assert.deepStrictEqual(
+        [...manifest.permissions].sort(),
+        ["alarms", "contextMenus", "declarativeNetRequest", "storage"],
+        "the 2.3.0 permission set is exactly these four",
+    );
+});
+
+for (const permission of ["alarms", "contextMenus"]) {
+    withFixture((fixtureRoot) => {
+        const { manifestPath, manifest } = readManifest(fixtureRoot);
+        manifest.permissions = manifest.permissions.filter(
+            (name) => name !== permission,
+        );
+        writeManifest(manifestPath, manifest);
+
+        const result = runValidator(fixtureRoot);
+        assert.notStrictEqual(
+            result.status,
+            0,
+            `validator should reject a manifest without ${permission}`,
+        );
+        assert.match(
+            result.stderr,
+            new RegExp(
+                `Missing dist/manifest\\.json permissions: ${permission}`,
+            ),
+            result.stderr || result.stdout,
+        );
+    });
+
+    withFixture((fixtureRoot) => {
+        const privacyPath = path.join(fixtureRoot, "PRIVACY.md");
+        fs.writeFileSync(
+            privacyPath,
+            fs
+                .readFileSync(privacyPath, "utf8")
+                .split(/\r?\n/)
+                .filter((line) => !line.includes(`(\`${permission}\`)`))
+                .join("\n"),
+        );
+
+        const result = runValidator(fixtureRoot);
+        assert.notStrictEqual(
+            result.status,
+            0,
+            `validator should require PRIVACY.md to justify ${permission}`,
+        );
+        assert.match(
+            result.stderr,
+            new RegExp(`PRIVACY\\.md must justify ${permission} permission`),
+            result.stderr || result.stdout,
+        );
+    });
+}
+
+const COMMAND_TAMPERING = [
+    [
+        "a missing commands block",
+        (manifest) => delete manifest.commands,
+        /commands must be declared/,
+    ],
+    [
+        "an extra command",
+        (manifest) => {
+            manifest.commands["run-something"] = { description: "x" };
+        },
+        /Unexpected dist\/manifest\.json commands: run-something/,
+    ],
+    [
+        "an action-opening command",
+        (manifest) => {
+            manifest.commands._execute_action = {
+                suggested_key: { default: "Ctrl+Shift+Y" },
+            };
+        },
+        /Unexpected dist\/manifest\.json commands: _execute_action/,
+    ],
+    [
+        "a different shortcut",
+        (manifest) => {
+            manifest.commands["toggle-pause"].suggested_key.default =
+                "Ctrl+Shift+Y";
+        },
+        /commands\.toggle-pause\.suggested_key\.default must be "Alt\+Shift\+G"/,
+    ],
+    [
+        "an extra command field",
+        (manifest) => {
+            manifest.commands["toggle-pause"].global = true;
+        },
+        /Unexpected commands\.toggle-pause field: global/,
+    ],
+];
+
+for (const [label, tamper, pattern] of COMMAND_TAMPERING) {
+    withFixture((fixtureRoot) => {
+        const { manifestPath, manifest } = readManifest(fixtureRoot);
+        tamper(manifest);
+        writeManifest(manifestPath, manifest);
+
+        const result = runValidator(fixtureRoot);
+        assert.notStrictEqual(
+            result.status,
+            0,
+            `validator should reject ${label}`,
+        );
+        assert.match(result.stderr, pattern, result.stderr || result.stdout);
+    });
+}
+
+withFixture((fixtureRoot) => {
     const { manifestPath, manifest } = readManifest(fixtureRoot);
     manifest.icons["48"] = "icons/icon32.png";
     writeManifest(manifestPath, manifest);

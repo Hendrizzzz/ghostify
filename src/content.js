@@ -2,10 +2,18 @@ import {
     GHOSTIFY_SETTINGS_STORAGE_KEY,
     sanitizePrivacySettingsForPage,
 } from "./settings/storage.js";
+import {
+    GHOSTIFY_PREFS_STORAGE_KEY,
+    normalizePrefs,
+} from "./settings/prefs.js";
 import { normalizePackagedConfig } from "./runtime-config.js";
+import { PAUSE_STORAGE_KEY, normalizePause } from "./core/pause.js";
+import { getThreadKey, isThreadKey } from "./core/thread-key.js";
+import { createBlur } from "./features/blur.js";
+import { createReplyWarning } from "./features/reply-warning.js";
 
 const FALLBACK_CONFIG = {
-    version: "2.2.0",
+    version: "2.3.0",
     killSwitch: [],
     patterns: {
         igTyping: [
@@ -171,7 +179,36 @@ function sendConfigToGhost(config) {
     setTimeout(postConfig, 1500);
 }
 
+function sendToBackground(message, callback) {
+    try {
+        chrome.runtime.sendMessage(message, (response) => {
+            void chrome.runtime.lastError;
+            if (callback) callback(response);
+        });
+    } catch (e) {}
+}
+
+function isTopFrame() {
+    try {
+        return window.top === window;
+    } catch (e) {
+        return false;
+    }
+}
+
 function syncUserSettings() {
+    const topFrame = isTopFrame();
+    const runtime = {
+        settings: sanitizePrivacySettingsForPage(undefined),
+        pause: null,
+        prefs: normalizePrefs(undefined),
+        letThroughKey: null,
+    };
+
+    function isPausedNow() {
+        return normalizePause(runtime.pause, Date.now()) !== null;
+    }
+
     function sendSettingsToPage(settings) {
         window.postMessage(
             {
@@ -183,13 +220,124 @@ function syncUserSettings() {
         );
     }
 
+    // Pause and let-through travel next to every settings message. Same trust
+    // level as the settings message: the page can already forge that one, and
+    // the engine re-checks the clock and the URL at decision time.
+    function sendRuntimeStateToPage() {
+        const pause = normalizePause(runtime.pause, Date.now());
+        window.postMessage(
+            {
+                type: "GHOSTIFY_RUNTIME_STATE",
+                source: "GHOSTIFY_EXTENSION",
+                pauseUntil: pause ? pause.until : 0,
+                letThrough: runtime.letThroughKey
+                    ? { threadKey: runtime.letThroughKey }
+                    : null,
+            },
+            window.location.origin,
+        );
+    }
+
+    const blur = topFrame
+        ? createBlur({
+              document: window.document,
+              hostname: window.location.hostname,
+          })
+        : null;
+    const warning = topFrame
+        ? createReplyWarning({
+              document: window.document,
+              getHref: () => window.location.href,
+              getState: () => ({
+                  prefs: runtime.prefs,
+                  paused: isPausedNow(),
+                  letThroughKey: runtime.letThroughKey,
+                  settings: runtime.settings,
+              }),
+              getText: () => {
+                  try {
+                      return chrome.i18n.getMessage("replyWarningNote");
+                  } catch (e) {
+                      return "";
+                  }
+              },
+              prefersDark: () => {
+                  try {
+                      return window.matchMedia("(prefers-color-scheme: dark)")
+                          .matches;
+                  } catch (e) {
+                      return false;
+                  }
+              },
+              setTimeout: (fn, ms) => setTimeout(fn, ms),
+              clearTimeout: (id) => clearTimeout(id),
+              setInterval: (fn, ms) => setInterval(fn, ms),
+              clearInterval: (id) => clearInterval(id),
+          })
+        : null;
+    let warningStarted = false;
+
+    function applyPrefs() {
+        if (blur) blur.setEnabled(runtime.prefs.blurUntilHover);
+        if (warning) {
+            if (runtime.prefs.warnBeforeReply && !warningStarted) {
+                warningStarted = true;
+                warning.start();
+            } else if (!runtime.prefs.warnBeforeReply && warningStarted) {
+                warningStarted = false;
+                warning.stop();
+            }
+        }
+    }
+
+    // Let Seen through: the background owns the state. The top frame also
+    // watches the address, so leaving the chat ends it right away.
+    let routeWatch = null;
+    function checkRoute() {
+        if (!runtime.letThroughKey) return;
+        if (getThreadKey(window.location.href) !== runtime.letThroughKey) {
+            setLetThrough(null);
+            sendToBackground({ type: "GHOSTIFY_LETSEEN_END" });
+        }
+    }
+
+    function setLetThrough(threadKey) {
+        const next = isThreadKey(threadKey) ? threadKey : null;
+        if (next === runtime.letThroughKey) return;
+        runtime.letThroughKey = next;
+        sendRuntimeStateToPage();
+        if (!topFrame) return;
+        if (next && !routeWatch) {
+            routeWatch = setInterval(checkRoute, 100);
+            window.addEventListener("popstate", checkRoute);
+        } else if (!next && routeWatch) {
+            clearInterval(routeWatch);
+            routeWatch = null;
+            window.removeEventListener("popstate", checkRoute);
+        }
+    }
+
     function loadAndSend() {
-        chrome.storage.local.get([GHOSTIFY_SETTINGS_STORAGE_KEY], (result) => {
-            const settings = sanitizePrivacySettingsForPage(
-                result[GHOSTIFY_SETTINGS_STORAGE_KEY],
-            );
-            sendSettingsToPage(settings);
-        });
+        chrome.storage.local.get(
+            [
+                GHOSTIFY_SETTINGS_STORAGE_KEY,
+                PAUSE_STORAGE_KEY,
+                GHOSTIFY_PREFS_STORAGE_KEY,
+            ],
+            (result) => {
+                result = result || {};
+                runtime.settings = sanitizePrivacySettingsForPage(
+                    result[GHOSTIFY_SETTINGS_STORAGE_KEY],
+                );
+                runtime.pause = result[PAUSE_STORAGE_KEY] || null;
+                runtime.prefs = normalizePrefs(
+                    result[GHOSTIFY_PREFS_STORAGE_KEY],
+                );
+                sendSettingsToPage(runtime.settings);
+                sendRuntimeStateToPage();
+                applyPrefs();
+            },
+        );
     }
 
     window.addEventListener("message", (event) => {
@@ -206,11 +354,36 @@ function syncUserSettings() {
     setTimeout(loadAndSend, 1500);
 
     chrome.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName === "local" && changes[GHOSTIFY_SETTINGS_STORAGE_KEY]) {
-            const newSettings = sanitizePrivacySettingsForPage(
+        if (areaName !== "local") return;
+        if (changes[GHOSTIFY_SETTINGS_STORAGE_KEY]) {
+            runtime.settings = sanitizePrivacySettingsForPage(
                 changes[GHOSTIFY_SETTINGS_STORAGE_KEY].newValue,
             );
-            sendSettingsToPage(newSettings);
+            sendSettingsToPage(runtime.settings);
         }
+        if (changes[PAUSE_STORAGE_KEY]) {
+            runtime.pause = changes[PAUSE_STORAGE_KEY].newValue || null;
+            sendRuntimeStateToPage();
+        }
+        if (changes[GHOSTIFY_PREFS_STORAGE_KEY]) {
+            runtime.prefs = normalizePrefs(
+                changes[GHOSTIFY_PREFS_STORAGE_KEY].newValue,
+            );
+            applyPrefs();
+        }
+    });
+
+    try {
+        chrome.runtime.onMessage.addListener((message) => {
+            if (message && message.type === "GHOSTIFY_LETSEEN_STATE") {
+                setLetThrough(message.threadKey);
+            }
+        });
+    } catch (e) {}
+
+    // A top-frame load ends any let-through for this tab; other frames learn
+    // the tab's current state.
+    sendToBackground({ type: "GHOSTIFY_FRAME_INIT" }, (response) => {
+        setLetThrough(response && response.letThrough);
     });
 }

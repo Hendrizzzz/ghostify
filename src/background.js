@@ -1,142 +1,79 @@
-import {
-    GHOSTIFY_SETTINGS_STORAGE_KEY,
-    normalizePrivacySettings,
-} from "./settings/storage.js";
+import { GHOSTIFY_SETTINGS_STORAGE_KEY } from "./settings/storage.js";
+import { GHOSTIFY_PREFS_STORAGE_KEY } from "./settings/prefs.js";
+import { PAUSE_STORAGE_KEY } from "./core/pause.js";
+import { createPauseController } from "./background/pause.js";
+import { createLetThrough } from "./background/letthrough.js";
+import { createMenus } from "./background/menus.js";
+import { safe } from "./background/api.js";
 
 const LEGACY_RUNTIME_CONFIG_STORAGE_KEY = "ghostifyConfig";
-
-const DYNAMIC_RULE_IDS = {
-    instagramStorySeen: 1001,
-    instagramBanzai: 1002,
-    instagramFalco: 1003,
-    instagramDirectTyping: 1004,
-    facebookTypingMessaging: 1101,
-    facebookTypingChat: 1102,
-    facebookTypingMercury: 1103,
-    messengerTypingMessaging: 1104,
-    messengerTypingChat: 1105,
-    messengerTypingMercury: 1106,
-    facebookChangeReadStatus: 1107,
-    messengerChangeReadStatus: 1108,
-};
-
-const LEGACY_DYNAMIC_RULE_IDS = [1, 2, 1002, 1003, 1004];
-const CURRENT_DYNAMIC_RULE_IDS = [
-    DYNAMIC_RULE_IDS.instagramStorySeen,
-    DYNAMIC_RULE_IDS.facebookTypingMessaging,
-    DYNAMIC_RULE_IDS.facebookTypingChat,
-    DYNAMIC_RULE_IDS.facebookTypingMercury,
-    DYNAMIC_RULE_IDS.messengerTypingMessaging,
-    DYNAMIC_RULE_IDS.messengerTypingChat,
-    DYNAMIC_RULE_IDS.messengerTypingMercury,
-    DYNAMIC_RULE_IDS.facebookChangeReadStatus,
-    DYNAMIC_RULE_IDS.messengerChangeReadStatus,
-];
-
-const INSTAGRAM_STORY_SEEN_RULE = {
-    id: DYNAMIC_RULE_IDS.instagramStorySeen,
-    priority: 1,
-    action: { type: "block" },
-    condition: {
-        urlFilter: "||instagram.com/api/v1/stories/reel/seen",
-        resourceTypes: ["xmlhttprequest", "ping", "other"],
-    },
-};
-
-const MESSENGER_TYPING_RULES = [
-    createBlockRule(
-        DYNAMIC_RULE_IDS.facebookTypingMessaging,
-        "||facebook.com/ajax/messaging/typ.php",
-    ),
-    createBlockRule(
-        DYNAMIC_RULE_IDS.facebookTypingChat,
-        "||facebook.com/ajax/chat/typ.php",
-    ),
-    createBlockRule(
-        DYNAMIC_RULE_IDS.facebookTypingMercury,
-        "||facebook.com/ajax/mercury/typ.php",
-    ),
-    createBlockRule(
-        DYNAMIC_RULE_IDS.messengerTypingMessaging,
-        "||messenger.com/ajax/messaging/typ.php",
-    ),
-    createBlockRule(
-        DYNAMIC_RULE_IDS.messengerTypingChat,
-        "||messenger.com/ajax/chat/typ.php",
-    ),
-    createBlockRule(
-        DYNAMIC_RULE_IDS.messengerTypingMercury,
-        "||messenger.com/ajax/mercury/typ.php",
-    ),
-];
 
 // `hooks` is reserved for Ghostify Pro; the free build ignores it.
 // eslint-disable-next-line no-unused-vars
 export function startCoreBackground({ hooks } = {}) {
-    syncDynamicPrivacyRulesFromStorage();
+    const pause = createPauseController();
+    const letThrough = createLetThrough();
+    const menus = createMenus({ controller: pause, letThrough });
+
+    // Every worker start re-reads the stored pause: it restores the rules if
+    // the pause ended or the key is missing or invalid, and re-arms the alarm
+    // and badge if the pause is still running.
+    pause.reconcile();
 
     chrome.runtime.onInstalled.addListener(() => {
         chrome.storage.local.remove(LEGACY_RUNTIME_CONFIG_STORAGE_KEY);
-        syncDynamicPrivacyRulesFromStorage();
+        pause.reconcile();
+        menus.rebuild();
     });
-    chrome.runtime.onStartup.addListener(syncDynamicPrivacyRulesFromStorage);
+    chrome.runtime.onStartup.addListener(() => {
+        pause.reconcile();
+        menus.rebuild();
+    });
 
     chrome.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName !== "local" || !changes[GHOSTIFY_SETTINGS_STORAGE_KEY])
-            return;
-        syncDynamicPrivacyRules(
-            normalizePrivacySettings(
-                changes[GHOSTIFY_SETTINGS_STORAGE_KEY].newValue,
-            ),
-        ).catch(() => {});
+        if (areaName !== "local") return;
+        if (
+            changes[GHOSTIFY_SETTINGS_STORAGE_KEY] ||
+            changes[PAUSE_STORAGE_KEY]
+        ) {
+            pause.reconcile();
+        }
+        if (changes[PAUSE_STORAGE_KEY] || changes[GHOSTIFY_PREFS_STORAGE_KEY]) {
+            menus.rebuild();
+        }
     });
 
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (message.type === "GHOSTIFY_PING") {
+        if (message && message.type === "GHOSTIFY_PING") {
             sendResponse({ status: "alive" });
+            return true;
+        }
+        const pending = letThrough.handleMessage(message, sender);
+        if (pending) {
+            pending.then(sendResponse, () => sendResponse({}));
         }
         return true;
     });
-}
 
-function syncDynamicPrivacyRulesFromStorage() {
-    chrome.storage.local.get([GHOSTIFY_SETTINGS_STORAGE_KEY], (result) => {
-        syncDynamicPrivacyRules(
-            normalizePrivacySettings(result[GHOSTIFY_SETTINGS_STORAGE_KEY]),
-        ).catch(() => {});
-    });
-}
-
-async function syncDynamicPrivacyRules(settings) {
-    if (!chrome.declarativeNetRequest?.updateDynamicRules) return;
-
-    const addRules = [];
-    if (settings.igStory !== false) {
-        addRules.push(INSTAGRAM_STORY_SEEN_RULE);
+    // The remaining listeners are for optional APIs. They are registered at
+    // the top level of the worker (synchronously) so a sleeping worker wakes
+    // for them; a missing API is skipped.
+    if (chrome.alarms && chrome.alarms.onAlarm) {
+        chrome.alarms.onAlarm.addListener((alarm) => pause.handleAlarm(alarm));
     }
-    if (settings.msgTyping !== false) {
-        addRules.push(...MESSENGER_TYPING_RULES);
+    if (chrome.contextMenus && chrome.contextMenus.onClicked) {
+        chrome.contextMenus.onClicked.addListener((info, tab) => {
+            menus.handleClick(info, tab);
+        });
     }
-
-    await chrome.declarativeNetRequest.updateDynamicRules({
-        removeRuleIds: [
-            ...new Set([
-                ...LEGACY_DYNAMIC_RULE_IDS,
-                ...CURRENT_DYNAMIC_RULE_IDS,
-            ]),
-        ],
-        addRules,
-    });
-}
-
-function createBlockRule(id, urlFilter) {
-    return {
-        id,
-        priority: 1,
-        action: { type: "block" },
-        condition: {
-            urlFilter,
-            resourceTypes: ["xmlhttprequest", "ping", "other"],
-        },
-    };
+    if (chrome.commands && chrome.commands.onCommand) {
+        chrome.commands.onCommand.addListener((command) => {
+            menus.handleCommand(command);
+        });
+    }
+    if (chrome.tabs && chrome.tabs.onRemoved) {
+        chrome.tabs.onRemoved.addListener((tabId) => {
+            safe(() => letThrough.clear(tabId, false));
+        });
+    }
 }
