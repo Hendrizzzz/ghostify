@@ -1187,4 +1187,103 @@ withFixture((fixtureRoot) => {
     );
 });
 
+// Translations: the popup ships _locales, and a locale that lacks a key would
+// silently fall back to English for that string.
+const LOCALE_TAMPERING = [
+    [
+        "a manifest without default_locale",
+        (root) => {
+            const { manifestPath, manifest } = readManifest(root);
+            delete manifest.default_locale;
+            writeManifest(manifestPath, manifest);
+        },
+        /dist\/manifest\.json must declare default_locale/,
+    ],
+    [
+        "a missing default locale folder",
+        (root) =>
+            fs.rmSync(path.join(root, "dist", "_locales", "en"), {
+                recursive: true,
+            }),
+        /Missing default locale file/,
+    ],
+    [
+        "a locale that is missing a key",
+        (root) => {
+            const file = path.join(
+                root,
+                "dist",
+                "_locales",
+                "es",
+                "messages.json",
+            );
+            const messages = JSON.parse(fs.readFileSync(file, "utf8"));
+            delete messages.resumeButton;
+            fs.writeFileSync(file, JSON.stringify(messages, null, 4));
+        },
+        /Locale es is missing message keys: resumeButton/,
+    ],
+    [
+        "a locale with a key the default locale lacks",
+        (root) => {
+            const file = path.join(
+                root,
+                "dist",
+                "_locales",
+                "id",
+                "messages.json",
+            );
+            const messages = JSON.parse(fs.readFileSync(file, "utf8"));
+            messages.surprise = { message: "extra" };
+            fs.writeFileSync(file, JSON.stringify(messages, null, 4));
+        },
+        /Locale id has keys the default locale lacks: surprise/,
+    ],
+    [
+        "a locale with an empty message",
+        (root) => {
+            const file = path.join(
+                root,
+                "dist",
+                "_locales",
+                "pt_BR",
+                "messages.json",
+            );
+            const messages = JSON.parse(fs.readFileSync(file, "utf8"));
+            messages.resumeButton.message = "  ";
+            fs.writeFileSync(file, JSON.stringify(messages, null, 4));
+        },
+        /Locale pt_BR message resumeButton must not be empty/,
+    ],
+    [
+        "a locale folder without messages.json",
+        (root) => {
+            fs.mkdirSync(path.join(root, "dist", "_locales", "fr"));
+        },
+        /Locale fr has no messages\.json/,
+    ],
+    [
+        "a locale file that is not JSON",
+        (root) =>
+            fs.writeFileSync(
+                path.join(root, "dist", "_locales", "es", "messages.json"),
+                "{ not json",
+            ),
+        /messages\.json is not valid JSON/,
+    ],
+];
+
+for (const [label, tamper, pattern] of LOCALE_TAMPERING) {
+    withFixture((fixtureRoot) => {
+        tamper(fixtureRoot);
+        const result = runValidator(fixtureRoot);
+        assert.notStrictEqual(
+            result.status,
+            0,
+            `validator should reject ${label}`,
+        );
+        assert.match(result.stderr, pattern, result.stderr || result.stdout);
+    });
+}
+
 console.log("validate-extension-package permission drift tests passed");

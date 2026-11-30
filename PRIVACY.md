@@ -70,6 +70,8 @@ The extension may link to GitHub issue forms for optional feedback, bug reports,
 
 Popup sounds are optional and off by default. They are synthesized locally with Web Audio; no audio files are downloaded. The sound preference and the local date used to limit the seasonal opening animation to once per day are stored locally in your browser and are not transmitted to Ghostify.
 
+The popup also keeps a small counter in your browser's `chrome.storage.local`: how many times it was opened, the date of the first open, and your answer to its one-time rating question. This is used only so the question appears once and never again after you answer. It stays on your device and is not transmitted to Ghostify.
+
 Verification evidence is reviewed before it can affect public green status. Screenshots or recordings should be redacted before submission, and public contributor credit is used only when the reporter explicitly opts in.
 
 ## 5. Third-Party Accounts

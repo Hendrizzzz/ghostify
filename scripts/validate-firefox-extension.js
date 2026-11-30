@@ -149,6 +149,7 @@ if (
 }
 
 const comparableKeys = [
+    "default_locale",
     "name",
     "description",
     "permissions",
@@ -178,6 +179,13 @@ if (
     );
 }
 
+if (
+    !collectManifestFiles(firefoxManifest).includes(
+        `_locales/${firefoxManifest.default_locale}/messages.json`,
+    )
+) {
+    fail("Firefox package must ship the default locale messages.json");
+}
 for (const relativePath of collectManifestFiles(firefoxManifest)) {
     if (relativePath === "manifest.json") continue;
     if (!fs.existsSync(path.join(repoRoot, "dist", relativePath))) {

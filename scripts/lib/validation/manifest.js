@@ -331,6 +331,67 @@ function assertManifestAssets(manifest, repoRoot) {
     }
 }
 
+// The popup ships translations in dist/_locales. Browsers refuse a package that
+// has _locales and no default_locale, and a locale that lacks a key silently
+// falls back to English for that string, so every locale must carry every key.
+function assertManifestLocales(manifest, repoRoot) {
+    const defaultLocale = manifest.default_locale;
+    if (typeof defaultLocale !== "string" || !defaultLocale) {
+        fail("dist/manifest.json must declare default_locale");
+    }
+    const localesDir = path.join(repoRoot, "dist", "_locales");
+    const defaultFile = path.join(localesDir, defaultLocale, "messages.json");
+    if (!fs.existsSync(defaultFile)) {
+        fail(`Missing default locale file: ${defaultFile}`);
+    }
+
+    function readMessages(file) {
+        let parsed;
+        try {
+            parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+        } catch (error) {
+            fail(`${file} is not valid JSON: ${error.message}`);
+        }
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            fail(`${file} must be a JSON object of messages`);
+        }
+        return parsed;
+    }
+
+    const defaultKeys = Object.keys(readMessages(defaultFile)).sort();
+    for (const entry of fs.readdirSync(localesDir, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const file = path.join(localesDir, entry.name, "messages.json");
+        if (!fs.existsSync(file)) {
+            fail(`Locale ${entry.name} has no messages.json`);
+        }
+        const messages = readMessages(file);
+        const missing = defaultKeys.filter((key) => !(key in messages));
+        if (missing.length) {
+            fail(
+                `Locale ${entry.name} is missing message keys: ${missing.join(", ")}`,
+            );
+        }
+        const extra = Object.keys(messages).filter(
+            (key) => !defaultKeys.includes(key),
+        );
+        if (extra.length) {
+            fail(
+                `Locale ${entry.name} has keys the default locale lacks: ${extra.join(", ")}`,
+            );
+        }
+        for (const [key, value] of Object.entries(messages)) {
+            if (
+                !value ||
+                typeof value.message !== "string" ||
+                !value.message.trim()
+            ) {
+                fail(`Locale ${entry.name} message ${key} must not be empty`);
+            }
+        }
+    }
+}
+
 module.exports = {
     ALLOWED_HOST_PERMISSIONS,
     ALLOWED_PERMISSIONS,
@@ -339,6 +400,7 @@ module.exports = {
     assertContentScripts,
     assertManifestAssets,
     assertManifestCommands,
+    assertManifestLocales,
     assertManifestPermissions,
     assertManifestVersion,
     assertWebAccessibleResources,
