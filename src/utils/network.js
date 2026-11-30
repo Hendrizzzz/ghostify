@@ -12,6 +12,7 @@ import {
     sanitizeJsonTaskBatchStringSource,
     sanitizeWholeJsonArrayBinary,
 } from "./binary-json.js";
+import { getPolicy } from "../core/hooks.js";
 
 const DEFAULT_PATTERNS = {
     igTyping: [
@@ -2839,7 +2840,7 @@ function isMessengerReadOnlyNavigationRequest(str, urlString, method) {
     );
 }
 
-export function shouldBlock(data, url = "", options = {}) {
+function classifyBlock(data, url = "", options = {}) {
     const urlString = String(url || "");
     const method = String(options.method || "").toUpperCase();
     if (isStaticAsset(urlString, method)) return null;
@@ -3053,6 +3054,53 @@ export function shouldBlock(data, url = "", options = {}) {
     }
 
     return null;
+}
+
+const BLOCK_TYPE_SIGNALS = {
+    MSG_SEEN: "seen",
+    IG_SEEN: "seen",
+    MSG_TYPING: "typing",
+    IG_TYPING: "typing",
+    MSG_STORY: "story",
+    IG_STORY: "story",
+};
+
+export function getPlatform() {
+    if (isInstagram) return "instagram";
+    if (isFacebookDotCom && !isMessengerDotCom) return "facebook";
+    return "messenger";
+}
+
+export function getBlockSignal(blockType) {
+    return BLOCK_TYPE_SIGNALS[blockType] || null;
+}
+
+export function shouldBlock(data, url = "", options = {}) {
+    const blockType = classifyBlock(data, url, options);
+    if (!blockType) return blockType;
+    const signal = BLOCK_TYPE_SIGNALS[blockType];
+    if (
+        signal &&
+        !getPolicy().shouldHold(signal, {
+            platform: getPlatform(),
+            threadKey: null,
+        })
+    ) {
+        return null;
+    }
+    return blockType;
+}
+
+// True when the request looks like the user sending a message. Used only by the
+// reply.sent tap; it never inspects or exposes message content.
+export function isMessageSendRequest(data, url = "", options = {}) {
+    const urlString = String(url || "");
+    const method = String(options.method || "").toUpperCase();
+    if (isInstagram) return isInstagramDirectMessageSendEndpoint(urlString);
+    if (!isMessenger) return false;
+    if (isStaticAsset(urlString, method)) return false;
+    const str = `${decode(data)} ${urlString}`.toLowerCase();
+    return hasMessengerMessageSendIntent(str);
 }
 
 export function isNativeMessageRequestBypassActive() {

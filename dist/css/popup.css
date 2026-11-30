@@ -928,6 +928,16 @@ html[data-theme="valentine"] {
     gap: 8px;
 }
 
+.edition-row {
+    color: var(--ghost-muted);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+}
+
+.edition-row[hidden] {
+    display: none;
+}
+
 .sound-toggle {
     display: inline-flex;
     align-items: center;

@@ -9,6 +9,8 @@ import {
     traceNetwork,
 } from "../../utils/debug.js";
 import { isMessengerDotCom } from "../../config.js";
+import { getTaps } from "../hooks.js";
+import { emitRequestTaps, emitFrameTap } from "./tap-emit.js";
 
 export function hookWebSocket() {
     if (window.__GHOSTIFY_WEBSOCKET_HOOKED__) return;
@@ -29,12 +31,25 @@ export function hookWebSocket() {
         const blockType = shouldBlock(inspectData, url);
         traceNetwork("websocket", url, inspectData, blockType);
         traceMessengerObservation("websocket", url, inspectData, blockType);
+        emitRequestTaps("websocket", blockType, inspectData, url, "");
         return {
             data: inspectData,
             drop: isMessengerDotCom
                 ? blockType === "MSG_SEEN" || blockType === "MSG_TYPING"
                 : !!blockType,
         };
+    }
+
+    const tappedSockets = new WeakSet();
+    function attachFrameTap(ws) {
+        const taps = getTaps();
+        if (!taps.has("frame.received") || tappedSockets.has(ws)) return;
+        tappedSockets.add(ws);
+        try {
+            ws.addEventListener("message", (event) => {
+                emitFrameTap("websocket", event && event.data);
+            });
+        } catch (e) {}
     }
 
     if (typeof originalPrototypeSend === "function") {
@@ -44,6 +59,7 @@ export function hookWebSocket() {
                 return originalPrototypeSend.apply(this, arguments);
             }
 
+            attachFrameTap(this);
             const inspected = inspectSend(data, socketUrl);
             if (inspected.drop) return;
             if (inspected.data !== data)
@@ -76,12 +92,14 @@ export function hookWebSocket() {
         construct(target, args, newTarget) {
             const ws = Reflect.construct(target, args, newTarget);
             socketUrls.set(ws, String(args[0] || ""));
+            attachFrameTap(ws);
             return ws;
         },
         apply(target, thisArg, args) {
             const ws = Reflect.apply(target, thisArg, args);
             try {
                 socketUrls.set(ws, String(args[0] || ""));
+                attachFrameTap(ws);
             } catch (e) {}
             return ws;
         },

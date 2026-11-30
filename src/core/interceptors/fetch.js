@@ -9,6 +9,7 @@ import {
     traceNetwork,
 } from "../../utils/debug.js";
 import { createBlockedPayload } from "../../utils/responses.js";
+import { emitRequestTaps } from "./tap-emit.js";
 
 export function hookFetch() {
     if (window.__GHOSTIFY_FETCH_HOOKED__) return;
@@ -40,6 +41,7 @@ export function hookFetch() {
         const blockType = shouldBlock(inspectBody, url, { method });
         traceNetwork("fetch", url, inspectBody, blockType);
         traceMessengerObservation("fetch", url, inspectBody, blockType);
+        emitRequestTaps("fetch", blockType, inspectBody, url, method);
         if (blockType) {
             return createBlockedFetchResponse(blockType, url, inspectBody);
         }
@@ -89,6 +91,7 @@ export function hookFetch() {
                 inspectData,
                 blockType,
             );
+            emitRequestTaps("beacon", blockType, inspectData, fetchUrl, "POST");
             if (blockType) return true;
             if (sanitized.changed)
                 return originalBeacon.call(this, url, sanitized.data);

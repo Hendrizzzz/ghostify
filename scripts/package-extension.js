@@ -6,6 +6,7 @@ const CRC_TABLE = new Uint32Array(256);
 const STATIC_PACKAGE_ASSETS = [
     "css/popup.css",
     "icons/icon32.png",
+    "js/edition.js",
     "js/popup.js",
 ];
 const TEXT_PACKAGE_EXTENSIONS = new Set([".css", ".html", ".js", ".json"]);

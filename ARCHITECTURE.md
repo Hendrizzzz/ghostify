@@ -247,6 +247,27 @@ for manual browser smoke tests on Instagram, Messenger, and Facebook before a
 browser-store release. Use the smoke IDs in `docs/QA_FIXTURES.md` for
 high-risk fixes and releases.
 
+## Extension Points
+
+The core can be started by another package. `src/ghost.js`, `src/content.js`,
+and `src/background.js` only export `startCoreGhost`, `startCoreContent`, and
+`startCoreBackground` (each takes `{ hooks }`). The one-line files in
+`src/entries/` call them, and `build.js` bundles those entries.
+
+- `src/core/taps.js` (`createTaps`): listener list for `read.held`,
+  `reply.sent`, and `frame.received`. It does nothing when nobody listens.
+- `src/core/policy.js` (`createPolicy`): `shouldHold(signal, { platform,
+  threadKey })`. The default holds. A provider returning `false` lets the
+  signal through; one that throws is ignored. `threadKey` is `null` for now.
+  It applies to requests `shouldBlock` would hold, not to the Messenger batch
+  sanitizers.
+- `dist/js/edition.js` is `{ id: "free" }`. The popup shows a quiet "Ghostify
+  Pro" row only when it says `"pro"`.
+- `test/helpers/regression-harness.js` reads bundles from `GHOSTIFY_DIST_DIR`
+  (default `dist`).
+
+Taps and policy live in closures, not on `window`.
+
 ## Platform-Change Risks
 
 Ghostify depends on behavior from third-party web apps that can change without

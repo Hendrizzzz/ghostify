@@ -5,7 +5,7 @@ import {
 import { normalizePackagedConfig } from "./runtime-config.js";
 
 const FALLBACK_CONFIG = {
-    version: "2.1.1",
+    version: "2.2.0",
     killSwitch: [],
     patterns: {
         igTyping: [
@@ -127,11 +127,15 @@ const FALLBACK_CONFIG = {
     },
 };
 
-(async function init() {
-    syncUserSettings();
-    const config = (await fetchLocalConfig()) || FALLBACK_CONFIG;
-    sendConfigToGhost(config);
-})();
+// `hooks` is reserved for Ghostify Pro; the free build ignores it.
+// eslint-disable-next-line no-unused-vars
+export function startCoreContent({ hooks } = {}) {
+    (async function init() {
+        syncUserSettings();
+        const config = (await fetchLocalConfig()) || FALLBACK_CONFIG;
+        sendConfigToGhost(config);
+    })();
+}
 
 async function fetchLocalConfig() {
     try {
