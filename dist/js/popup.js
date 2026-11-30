@@ -631,7 +631,16 @@ function configureEditionRow() {
     const edition = typeof GHOSTIFY_EDITION === 'undefined' ? null : GHOSTIFY_EDITION;
     if (!edition || edition.id !== 'pro') return;
     const row = document.getElementById('edition-row');
-    if (row) row.hidden = false;
+    if (!row) return;
+    row.hidden = false;
+    // The Pro build ships pro/hub.html. Creating a tab needs no tabs permission.
+    row.addEventListener('click', () => {
+        try {
+            chrome.tabs.create({ url: chrome.runtime.getURL('pro/hub.html') });
+        } catch (e) {
+            // Without the tabs API the row does nothing.
+        }
+    });
 }
 
 // ── Translations ─────────────────────────────────────────────────────────

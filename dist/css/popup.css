@@ -966,6 +966,29 @@ button.help-item-main {
     text-overflow: ellipsis;
 }
 
+/* The Ghostify Pro row (shown only in the Pro build) opens the Pro hub. */
+button.edition-row {
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+}
+
+button.edition-row:hover {
+    color: var(--ghost-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+button.edition-row:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
+    outline-offset: 2px;
+}
+
 /* Let Seen through: the same switch look as the six, built on a button. */
 .letseen-row {
     padding-right: 12px;

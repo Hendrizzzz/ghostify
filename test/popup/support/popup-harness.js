@@ -116,6 +116,7 @@ function createPopup(options = {}) {
                           },
                       }
                     : { version: pkg.version },
+            getURL: (path) => "chrome-extension://test-id/" + path,
             sendMessage(message, callback) {
                 log.messages.push(JSON.parse(JSON.stringify(message)));
                 const respond = options.onMessage
@@ -323,6 +324,7 @@ function createPopup(options = {}) {
     };
     context.window = context;
     if (options.noChrome) delete context.chrome;
+    if (options.edition) context.GHOSTIFY_EDITION = options.edition;
     vm.runInNewContext(popupSource, context, { filename: "popup.js" });
 
     async function flush() {
