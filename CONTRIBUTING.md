@@ -32,6 +32,13 @@ features intended to:
 Maintainers may close requests outside this scope even when they are technically
 possible.
 
+Paid features are out of scope for this repository. Pro modules (for example
+WhatsApp Web, Telegram Web, rules, reply queue, downloads, and follower
+insights) are developed in a private repository. Do not open pull requests here
+for Pro features. Requests for Pro features can go in a feature request, and the
+maintainer will decide where they belong. Pull requests here must keep the free
+core working on its own, with no Pro code.
+
 ## Submitting Code
 
 1. Fork the repo

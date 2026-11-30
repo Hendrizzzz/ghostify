@@ -17,6 +17,20 @@ release dates, and post-install verification evidence must be recorded
 separately. A release being live in one store does not prove it is live in the
 other.
 
+## Store Uploads And Pro
+
+This repository is the free, open-source core. Public tags here are the
+open-source release, used for GitHub releases and source review.
+
+From the Pro launch on, every store upload for the store edition comes from the
+private Pro assembler. That assembler pins a tagged release of this repository,
+adds the optional Pro modules, and builds one package per store. Store listings
+keep their existing IDs. Users without a license keep the free features, and Pro
+scripts are not loaded for them. The free package from this repository stays
+valid on its own.
+
+Pro modules are not in this repository. Do not add Pro code here.
+
 ## Shared-Code Contract
 
 `src/` owns runtime behavior for every browser. `build.js` writes shared bundles
@@ -94,6 +108,8 @@ valid Chromium artifact.
 - `docs/QA_FIXTURES.md` remains authoritative for live Meta smoke evidence.
 - Store upload, legal declarations, signing, and reviewer correspondence remain
   external/manual actions until explicitly performed by the maintainer.
+- Store-edition uploads come from the Pro assembler, not this repository.
+  Use this repository's packages for free builds, GitHub releases, and checks.
 - Public documentation must distinguish package readiness from an approved,
   live store listing.
 
