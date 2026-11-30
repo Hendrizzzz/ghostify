@@ -7,6 +7,13 @@ use [docs/FIREFOX_RELEASE_CHECKLIST.md](docs/FIREFOX_RELEASE_CHECKLIST.md).
 The authoritative package/channel mapping is
 [docs/BROWSER_DISTRIBUTION.md](docs/BROWSER_DISTRIBUTION.md).
 
+Public tags in this repository are the open-source release. Store uploads for the
+store edition (free core plus optional Pro modules) come from the private Pro
+assembler, which pins a tagged release of this repository. The steps below cover
+this repository's free build: use them for GitHub releases, manual installs, and
+checks on the free core. Before any store upload, also run the Pro assembler
+checks in its own repository.
+
 ## 1. Release Scope
 
 - Release owner:
@@ -214,6 +221,10 @@ Confirm the release still matches `PRIVACY.md` and Chrome Web Store disclosures:
   are not requested.
 
 ## 9. Package For Chrome Web Store
+
+Store uploads for the store edition come from the Pro assembler. The commands
+below build the free core package from this repository, for checks and manual
+installs.
 
 Create the package with `manifest.json` at the ZIP root:
 

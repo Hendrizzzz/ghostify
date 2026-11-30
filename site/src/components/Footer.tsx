@@ -3,7 +3,15 @@ import mark from '../assets/mark.svg';
 import { GITHUB_URL } from '../lib/links';
 
 /* `credits` sets the footer as the last lines of the landing's end credits. */
-export function Footer({ base, credits = false }: { base: string; credits?: boolean }) {
+export function Footer({
+  base,
+  credits = false,
+  note = 'Not affiliated with Meta, WhatsApp, Telegram, TikTok, or LinkedIn.',
+}: {
+  base: string;
+  credits?: boolean;
+  note?: string;
+}) {
   return (
     <footer className={`foot${credits ? ' is-credits' : ''}`}>
       <a className="wordmark" href={base || '/'}>
@@ -12,9 +20,10 @@ export function Footer({ base, credits = false }: { base: string; credits?: bool
       </a>
       <nav aria-label="Footer">
         <a href={`${base}/status`}>Status</a>
-        <a href={`${GITHUB_URL}/blob/main/PRIVACY.md`} target="_blank" rel="noopener noreferrer">
-          Privacy
-        </a>
+        <a href={`${base}/pro`}>Pro</a>
+        <a href={`${base}/pricing`}>Pricing</a>
+        <a href={`${base}/privacy`}>Privacy</a>
+        <a href={`${base}/refunds`}>Refunds</a>
         <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
           Source
         </a>
@@ -26,7 +35,7 @@ export function Footer({ base, credits = false }: { base: string; credits?: bool
           Help
         </a>
       </nav>
-      <p>Not affiliated with Meta.</p>
+      <p>{note}</p>
     </footer>
   );
 }

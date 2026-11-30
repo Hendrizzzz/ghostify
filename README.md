@@ -20,6 +20,22 @@ Ghostify is a Manifest V3 browser extension that helps reduce social pressure on
 
 Ghostify has [4,000+ users listed on the Chrome Web Store](https://chromewebstore.google.com/detail/flpnibonbhdmnpgflnbemgghghhblmpm).
 
+## Free and Pro
+
+Ghostify is free and open source. An optional paid add-on, Ghostify Pro, adds
+more modules in the store edition.
+
+| | Free (this repository) | Pro (store edition, paid) |
+| --- | --- | --- |
+| Hide Seen, typing, and story views on Instagram, Facebook, and Messenger | Yes | Yes |
+| Account | None | None. Pro uses a license key |
+| Data collected | None | License key, random device ID, and device label only |
+| Extra modules (WhatsApp Web, Telegram Web, rules, reply queue, and more) | No | Yes |
+| Source code | Open source (MIT) | Private. Not in this repository |
+
+Pro features are not developed in this repository. See
+[Privacy](PRIVACY.md) for what Pro sends and what stays on your device.
+
 ## Browser Distribution
 
 | Browser channel | Package target | Publication state |
@@ -34,6 +50,10 @@ available as `npm run package:chromium`). Firefox uses the separate
 manifest and release requirements are kept separate. See
 [Browser Distribution](docs/BROWSER_DISTRIBUTION.md) for the authoritative
 maintainer contract.
+
+Store uploads for the store edition come from a private build that pins a tagged
+release of this repository. Public tags here are the open-source release. Use
+the package commands above for free builds, manual installs, and testing.
 
 ## Features
 

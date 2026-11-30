@@ -1,6 +1,6 @@
 # Privacy Policy for Ghostify
 
-**Last Updated:** July 19, 2026
+**Last Updated:** November 30, 2026
 
 ## 1. Introduction
 Ghostify ("we," "our," or "the Extension") is a browser extension designed to enhance user privacy on social media platforms by preventing the transmission of "read receipts," "typing indicators," and "story view" telemetry. We are committed to protecting your personal information and your right to privacy.
@@ -37,6 +37,26 @@ credential-free HTTPS GET with no custom headers, query parameters, or body. Pri
 bundled pattern configuration remain local to the browser. Opening an external
 Ghostify, GitHub, or status-page link is an explicit user navigation governed
 by that site's privacy practices.
+
+### 2.4. Ghostify Pro (optional paid add-on, store edition only)
+
+The free Ghostify in this repository has no account and sends nothing to
+Ghostify. The paid Ghostify Pro add-on, available only in the store edition,
+works differently and is optional.
+
+*   **What Pro sends:** Pro sends only your license key, a random device ID,
+    and a device label (for example, "Chrome on Windows") to Ghostify's license
+    service. It uses these to check that your license is valid and to manage
+    the number of devices it is used on.
+*   **What stays on your device:** Message text, unsent-message recovery text,
+    stats, follower lists, and downloads stay in your browser. They are not sent
+    to Ghostify or anyone else. Unsent-message recovery keeps text for 7 days,
+    then deletes it.
+*   **Your control:** You can export or delete all Pro data from the Pro hub. You
+    can also release a device from your license.
+*   **Chrome Web Store:** The Pro listing declares the license key as
+    authentication information. Personal communications and website content are
+    processed only on the device.
 
 ## 3. Configuration
 The Extension uses configuration files bundled with the installed extension package.
