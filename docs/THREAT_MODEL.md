@@ -53,6 +53,15 @@ feed is display-only: it cannot change privacy settings, runtime patterns,
 permissions, or blocking behavior. Failure or malformed data must leave the
 privacy engine running from packaged code and configuration.
 
+### Pro license service (store edition only)
+
+The paid Pro add-on, which ships only in the store edition, checks a license
+key with Ghostify's license service. The free core in this repository has no
+account and makes no license call. Pro sends only the license key, a random
+device ID, and a device label. The license token stays in extension code and
+never enters page context. Message text, stats, follower lists, and downloads
+stay on the device.
+
 ### Build and release
 
 Source changes pass browser-specific tests, package validation, dependency

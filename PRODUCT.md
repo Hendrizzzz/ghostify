@@ -10,6 +10,21 @@ and **Story View** signals on Instagram, Messenger, and Facebook web apps. The
 user reads and browses on their own schedule; the other side does not get a
 receipt. Everything runs browser-locally.
 
+## Open core
+
+Ghostify uses an open-core model:
+
+- **Free (this repository, MIT license):** the privacy controls above. No
+  account, no license, and no data collected.
+- **Pro (store edition, paid, optional):** extra modules for other messaging
+  and social web apps, such as WhatsApp Web and Telegram Web, plus rules and a
+  reply queue. Pro modules live in a private repository. They are not in this
+  repository and are not open source.
+
+Store editions are built from a tagged release of this repository plus the Pro
+modules. Public tags are the open-source release. Pro features never change
+what the free core does on its own.
+
 ## Users
 
 People who use Meta's web apps and want control over when their attention is
