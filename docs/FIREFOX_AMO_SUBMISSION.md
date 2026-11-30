@@ -76,6 +76,10 @@ storage: Saves Ghostify privacy-control preferences and bundled configuration lo
 
 declarativeNetRequest: Registers local dynamic rules that block supported privacy-signal requests. Rules and decisions remain in Firefox.
 
+alarms: Ends a pause that the user starts from the toolbar menu, so protection resumes at the chosen time. The alarm holds only that end time.
+
+contextMenus: Adds the Ghostify toolbar-button menu (pause, resume, let Seen through for one chat, two display options). Nothing is added to web pages.
+
 instagram.com host access: Injects the local privacy controls on supported Instagram web pages.
 
 facebook.com host access: Injects the local privacy controls on Facebook pages and Facebook messaging surfaces.
@@ -114,7 +118,7 @@ npm package: https://www.npmjs.com/package/esbuild
 
 Version 2.1.0 fixes Facebook group-chat sends getting stuck while Hide Seen is enabled by suppressing read-receipt tasks before they enter the local send queue. It also adds date-driven popup themes, an opening animation limited to once per local day, optional synthesized Web Audio sound (off by default), and a Help & feedback menu with a copyable email address. These popup features use local preferences and add no permissions, remote code, analytics, or downloaded audio.
 
-The extension requests storage, declarativeNetRequest, host access for supported Instagram, Facebook, Messenger, and Facebook Messenger proxy surfaces, and ghostify-extension.vercel.app access for the display-only public status JSON. Privacy matching and settings remain local. The privileged status request uses no credentials, custom headers, query parameters, or body and sends no extension settings, tab URLs, messages, or social-media activity. It does not load remote code or remote privacy configuration. External status, homepage, and GitHub links open only after a user activates them.
+The extension requests storage, declarativeNetRequest, alarms, contextMenus, host access for supported Instagram, Facebook, Messenger, and Facebook Messenger proxy surfaces, and ghostify-extension.vercel.app access for the display-only public status JSON. Privacy matching and settings remain local. The privileged status request uses no credentials, custom headers, query parameters, or body and sends no extension settings, tab URLs, messages, or social-media activity. It does not load remote code or remote privacy configuration. External status, homepage, and GitHub links open only after a user activates them.
 
 Functional test outline:
 1. Install on Firefox desktop 140 or later, or Firefox for Android 142 or later.

@@ -471,13 +471,170 @@
   // src/utils/diagnostic-version.js
   var DIAGNOSTIC_VERSION = "2026-05-23-instagram-direct-27";
 
+  // src/core/pause.js
+  var PAUSE_DURATIONS = Object.freeze({
+    "15m": 15 * 60 * 1e3,
+    "1h": 60 * 60 * 1e3,
+    "24h": 24 * 60 * 60 * 1e3
+  });
+  var PAUSE_SOURCES = Object.freeze(["popup", "menu", "command"]);
+  var PAUSE_MAX_AHEAD_MS = PAUSE_DURATIONS["24h"] + 5 * 60 * 1e3;
+  function clock(now) {
+    return typeof now === "number" && Number.isFinite(now) ? now : Date.now();
+  }
+  function isPlainObject(value) {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+  }
+  function normalizePause(raw, now) {
+    if (!isPlainObject(raw)) return null;
+    const current = clock(now);
+    const until = raw.until;
+    if (typeof until !== "number" || !Number.isInteger(until)) return null;
+    if (!(current < until)) return null;
+    if (until > current + PAUSE_MAX_AHEAD_MS) return null;
+    return {
+      v: 1,
+      until,
+      startedAt: typeof raw.startedAt === "number" && Number.isInteger(raw.startedAt) ? raw.startedAt : null,
+      duration: Object.prototype.hasOwnProperty.call(
+        PAUSE_DURATIONS,
+        raw.duration
+      ) ? raw.duration : null,
+      source: PAUSE_SOURCES.includes(raw.source) ? raw.source : null
+    };
+  }
+  function clampPauseUntil(until, now) {
+    return normalizePause({ until }, now) ? until : 0;
+  }
+
+  // src/core/thread-key.js
+  var ID_PATTERN = /^[A-Za-z0-9_.-]{1,100}$/;
+  var KEY_PATTERN = /^(instagram|messenger|facebook):[A-Za-z0-9_.-]{1,100}$/;
+  var ROUTES = [
+    {
+      platform: "instagram",
+      domain: "instagram.com",
+      path: /^\/direct\/t\/([^/]+)\/?$/
+    },
+    {
+      platform: "messenger",
+      domain: "messenger.com",
+      path: /^\/t\/([^/]+)\/?$/
+    },
+    {
+      platform: "messenger",
+      domain: "messenger.com",
+      path: /^\/e2ee\/t\/([^/]+)\/?$/
+    },
+    {
+      platform: "facebook",
+      domain: "facebook.com",
+      path: /^\/messages\/t\/([^/]+)\/?$/
+    },
+    {
+      platform: "facebook",
+      domain: "facebook.com",
+      path: /^\/messages\/e2ee\/t\/([^/]+)\/?$/
+    }
+  ];
+  function isHost(hostname, domain) {
+    return hostname === domain || hostname.endsWith(`.${domain}`);
+  }
+  function getThreadKey(href) {
+    try {
+      if (typeof href !== "string" || href.length > 2048) return null;
+      const url = new URL(href);
+      if (url.protocol !== "https:") return null;
+      const hostname = url.hostname.toLowerCase();
+      for (const route of ROUTES) {
+        if (!isHost(hostname, route.domain)) continue;
+        const match = route.path.exec(url.pathname);
+        if (match && ID_PATTERN.test(match[1])) {
+          return `${route.platform}:${match[1]}`;
+        }
+      }
+    } catch (e) {
+    }
+    return null;
+  }
+  function isThreadKey(value) {
+    return typeof value === "string" && KEY_PATTERN.test(value);
+  }
+
+  // src/core/runtime-state.js
+  var SEEN_FEATURES = Object.freeze(["igSeen", "msgSeen"]);
+  function createRuntimeState(env) {
+    let pauseUntil = 0;
+    let letThrough = null;
+    function now() {
+      return env.now();
+    }
+    function isPaused() {
+      return pauseUntil > 0 && now() < pauseUntil;
+    }
+    function isLetThroughActive() {
+      if (!letThrough) return false;
+      try {
+        if (env.isProxyFrame()) return true;
+        const key = getThreadKey(env.getHref());
+        return key !== null && key === letThrough.threadKey;
+      } catch (e) {
+        return false;
+      }
+    }
+    function isSuspended2(feature) {
+      if (!FREE_PRIVACY_SETTING_KEYS.includes(feature)) return false;
+      if (isPaused()) return true;
+      return SEEN_FEATURES.includes(feature) && isLetThroughActive();
+    }
+    function releases(signal) {
+      if (isPaused()) return true;
+      return signal === "seen" && isLetThroughActive();
+    }
+    function apply(data) {
+      if (!data || typeof data !== "object") return false;
+      pauseUntil = clampPauseUntil(data.pauseUntil, now());
+      const key = data.letThrough && data.letThrough.threadKey;
+      letThrough = isThreadKey(key) ? { threadKey: key } : null;
+      return true;
+    }
+    function reset() {
+      pauseUntil = 0;
+      letThrough = null;
+    }
+    return {
+      apply,
+      reset,
+      isPaused,
+      isLetThroughActive,
+      isSuspended: isSuspended2,
+      releases
+    };
+  }
+  function isProxyFrameNow() {
+    const hostname = String(window.location.hostname || "").toLowerCase();
+    const pathname = String(window.location.pathname || "").toLowerCase();
+    return hostname === "www.fbsbx.com" && pathname.startsWith("/maw_proxy_page");
+  }
+  var runtimeState = createRuntimeState({
+    now: () => Date.now(),
+    getHref: () => window.location.href,
+    isProxyFrame: isProxyFrameNow
+  });
+  function applyRuntimeState(data) {
+    return runtimeState.apply(data);
+  }
+  function isSuspended(feature) {
+    return runtimeState.isSuspended(feature);
+  }
+
   // src/messenger_patch.js
   (function() {
     "use strict";
     const hostname = window.location.hostname.toLowerCase();
-    const isInstagram = isHost(hostname, "instagram.com");
-    const isFacebookDotCom = isHost(hostname, "facebook.com");
-    const isMessengerDotCom = isHost(hostname, "messenger.com");
+    const isInstagram = isHost2(hostname, "instagram.com");
+    const isFacebookDotCom = isHost2(hostname, "facebook.com");
+    const isMessengerDotCom = isHost2(hostname, "messenger.com");
     const isFacebookMessengerProxy = hostname === "www.fbsbx.com" && String(window.location.pathname || "").toLowerCase().startsWith("/maw_proxy_page");
     const isMessenger = isMessengerDotCom || isFacebookDotCom || isFacebookMessengerProxy;
     const settingsKey = "msgTyping";
@@ -499,7 +656,7 @@
         reason: "bridge_hooks_only"
       });
     }
-    function isHost(host, domain) {
+    function isHost2(host, domain) {
       return host === domain || host.endsWith(`.${domain}`);
     }
     const ALLOWED_KILL_SWITCH_FEATURES = new Set(FREE_PRIVACY_SETTING_KEYS);
@@ -598,6 +755,9 @@
           });
         }
       }
+      if (event.data.type === "GHOSTIFY_RUNTIME_STATE") {
+        applyRuntimeState(event.data);
+      }
       if (event.data.type === "GHOSTIFY_SETTINGS_UPDATE") {
         window.__GHOSTIFY_SETTINGS__ = normalizePrivacySettings(
           event.data.settings
@@ -613,12 +773,12 @@
     });
     window.__ghostify_shouldBlockTyping = function() {
       var _a;
-      return !!((_a = window.__GHOSTIFY_SETTINGS__) == null ? void 0 : _a[settingsKey]) && !killedFeatures.has(settingsKey);
+      return !!((_a = window.__GHOSTIFY_SETTINGS__) == null ? void 0 : _a[settingsKey]) && !killedFeatures.has(settingsKey) && !isSuspended(settingsKey);
     };
     window.__ghostify_shouldBlockMessengerTyping = window.__ghostify_shouldBlockTyping;
     window.__ghostify_shouldBlockMessengerSeen = function() {
       var _a;
-      return isMessenger && !!((_a = window.__GHOSTIFY_SETTINGS__) == null ? void 0 : _a.msgSeen) && !killedFeatures.has("msgSeen");
+      return isMessenger && !!((_a = window.__GHOSTIFY_SETTINGS__) == null ? void 0 : _a.msgSeen) && !killedFeatures.has("msgSeen") && !isSuspended("msgSeen");
     };
     window.postMessage(
       {

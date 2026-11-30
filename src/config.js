@@ -1,4 +1,5 @@
 import { DEFAULT_PRIVACY_SETTINGS } from "./settings/defaults.js";
+import { isSuspended } from "./core/runtime-state.js";
 
 export const SETTINGS = { ...DEFAULT_PRIVACY_SETTINGS };
 
@@ -20,8 +21,10 @@ export const isMessenger =
     isFacebookDotCom || isMessengerDotCom || isFacebookMessengerProxy;
 export const isInstagram = isHost("instagram.com");
 
+// Pause and let-through share this choke point with the kill switch, so every
+// guard that asks isKilled() honors them without per-site edits.
 export function isKilled(feature) {
-    return KILLED_FEATURES.has(feature);
+    return KILLED_FEATURES.has(feature) || isSuspended(feature);
 }
 
 export function markSettingsReady() {

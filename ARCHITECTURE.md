@@ -54,7 +54,9 @@ Firefox manifests are never maintained by hand.
 Important manifest properties:
 
 - `manifest_version: 3`
-- Permissions: `storage` and `declarativeNetRequest`
+- Permissions: `storage`, `declarativeNetRequest`, `alarms`, and
+  `contextMenus` (the last two serve the pause timer and the toolbar menu),
+  plus one `commands` entry, `toggle-pause` (`Alt+Shift+G`)
 - Host permissions for Instagram, Messenger, Facebook, and `www.fbsbx.com`.
   The `www.fbsbx.com` match is broader than the MAW proxy path, so runtime
   checks gate Messenger-specific behavior to `/maw_proxy_page`.
@@ -258,15 +260,52 @@ and `src/background.js` only export `startCoreGhost`, `startCoreContent`, and
   `reply.sent`, and `frame.received`. It does nothing when nobody listens.
 - `src/core/policy.js` (`createPolicy`): `shouldHold(signal, { platform,
   threadKey })`. The default holds. A provider returning `false` lets the
-  signal through; one that throws is ignored. `threadKey` is `null` for now.
-  It applies to requests `shouldBlock` would hold, not to the Messenger batch
-  sanitizers.
+  signal through; one that throws is ignored. `threadKey` is
+  `"<platform>:<id>"` from `src/core/thread-key.js` when the frame shows a
+  single chat, otherwise `null`. It applies to requests `shouldBlock` would
+  hold, not to the Messenger batch sanitizers. The `read.held` and
+  `reply.sent` taps carry the same `threadKey`.
 - `dist/js/edition.js` is `{ id: "free" }`. The popup shows a quiet "Ghostify
   Pro" row only when it says `"pro"`.
 - `test/helpers/regression-harness.js` reads bundles from `GHOSTIFY_DIST_DIR`
   (default `dist`).
 
 Taps and policy live in closures, not on `window`.
+
+## Runtime State: Pause And Let Seen Through
+
+Two temporary states can release protection without touching the six saved
+switches. Both reach every guard through the same choke points the kill switch
+uses, so no guard needs its own check:
+
+- **Pause** is stored as `ghostifyPause` in `chrome.storage.local`
+  (`{ v, until, startedAt, duration, source }`). It is valid only while
+  `now < until <= now + 24h + 5min`. `src/core/pause.js` holds the pure rules.
+  `src/background/pause.js` re-reads the key on every worker start, browser
+  start, install, alarm (`ghostify-pause-end`), and storage change, and keeps
+  the alarm, the "II" toolbar badge, and the dynamic `declarativeNetRequest`
+  rules in step. While paused no dynamic rule exists; a missing, invalid, or
+  expired key restores them.
+- **Let Seen through** names one chat by its thread key. The background keeps
+  it per tab (`src/background/letthrough.js`, mirrored to
+  `chrome.storage.session`) and pushes it to the tab's frames. A top-frame
+  load, leaving the chat, or closing the tab ends it. It releases only the two
+  Seen features.
+
+The isolated content script reads `ghostifyPause` and posts
+`GHOSTIFY_RUNTIME_STATE { pauseUntil, letThrough }` next to each settings
+message. `src/core/runtime-state.js` keeps the result in a closure (no `window`
+key) in both MAIN-world bundles. `isKilled()` in `src/config.js` and the two
+`__ghostify_shouldBlock*` functions in `src/messenger_patch.js` ask it, and the
+engine registers one policy provider so Pro sees both states as ordinary
+providers. Every decision re-checks the clock and the current address, so a
+missed timer or message cannot keep protection off.
+
+Extra, non-privacy preferences live in `ghostifyPrefs`
+(`src/settings/prefs.js`): the reply warning (`src/features/reply-warning.js`)
+and blur-until-hover (`src/features/blur.js`) read it in the isolated content
+script. The popup owns the `ghostifySettings` key and its six fields; none of
+this edits it.
 
 ## Platform-Change Risks
 

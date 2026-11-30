@@ -1,5 +1,6 @@
 import {
     getBlockSignal,
+    getCurrentThreadKey,
     getPlatform,
     isMessageSendRequest,
 } from "../../utils/network.js";
@@ -18,6 +19,7 @@ export function emitRequestTaps(via, blockType, data, url, method) {
             ) {
                 taps.emit("read.held", {
                     platform: getPlatform(),
+                    threadKey: getCurrentThreadKey(),
                     signal,
                     via,
                 });
@@ -28,7 +30,11 @@ export function emitRequestTaps(via, blockType, data, url, method) {
             taps.has("reply.sent") &&
             isMessageSendRequest(data, url, { method })
         ) {
-            taps.emit("reply.sent", { platform: getPlatform(), via });
+            taps.emit("reply.sent", {
+                platform: getPlatform(),
+                threadKey: getCurrentThreadKey(),
+                via,
+            });
         }
     } catch (e) {}
 }

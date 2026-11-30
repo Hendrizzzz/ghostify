@@ -13,6 +13,7 @@ import {
     sanitizeWholeJsonArrayBinary,
 } from "./binary-json.js";
 import { getPolicy } from "../core/hooks.js";
+import { getThreadKey } from "../core/thread-key.js";
 
 const DEFAULT_PATTERNS = {
     igTyping: [
@@ -3075,6 +3076,15 @@ export function getBlockSignal(blockType) {
     return BLOCK_TYPE_SIGNALS[blockType] || null;
 }
 
+// "<platform>:<id>" for the chat open in this frame, or null.
+export function getCurrentThreadKey() {
+    try {
+        return getThreadKey(window.location.href);
+    } catch (e) {
+        return null;
+    }
+}
+
 export function shouldBlock(data, url = "", options = {}) {
     const blockType = classifyBlock(data, url, options);
     if (!blockType) return blockType;
@@ -3083,7 +3093,7 @@ export function shouldBlock(data, url = "", options = {}) {
         signal &&
         !getPolicy().shouldHold(signal, {
             platform: getPlatform(),
-            threadKey: null,
+            threadKey: getCurrentThreadKey(),
         })
     ) {
         return null;
