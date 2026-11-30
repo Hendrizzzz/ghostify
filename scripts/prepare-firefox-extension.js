@@ -6,6 +6,7 @@ const defaultOutputDir = path.join(repoRoot, "tmp", "firefox-extension");
 const staticPackageAssets = [
     "css/popup.css",
     "icons/icon32.png",
+    "js/edition.js",
     "js/popup.js",
 ];
 const chromiumRatingLinkPattern =

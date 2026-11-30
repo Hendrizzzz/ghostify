@@ -2,15 +2,15 @@ const esbuild = require("esbuild");
 
 const builds = [
     {
-        entryPoints: ["src/ghost.js"],
+        entryPoints: ["src/entries/ghost.js"],
         outfile: "dist/js/ghost.js",
     },
     {
-        entryPoints: ["src/content.js"],
+        entryPoints: ["src/entries/content.js"],
         outfile: "dist/js/content.js",
     },
     {
-        entryPoints: ["src/background.js"],
+        entryPoints: ["src/entries/background.js"],
         outfile: "dist/background.js",
     },
     {

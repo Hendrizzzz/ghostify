@@ -70,29 +70,34 @@ const MESSENGER_TYPING_RULES = [
     ),
 ];
 
-syncDynamicPrivacyRulesFromStorage();
-
-chrome.runtime.onInstalled.addListener(() => {
-    chrome.storage.local.remove(LEGACY_RUNTIME_CONFIG_STORAGE_KEY);
+// `hooks` is reserved for Ghostify Pro; the free build ignores it.
+// eslint-disable-next-line no-unused-vars
+export function startCoreBackground({ hooks } = {}) {
     syncDynamicPrivacyRulesFromStorage();
-});
-chrome.runtime.onStartup.addListener(syncDynamicPrivacyRulesFromStorage);
 
-chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes[GHOSTIFY_SETTINGS_STORAGE_KEY]) return;
-    syncDynamicPrivacyRules(
-        normalizePrivacySettings(
-            changes[GHOSTIFY_SETTINGS_STORAGE_KEY].newValue,
-        ),
-    ).catch(() => {});
-});
+    chrome.runtime.onInstalled.addListener(() => {
+        chrome.storage.local.remove(LEGACY_RUNTIME_CONFIG_STORAGE_KEY);
+        syncDynamicPrivacyRulesFromStorage();
+    });
+    chrome.runtime.onStartup.addListener(syncDynamicPrivacyRulesFromStorage);
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.type === "GHOSTIFY_PING") {
-        sendResponse({ status: "alive" });
-    }
-    return true;
-});
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== "local" || !changes[GHOSTIFY_SETTINGS_STORAGE_KEY])
+            return;
+        syncDynamicPrivacyRules(
+            normalizePrivacySettings(
+                changes[GHOSTIFY_SETTINGS_STORAGE_KEY].newValue,
+            ),
+        ).catch(() => {});
+    });
+
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (message.type === "GHOSTIFY_PING") {
+            sendResponse({ status: "alive" });
+        }
+        return true;
+    });
+}
 
 function syncDynamicPrivacyRulesFromStorage() {
     chrome.storage.local.get([GHOSTIFY_SETTINGS_STORAGE_KEY], (result) => {

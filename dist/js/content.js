@@ -75,7 +75,7 @@
 
   // src/content.js
   var FALLBACK_CONFIG = {
-    version: "2.1.1",
+    version: "2.2.0",
     killSwitch: [],
     patterns: {
       igTyping: [
@@ -196,11 +196,13 @@
       ]
     }
   };
-  (async function init() {
-    syncUserSettings();
-    const config = await fetchLocalConfig() || FALLBACK_CONFIG;
-    sendConfigToGhost(config);
-  })();
+  function startCoreContent({ hooks } = {}) {
+    (async function init() {
+      syncUserSettings();
+      const config = await fetchLocalConfig() || FALLBACK_CONFIG;
+      sendConfigToGhost(config);
+    })();
+  }
   async function fetchLocalConfig() {
     try {
       const response = await fetch(
@@ -271,4 +273,7 @@
       }
     });
   }
+
+  // src/entries/content.js
+  startCoreContent({});
 })();

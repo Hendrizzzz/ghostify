@@ -9,6 +9,13 @@ section, and GitHub Releases should match the facts recorded here.
 The format follows the spirit of Keep a Changelog: human-written entries,
 grouped by version, with the most recent changes first.
 
+## [2.2.0] - 2026-11-30
+
+### Changed
+
+- Internal groundwork for future releases. Hide Seen, Hide Typing, and Hide
+  Story View work exactly as before.
+
 ## [2.1.1] - 2026-10-26
 
 ### Fixed

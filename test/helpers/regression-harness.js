@@ -2,10 +2,17 @@ const assert = require("assert");
 const fs = require("fs");
 const vm = require("vm");
 
-const ghostSource = fs.readFileSync("dist/js/ghost.js", "utf8");
+const path = require("path");
+
+// The Pro build runs this same suite against its own bundles.
+const distDir = process.env.GHOSTIFY_DIST_DIR || "dist";
+const ghostSource = fs.readFileSync(
+    path.join(distDir, "js", "ghost.js"),
+    "utf8",
+);
 
 const messengerPatchSource = fs.readFileSync(
-    "dist/js/messenger_patch.js",
+    path.join(distDir, "js", "messenger_patch.js"),
     "utf8",
 );
 
@@ -403,7 +410,9 @@ function makeGhostPage(page = {}, settings = {}) {
     };
     context.globalThis = context;
 
-    vm.runInNewContext(ghostSource, context, { filename: "ghost.js" });
+    vm.runInNewContext(page.ghostSource || ghostSource, context, {
+        filename: "ghost.js",
+    });
     window.postMessage({
         type: "GHOSTIFY_SETTINGS_UPDATE",
         source: "GHOSTIFY_EXTENSION",

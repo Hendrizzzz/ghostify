@@ -105,6 +105,16 @@ function testPopupSupportLinksUseGuidedIssueForms() {
             !popupHtml.includes("Feature survey"),
         "Popup footer should keep the version, rating, and Help & feedback links without a separator",
     );
+    const editionStub = fs.readFileSync("dist/js/edition.js", "utf8");
+    assert(
+        editionStub.includes('{ id: "free" }') &&
+            popupHtml.includes('id="edition-row" hidden') &&
+            popupHtml.indexOf("js/edition.js") > -1 &&
+            popupHtml.indexOf("js/edition.js") <
+                popupHtml.indexOf("js/popup.js") &&
+            popupJs.includes("edition.id !== 'pro'"),
+        "Popup should load the edition stub before popup.js and show the Pro row only for the pro edition",
+    );
     assert(
         popupCss.includes(".footer-link:hover::after") &&
             popupCss.includes(".support-link:hover::after") &&

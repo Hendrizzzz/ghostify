@@ -475,6 +475,87 @@
     return true;
   }
 
+  // src/core/taps.js
+  var TAP_EVENTS = Object.freeze([
+    "read.held",
+    "reply.sent",
+    "frame.received"
+  ]);
+  function createTaps() {
+    const listeners = new Map(TAP_EVENTS.map((type) => [type, []]));
+    function on(type, fn) {
+      const list = listeners.get(type);
+      if (!list || typeof fn !== "function") return () => {
+      };
+      list.push(fn);
+      return () => {
+        const index = list.indexOf(fn);
+        if (index !== -1) list.splice(index, 1);
+      };
+    }
+    function has(type) {
+      const list = listeners.get(type);
+      return !!list && list.length > 0;
+    }
+    function emit(type, payload) {
+      const list = listeners.get(type);
+      if (!list || list.length === 0) return;
+      for (const fn of list.slice()) {
+        try {
+          fn(payload);
+        } catch (e) {
+        }
+      }
+    }
+    return { on, emit, has };
+  }
+
+  // src/core/policy.js
+  var POLICY_SIGNALS = Object.freeze(["seen", "typing", "story"]);
+  function createPolicy() {
+    const providers = [];
+    function add(fn) {
+      if (typeof fn !== "function") return () => {
+      };
+      providers.push(fn);
+      return () => {
+        const index = providers.indexOf(fn);
+        if (index !== -1) providers.splice(index, 1);
+      };
+    }
+    function shouldHold(signal, ctx) {
+      if (providers.length === 0) return true;
+      const safeCtx = {
+        platform: ctx && ctx.platform || null,
+        threadKey: ctx && ctx.threadKey || null
+      };
+      for (const fn of providers.slice()) {
+        try {
+          if (fn(signal, safeCtx) === false) return false;
+        } catch (e) {
+        }
+      }
+      return true;
+    }
+    return { add, shouldHold };
+  }
+
+  // src/core/hooks.js
+  var active = { taps: createTaps(), policy: createPolicy() };
+  function setActiveHooks(hooks) {
+    active = {
+      taps: hooks && hooks.taps || createTaps(),
+      policy: hooks && hooks.policy || createPolicy()
+    };
+    return active;
+  }
+  function getTaps() {
+    return active.taps;
+  }
+  function getPolicy() {
+    return active.policy;
+  }
+
   // src/utils/network.js
   var DEFAULT_PATTERNS = {
     igTyping: [
@@ -2692,7 +2773,7 @@
       "cursor"
     ]);
   }
-  function shouldBlock(data, url = "", options = {}) {
+  function classifyBlock(data, url = "", options = {}) {
     const urlString = String(url || "");
     const method = String(options.method || "").toUpperCase();
     if (isStaticAsset(urlString, method)) return null;
@@ -2790,6 +2871,43 @@
       return null;
     }
     return null;
+  }
+  var BLOCK_TYPE_SIGNALS = {
+    MSG_SEEN: "seen",
+    IG_SEEN: "seen",
+    MSG_TYPING: "typing",
+    IG_TYPING: "typing",
+    MSG_STORY: "story",
+    IG_STORY: "story"
+  };
+  function getPlatform() {
+    if (isInstagram) return "instagram";
+    if (isFacebookDotCom && !isMessengerDotCom) return "facebook";
+    return "messenger";
+  }
+  function getBlockSignal(blockType) {
+    return BLOCK_TYPE_SIGNALS[blockType] || null;
+  }
+  function shouldBlock(data, url = "", options = {}) {
+    const blockType = classifyBlock(data, url, options);
+    if (!blockType) return blockType;
+    const signal = BLOCK_TYPE_SIGNALS[blockType];
+    if (signal && !getPolicy().shouldHold(signal, {
+      platform: getPlatform(),
+      threadKey: null
+    })) {
+      return null;
+    }
+    return blockType;
+  }
+  function isMessageSendRequest(data, url = "", options = {}) {
+    const urlString = String(url || "");
+    const method = String(options.method || "").toUpperCase();
+    if (isInstagram) return isInstagramDirectMessageSendEndpoint(urlString);
+    if (!isMessenger) return false;
+    if (isStaticAsset(urlString, method)) return false;
+    const str = `${decode(data)} ${urlString}`.toLowerCase();
+    return hasMessengerMessageSendIntent(str);
   }
   function isNativeMessageRequestBypassActive() {
     try {
@@ -3422,6 +3540,38 @@
     }
   }
 
+  // src/core/interceptors/tap-emit.js
+  function emitRequestTaps(via, blockType, data, url, method) {
+    try {
+      const taps = getTaps();
+      if (blockType) {
+        const signal = getBlockSignal(blockType);
+        if ((signal === "seen" || signal === "story") && taps.has("read.held")) {
+          taps.emit("read.held", {
+            platform: getPlatform(),
+            signal,
+            via
+          });
+        }
+        return;
+      }
+      if (taps.has("reply.sent") && isMessageSendRequest(data, url, { method })) {
+        taps.emit("reply.sent", { platform: getPlatform(), via });
+      }
+    } catch (e) {
+    }
+  }
+  function emitFrameTap(via, data) {
+    try {
+      getTaps().emit("frame.received", {
+        platform: getPlatform(),
+        via,
+        data
+      });
+    } catch (e) {
+    }
+  }
+
   // src/core/interceptors/websocket.js
   function hookWebSocket() {
     var _a;
@@ -3440,10 +3590,23 @@
       const blockType = shouldBlock(inspectData, url);
       traceNetwork("websocket", url, inspectData, blockType);
       traceMessengerObservation("websocket", url, inspectData, blockType);
+      emitRequestTaps("websocket", blockType, inspectData, url, "");
       return {
         data: inspectData,
         drop: isMessengerDotCom ? blockType === "MSG_SEEN" || blockType === "MSG_TYPING" : !!blockType
       };
+    }
+    const tappedSockets = /* @__PURE__ */ new WeakSet();
+    function attachFrameTap(ws) {
+      const taps = getTaps();
+      if (!taps.has("frame.received") || tappedSockets.has(ws)) return;
+      tappedSockets.add(ws);
+      try {
+        ws.addEventListener("message", (event) => {
+          emitFrameTap("websocket", event && event.data);
+        });
+      } catch (e) {
+      }
     }
     if (typeof originalPrototypeSend === "function") {
       OriginalWebSocket.prototype.send = function(data) {
@@ -3451,6 +3614,7 @@
         if (shouldBypassNativeMessageRequestTransport(data, socketUrl)) {
           return originalPrototypeSend.apply(this, arguments);
         }
+        attachFrameTap(this);
         const inspected = inspectSend(data, socketUrl);
         if (inspected.drop) return;
         if (inspected.data !== data)
@@ -3481,12 +3645,14 @@
       construct(target, args, newTarget) {
         const ws = Reflect.construct(target, args, newTarget);
         socketUrls.set(ws, String(args[0] || ""));
+        attachFrameTap(ws);
         return ws;
       },
       apply(target, thisArg, args) {
         const ws = Reflect.apply(target, thisArg, args);
         try {
           socketUrls.set(ws, String(args[0] || ""));
+          attachFrameTap(ws);
         } catch (e) {
         }
         return ws;
@@ -3556,6 +3722,7 @@
       const blockType = shouldBlock(inspectBody, url, { method });
       traceNetwork("fetch", url, inspectBody, blockType);
       traceMessengerObservation("fetch", url, inspectBody, blockType);
+      emitRequestTaps("fetch", blockType, inspectBody, url, method);
       if (blockType) {
         return createBlockedFetchResponse(blockType, url, inspectBody);
       }
@@ -3598,6 +3765,7 @@
           inspectData,
           blockType
         );
+        emitRequestTaps("beacon", blockType, inspectData, fetchUrl, "POST");
         if (blockType) return true;
         if (sanitized.changed)
           return originalBeacon.call(this, url, sanitized.data);
@@ -3707,6 +3875,7 @@
       const blockType = shouldBlock(inspectBody, url, { method });
       traceNetwork("xhr", url, inspectBody, blockType);
       traceMessengerObservation("xhr", url, inspectBody, blockType);
+      emitRequestTaps("xhr", blockType, inspectBody, url, method);
       if (blockType) {
         return sendSyntheticJson(
           this,
@@ -4190,12 +4359,14 @@
   }
 
   // src/ghost.js
-  (function() {
+  function startCoreGhost(options) {
     "use strict";
+    const hooks = options && options.hooks;
     if (!(isInstagram || isMessengerDotCom || isFacebookDotCom || isFacebookMessengerProxy))
       return;
     if (window.__GHOSTIFY_GHOST_HOOKED__) return;
     window.__GHOSTIFY_GHOST_HOOKED__ = true;
+    setActiveHooks(hooks);
     traceMessengerHealth("ghost.init", {
       world: "MAIN",
       readyState: document.readyState
@@ -4241,7 +4412,7 @@
     startFacebookProtection();
     startMessengerProtection();
     startInstagramProtection();
-  })();
+  }
   function normalizeSettings(settings) {
     if (!settings || typeof settings !== "object") return null;
     const normalized = {};
@@ -4261,4 +4432,7 @@
       }
     }
   }
+
+  // src/entries/ghost.js
+  startCoreGhost({});
 })();

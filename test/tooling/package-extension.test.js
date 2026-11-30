@@ -10,6 +10,7 @@ const pkg = require("../../package.json");
 const staticPopupAssets = new Set([
     "css/popup.css",
     "icons/icon32.png",
+    "js/edition.js",
     "js/popup.js",
 ]);
 const textPackageExtensions = new Set([".css", ".html", ".js", ".json"]);

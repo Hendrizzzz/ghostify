@@ -16,9 +16,11 @@ import { startFacebookProtection } from "./platforms/facebook.js";
 import { startInstagramProtection } from "./platforms/instagram.js";
 import { startMessengerProtection } from "./platforms/messenger.js";
 import { traceMessengerHealth } from "./utils/debug.js";
+import { setActiveHooks } from "./core/hooks.js";
 
-(function () {
+export function startCoreGhost(options) {
     "use strict";
+    const hooks = options && options.hooks;
     if (!(
         isInstagram ||
         isMessengerDotCom ||
@@ -28,6 +30,7 @@ import { traceMessengerHealth } from "./utils/debug.js";
         return;
     if (window.__GHOSTIFY_GHOST_HOOKED__) return;
     window.__GHOSTIFY_GHOST_HOOKED__ = true;
+    setActiveHooks(hooks);
 
     traceMessengerHealth("ghost.init", {
         world: "MAIN",
@@ -86,7 +89,7 @@ import { traceMessengerHealth } from "./utils/debug.js";
     startFacebookProtection();
     startMessengerProtection();
     startInstagramProtection();
-})();
+}
 
 function normalizeSettings(settings) {
     if (!settings || typeof settings !== "object") return null;

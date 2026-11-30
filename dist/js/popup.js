@@ -557,7 +557,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (versionSpan) {
         versionSpan.innerText = `v${manifestData.version}`;
     }
+    configureEditionRow();
 });
+
+// js/edition.js defines GHOSTIFY_EDITION. The free build is { id: 'free' } and
+// shows nothing; only a Pro build ({ id: 'pro' }) reveals the quiet row.
+function configureEditionRow() {
+    const edition = typeof GHOSTIFY_EDITION === 'undefined' ? null : GHOSTIFY_EDITION;
+    if (!edition || edition.id !== 'pro') return;
+    const row = document.getElementById('edition-row');
+    if (row) row.hidden = false;
+}
 
 function configureStoreRatingLink(userAgent = navigator.userAgent) {
     const ratingLink = document.querySelector('.rate-link');

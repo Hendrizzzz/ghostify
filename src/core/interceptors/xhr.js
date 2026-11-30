@@ -9,6 +9,7 @@ import {
     traceNetwork,
 } from "../../utils/debug.js";
 import { createBlockedPayload } from "../../utils/responses.js";
+import { emitRequestTaps } from "./tap-emit.js";
 
 export function hookXHR() {
     if (window.__GHOSTIFY_XHR_HOOKED__) return;
@@ -42,6 +43,7 @@ export function hookXHR() {
         const blockType = shouldBlock(inspectBody, url, { method });
         traceNetwork("xhr", url, inspectBody, blockType);
         traceMessengerObservation("xhr", url, inspectBody, blockType);
+        emitRequestTaps("xhr", blockType, inspectBody, url, method);
         if (blockType) {
             return sendSyntheticJson(
                 this,
