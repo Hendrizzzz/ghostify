@@ -607,6 +607,23 @@
     [MENU_IDS.warn]: "Warn before replying",
     [MENU_IDS.blur]: "Blur chats until hover"
   });
+  var MENU_MESSAGE_KEYS = Object.freeze({
+    [MENU_IDS.pause15m]: "pauseFor15m",
+    [MENU_IDS.pause1h]: "pauseFor1h",
+    [MENU_IDS.pause24h]: "pauseFor24h",
+    [MENU_IDS.resume]: "resumeGhostify",
+    [MENU_IDS.letSeen]: "letSeenThrough",
+    [MENU_IDS.warn]: "prefWarn",
+    [MENU_IDS.blur]: "prefBlur"
+  });
+  function menuTitle(id) {
+    try {
+      const text = chrome.i18n.getMessage(MENU_MESSAGE_KEYS[id]);
+      if (text) return text;
+    } catch (e) {
+    }
+    return MENU_TITLES[id];
+  }
   var PAUSE_MENU_DURATIONS = Object.freeze({
     [MENU_IDS.pause15m]: "15m",
     [MENU_IDS.pause1h]: "1h",
@@ -615,7 +632,7 @@
   function buildMenuItems({ paused, prefs }) {
     const item = (id, extra = {}) => ({
       id,
-      title: MENU_TITLES[id],
+      title: menuTitle(id),
       contexts: ["action"],
       ...extra
     });

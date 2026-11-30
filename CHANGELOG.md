@@ -32,6 +32,19 @@ grouped by version, with the most recent changes first.
   sending and can be switched off in the same menu (Warn before replying).
 - Added an optional "Blur chats until hover" setting in the same menu. It is
   off by default and blurs the chat list rows until you point at them.
+- Added the same pause to the popup: choose 15m, 1h, or 24h at the top. While
+  paused, the popup shows Paused with the time left and a Resume button, and it
+  never shows a green status. This is the only place to pause in Firefox for
+  Android. On an Instagram or Messenger chat tab the popup also shows "Let Seen
+  through for this chat", and a small Options button in the footer holds Warn
+  before replying and Blur chats until hover.
+- Added Spanish, Brazilian Portuguese, and Indonesian text to the popup, the
+  toolbar menu, and the reply note. Other languages see English.
+- Added a one-time question in the popup, "Is Ghostify working well for you?",
+  with a link to the store page. It appears once, after you have opened the
+  popup 5 times over at least 7 days, and either answer ends it for good. It
+  asks for nothing in return and never changes how Ghostify works. The count is
+  kept on your device only.
 
 ### Changed
 

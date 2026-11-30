@@ -161,6 +161,48 @@ function assertBrowserSpecificRatingLink() {
     );
 }
 
+function assertReviewUrlPerBrowser() {
+    const amoReviewUrl =
+        "https://addons.mozilla.org/en-US/firefox/addon/ghostify-privacy-controls/reviews/";
+    const chromeUa = "Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36";
+    const edgeUa = `${chromeUa} Edg/140.0.0.0`;
+    const firefoxUa = "Mozilla/5.0 Gecko/20100101 Firefox/141.0";
+    const chromium = createPopupContext({ firefox: false }).context;
+    const firefox = createPopupContext({
+        firefox: true,
+        userAgent: firefoxUa,
+    }).context;
+
+    assert.strictEqual(
+        chromium.getReviewUrl(chromeUa, chromium.chrome.runtime.getManifest()),
+        chromeStoreReviewUrl,
+    );
+    assert.strictEqual(
+        chromium.getReviewUrl(edgeUa, chromium.chrome.runtime.getManifest()),
+        edgeAddonsListingUrl,
+    );
+    assert.strictEqual(
+        firefox.getReviewUrl(firefoxUa, firefox.chrome.runtime.getManifest()),
+        amoReviewUrl,
+    );
+    assert.strictEqual(
+        chromium.isEdgeBrowser(edgeUa),
+        true,
+        "Edge is detected from its user agent",
+    );
+    assert.strictEqual(chromium.isEdgeBrowser(chromeUa), false);
+    assert.strictEqual(chromium.isEdgeBrowser(firefoxUa), false);
+    assert.strictEqual(
+        firefox.isFirefoxManifest(firefox.chrome.runtime.getManifest()),
+        true,
+        "Firefox is detected from the gecko manifest key",
+    );
+    assert.strictEqual(
+        chromium.isFirefoxManifest(chromium.chrome.runtime.getManifest()),
+        false,
+    );
+}
+
 async function assertDynamicStatus(target) {
     const popup = createPopupContext({ firefox: target === "firefox" });
     await popup.context.updatePublicStatusSummary();
@@ -201,6 +243,7 @@ async function main() {
     );
 
     if (target !== "chromium") await assertDynamicStatus("firefox");
+    assertReviewUrlPerBrowser();
     if (target !== "firefox") {
         await assertDynamicStatus("chromium");
         assertBrowserSpecificRatingLink();

@@ -638,7 +638,134 @@ async function testPopupFetchFailureDoesNotClaimWorking() {
     );
 }
 
+// F3: pause strip, Let Seen row, display options, review ask and translations.
+function testPopupTranslationsAndNewControls() {
+    const popupHtml = fs.readFileSync("dist/popup.html", "utf8");
+    const popupCss = fs.readFileSync("dist/css/popup.css", "utf8");
+    const popupJs = fs.readFileSync("dist/js/popup.js", "utf8");
+    const manifest = JSON.parse(fs.readFileSync("dist/manifest.json", "utf8"));
+
+    assert.strictEqual(
+        manifest.default_locale,
+        "en",
+        "The manifest must name the default locale because the popup ships _locales",
+    );
+    for (const locale of ["en", "es", "pt_BR", "id"]) {
+        assert(
+            fs.existsSync(`dist/_locales/${locale}/messages.json`),
+            `dist/_locales/${locale}/messages.json should ship`,
+        );
+    }
+
+    for (const id of [
+        "pause-card",
+        "pause-idle",
+        "pause-active",
+        "pause-15m",
+        "pause-1h",
+        "pause-24h",
+        "pause-time",
+        "pause-resume",
+        "pause-announce",
+        "letseen-switch",
+        "letseen-note",
+        "options-trigger",
+        "options-menu",
+        "pref-warn",
+        "pref-blur",
+        "review-ask",
+        "review-rate",
+        "review-dismiss",
+    ]) {
+        assert(
+            popupHtml.includes(`id="${id}"`),
+            `popup.html should contain #${id}`,
+        );
+    }
+    assert(
+        !popupHtml.includes(" title=") &&
+            !/setAttribute\(\s*['"]title['"]/.test(popupJs) &&
+            !/\.title\s*=/.test(popupJs),
+        "New popup controls must not use native title tooltips",
+    );
+    assert(
+        popupHtml.indexOf('id="pause-card"') <
+            popupHtml.indexOf('id="instagram-heading"') &&
+            popupHtml.indexOf('id="pause-card"') >
+                popupHtml.indexOf('id="main-view"'),
+        "The pause strip sits at the top of the main view, above Instagram",
+    );
+    for (const id of ["letseen-switch", "pref-warn", "pref-blur"]) {
+        assert(
+            new RegExp(
+                `<button type="button"[^>]*id="${id}"[^>]*role="switch"[^>]*aria-checked="(true|false)"`,
+            ).test(popupHtml),
+            `#${id} should be a button switch, never a checkbox the six-switch count could see`,
+        );
+    }
+    assert(
+        (popupHtml.match(/type="checkbox"/g) || []).length === 6,
+        "Exactly six checkboxes: the six privacy switches",
+    );
+    assert(
+        popupHtml.includes('aria-controls="options-menu"') &&
+            popupHtml.includes('aria-haspopup="true"'),
+        "The options popover mirrors the help menu",
+    );
+    assert(
+        popupJs.includes(
+            "const PUBLIC_STATUS_FEED_URL = 'https://ghostify-extension.vercel.app/status.json';",
+        ) &&
+            popupJs.includes("switch checklist") &&
+            popupJs.includes("scripts/lib/validation/popup.js"),
+        "The status feed stays one literal, with the checklist for the later move to Pages",
+    );
+
+    const start = popupCss.indexOf("/* ── Pause strip");
+    const end = popupCss.indexOf("/* ── Seasonal themes");
+    assert(start > -1 && end > start, "Pause strip CSS sits before the themes");
+    const f3Css = popupCss.slice(start, end);
+    assert(
+        !/\bred\b/i.test(f3Css) &&
+            !f3Css.includes("--status-red") &&
+            !/#[0-9a-fA-F]{3,8}\b/.test(f3Css) &&
+            !/\bhsla?\(/.test(f3Css) &&
+            !/\b(?:crimson|tomato|firebrick|maroon|scarlet)\b/i.test(f3Css),
+        "New popup CSS uses design tokens only: no red and no new hex colors",
+    );
+    for (const match of f3Css.matchAll(
+        /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g,
+    )) {
+        assert(
+            match[1] === match[2] && match[2] === match[3],
+            "New popup CSS may only use neutral rgba shadows",
+        );
+    }
+    assert(
+        f3Css.includes('[data-status="paused"]') &&
+            f3Css.includes("var(--status-yellow)") &&
+            !/paused[^{]*\{[^}]*--status-green/.test(f3Css),
+        "Paused uses the amber token and is never green",
+    );
+    assert(
+        !/--status-/.test(
+            popupCss.slice(popupCss.indexOf("/* ── Seasonal themes")),
+        ),
+        "Seasonal themes still never override status colors",
+    );
+    assert(
+        popupCss.includes("width: 320px;") && popupCss.includes(".popup-shell"),
+        "The popup keeps its fixed 320 px shell",
+    );
+    assert(
+        !/^\s*(?:import|export)\s/m.test(popupJs) &&
+            !popupHtml.includes('type="module"'),
+        "popup.js stays a classic script",
+    );
+}
+
 (async () => {
+    testPopupTranslationsAndNewControls();
     testPopupMessengerSeenWarningRemoved();
     testPopupSupportLinksUseGuidedIssueForms();
     testLocalStatusCheckerIsRemovedFromPopupRuntime();

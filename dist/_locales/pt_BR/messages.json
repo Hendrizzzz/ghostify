@@ -1,0 +1,259 @@
+{
+    "statusSummaryReview": {
+        "message": "Revisar"
+    },
+    "statusLoadingTooltip": {
+        "message": "Carregando os detalhes do status público."
+    },
+    "statusUnavailableTooltip": {
+        "message": "Os detalhes do status público estão temporariamente indisponíveis."
+    },
+    "statusOpenStatusPage": {
+        "message": "Abra a página de status público para ver a revisão mais recente."
+    },
+    "statusAriaDefault": {
+        "message": "Abrir a página de status do Ghostify. A verificação precisa de revisão."
+    },
+    "statusAriaVerified": {
+        "message": "Abrir a página de status do Ghostify. Verificado em $DATE$.",
+        "placeholders": {
+            "date": {
+                "content": "$1",
+                "example": "Jul 18"
+            }
+        }
+    },
+    "statusAriaReview": {
+        "message": "Abrir a página de status do Ghostify. Relatos ou revisão registrados em $DATE$.",
+        "placeholders": {
+            "date": {
+                "content": "$1",
+                "example": "Jul 18"
+            }
+        }
+    },
+    "statusAriaUnavailable": {
+        "message": "Abrir a página de status do Ghostify. O feed de status público está indisponível."
+    },
+    "statusAriaPaused": {
+        "message": "Abrir a página de status do Ghostify. O Ghostify está pausado."
+    },
+    "brandLinkAria": {
+        "message": "Abrir o site do Ghostify"
+    },
+    "openInstagramAria": {
+        "message": "Abrir Instagram"
+    },
+    "openFacebookAria": {
+        "message": "Abrir Facebook"
+    },
+    "openMessengerAria": {
+        "message": "Abrir Messenger"
+    },
+    "rowHideSeen": {
+        "message": "Ocultar Visto"
+    },
+    "rowHideTyping": {
+        "message": "Ocultar Digitando"
+    },
+    "rowHideStory": {
+        "message": "Ocultar visualizações de stories"
+    },
+    "ariaIgSeen": {
+        "message": "Ocultar confirmações de Visto do Instagram"
+    },
+    "ariaIgTyping": {
+        "message": "Ocultar o indicador de Digitando do Instagram"
+    },
+    "ariaIgStory": {
+        "message": "Ocultar visualizações de stories do Instagram"
+    },
+    "ariaMsgSeen": {
+        "message": "Ocultar confirmações de Visto do Messenger e do Facebook"
+    },
+    "ariaMsgTyping": {
+        "message": "Ocultar o indicador de Digitando do Messenger e do Facebook"
+    },
+    "ariaMsgStory": {
+        "message": "Ocultar visualizações de stories do Messenger e do Facebook"
+    },
+    "countOn": {
+        "message": "$ENABLED$ de $TOTAL$ ativos",
+        "placeholders": {
+            "enabled": {
+                "content": "$1",
+                "example": "2"
+            },
+            "total": {
+                "content": "$2",
+                "example": "3"
+            }
+        }
+    },
+    "rateLink": {
+        "message": "Avaliar"
+    },
+    "rateAriaChrome": {
+        "message": "Avaliar o Ghostify na Chrome Web Store"
+    },
+    "rateTooltipChrome": {
+        "message": "Gostando do Ghostify? Deixe uma avaliação rápida na Chrome Web Store."
+    },
+    "rateAriaEdge": {
+        "message": "Avaliar o Ghostify no Microsoft Edge Add-ons"
+    },
+    "rateTooltipEdge": {
+        "message": "Gostando do Ghostify? Deixe uma avaliação rápida no Microsoft Edge Add-ons."
+    },
+    "rateAriaFirefox": {
+        "message": "Avaliar o Ghostify no Firefox Add-ons"
+    },
+    "helpFeedbackLink": {
+        "message": "Ajuda"
+    },
+    "helpFeedbackTooltip": {
+        "message": "Relatos de bugs ou ideias úteis serão creditados nas notas de versão e no site, com a sua permissão."
+    },
+    "soundAria": {
+        "message": "Efeitos sonoros"
+    },
+    "soundOnAria": {
+        "message": "Efeitos sonoros ativados"
+    },
+    "soundOffAria": {
+        "message": "Efeitos sonoros desativados"
+    },
+    "optionsAria": {
+        "message": "Opções"
+    },
+    "optionsMenuAria": {
+        "message": "Opções de exibição"
+    },
+    "helpMenuAria": {
+        "message": "Opções de ajuda e feedback"
+    },
+    "helpReportTitle": {
+        "message": "Relatar no GitHub"
+    },
+    "helpReportNote": {
+        "message": "Formulário guiado, público"
+    },
+    "helpReportAria": {
+        "message": "Obter ajuda ou enviar feedback usando um formulário guiado do GitHub"
+    },
+    "helpCopyTitle": {
+        "message": "Copiar endereço de e-mail"
+    },
+    "helpCopiedTitle": {
+        "message": "Copiado para a área de transferência"
+    },
+    "helpCopyAria": {
+        "message": "Copiar endereço de e-mail $EMAIL$",
+        "placeholders": {
+            "email": {
+                "content": "$1",
+                "example": "name@example.com"
+            }
+        }
+    },
+    "pauseFor15m": {
+        "message": "Pausar por 15 minutos"
+    },
+    "pauseFor1h": {
+        "message": "Pausar por 1 hora"
+    },
+    "pauseFor24h": {
+        "message": "Pausar por 24 horas"
+    },
+    "resumeGhostify": {
+        "message": "Retomar o Ghostify"
+    },
+    "letSeenThrough": {
+        "message": "Deixar o Visto passar neste chat"
+    },
+    "prefWarn": {
+        "message": "Avisar antes de responder"
+    },
+    "prefBlur": {
+        "message": "Desfocar chats até passar o mouse"
+    },
+    "pauseGroupAria": {
+        "message": "Pausar o Ghostify"
+    },
+    "pauseLabel": {
+        "message": "Pausar"
+    },
+    "pauseButton15m": {
+        "message": "15 min"
+    },
+    "pauseButton1h": {
+        "message": "1 h"
+    },
+    "pauseButton24h": {
+        "message": "24 h"
+    },
+    "pausedLabel": {
+        "message": "Pausado"
+    },
+    "pauseTimeLeft": {
+        "message": "$TIME$ restantes",
+        "placeholders": {
+            "time": {
+                "content": "$1",
+                "example": "14:32"
+            }
+        }
+    },
+    "timeHoursMinutes": {
+        "message": "$HOURS$ h $MINUTES$ min",
+        "placeholders": {
+            "hours": {
+                "content": "$1",
+                "example": "2"
+            },
+            "minutes": {
+                "content": "$2",
+                "example": "05"
+            }
+        }
+    },
+    "resumeButton": {
+        "message": "Retomar"
+    },
+    "pausedFor": {
+        "message": "Pausado por $DURATION$",
+        "placeholders": {
+            "duration": {
+                "content": "$1",
+                "example": "15 minutes"
+            }
+        }
+    },
+    "duration15m": {
+        "message": "15 minutos"
+    },
+    "duration1h": {
+        "message": "1 hora"
+    },
+    "duration24h": {
+        "message": "24 horas"
+    },
+    "resumedAnnounce": {
+        "message": "Retomado"
+    },
+    "letSeenNote": {
+        "message": "O Visto pode aparecer neste chat até você sair ou recarregar."
+    },
+    "reviewQuestion": {
+        "message": "O Ghostify está funcionando bem?"
+    },
+    "reviewRate": {
+        "message": "Avaliar"
+    },
+    "reviewNotNow": {
+        "message": "Agora não"
+    },
+    "replyWarningNote": {
+        "message": "Responder pode mostrar «Visto» neste chat."
+    }
+}

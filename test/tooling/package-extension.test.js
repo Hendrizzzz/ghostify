@@ -168,6 +168,28 @@ try {
     for (const file of requiredManifestAssets(manifest)) {
         assert(zip.entries.has(file), `ZIP is missing required asset: ${file}`);
     }
+    assert.strictEqual(
+        manifest.default_locale,
+        "en",
+        "ZIP manifest must declare the default locale",
+    );
+    for (const locale of ["en", "es", "pt_BR", "id"]) {
+        const file = `_locales/${locale}/messages.json`;
+        assert(zip.entries.has(file), `ZIP is missing translation: ${file}`);
+        const messages = JSON.parse(
+            readStoredZipEntry(zip, file).toString("utf8"),
+        );
+        assert(
+            Object.keys(messages).length > 0 && messages.replyWarningNote,
+            `${file} must carry the popup and reply-note messages`,
+        );
+    }
+    assert.strictEqual(
+        [...zip.entries.keys()].filter((name) => name.startsWith("_locales/"))
+            .length,
+        4,
+        "ZIP must carry exactly the four translation files",
+    );
     for (const [declaredSize, file] of Object.entries(manifest.icons)) {
         const size = Number(declaredSize);
         assert.deepStrictEqual(
@@ -270,6 +292,57 @@ try {
         /Unexpected dist file: debug-capture\.log/,
         rogueResult.stderr || rogueResult.stdout,
     );
+
+    // Translations: the default locale folder is mandatory, extra files are
+    // rejected, and a manifest without default_locale cannot ship _locales.
+    const localeCases = [
+        [
+            "a missing default locale folder",
+            (dir) =>
+                fs.rmSync(path.join(dir, "_locales", "en"), {
+                    recursive: true,
+                }),
+            /Missing dist file: _locales\/en\/messages\.json/,
+        ],
+        [
+            "an extra file inside _locales",
+            (dir) =>
+                fs.writeFileSync(
+                    path.join(dir, "_locales", "es", "notes.txt"),
+                    "draft",
+                ),
+            /Unexpected dist file: _locales\/es\/notes\.txt/,
+        ],
+        [
+            "_locales without default_locale",
+            (dir) => {
+                const manifestPath = path.join(dir, "manifest.json");
+                const draft = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+                delete draft.default_locale;
+                fs.writeFileSync(manifestPath, JSON.stringify(draft, null, 4));
+            },
+            /dist\/_locales exists but manifest\.json has no default_locale/,
+        ],
+    ];
+    for (const [label, tamper, pattern] of localeCases) {
+        const localeDist = fs.mkdtempSync(
+            path.join(os.tmpdir(), "ghostify-dist-locale-"),
+        );
+        fs.cpSync(path.join(repoRoot, "dist"), localeDist, { recursive: true });
+        tamper(localeDist);
+        const localeResult = runPackager(localeDist, outputDir);
+        fs.rmSync(localeDist, { recursive: true, force: true });
+        assert.notStrictEqual(
+            localeResult.status,
+            0,
+            `packaging should reject ${label}`,
+        );
+        assert.match(
+            localeResult.stderr,
+            pattern,
+            localeResult.stderr || localeResult.stdout,
+        );
+    }
 } finally {
     fs.rmSync(outputDir, { recursive: true, force: true });
 }

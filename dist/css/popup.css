@@ -547,9 +547,10 @@ input:checked:active + .track::before {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    height: 38px;
-    padding: 0 16px;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    min-height: 38px;
+    padding: 4px 16px;
     color: var(--ghost-muted);
     border-top: 1px solid var(--ghost-line);
     font-size: 11px;
@@ -559,6 +560,7 @@ input:checked:active + .track::before {
 .footer-links {
     display: inline-flex;
     align-items: center;
+    margin-left: auto;
     min-width: 0;
     gap: 14px;
     white-space: nowrap;
@@ -795,6 +797,414 @@ button.help-item-main {
 }
 
 
+/* ── Pause strip, Let Seen row, display options, review ask ──
+   Tokens only. Paused uses the amber token and never the green one. Rows are
+   40px so a chat tab still fits in the 600px browser popup limit. */
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.pause-card {
+    margin: 10px 12px 0;
+    overflow: visible;
+    background: var(--ghost-panel);
+    border: 1px solid var(--ghost-line);
+    border-radius: 10px;
+}
+
+.pause-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 8px 0 11px;
+    border: 0;
+    color: var(--ghost-text);
+    background: none;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+}
+
+.pause-row[hidden],
+.letseen-note[hidden],
+.review-ask[hidden],
+.options-menu[hidden] {
+    display: none;
+}
+
+.pause-label,
+.pause-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.pause-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    border-radius: 7px;
+    color: var(--ghost-muted);
+    box-shadow: inset 0 0 0 1px var(--ghost-line);
+}
+
+.pause-icon svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+.pause-options {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.pause-btn,
+.pause-resume {
+    min-width: 46px;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--ghost-line-strong);
+    border-radius: 999px;
+    color: var(--ghost-text);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        color 140ms ease,
+        border-color 140ms ease,
+        background 140ms ease;
+}
+
+.pause-btn:hover,
+.pause-resume:hover {
+    border-color: var(--ghost-soft);
+    background: color-mix(in srgb, var(--ghost-soft) 12%, transparent);
+}
+
+.pause-btn:active,
+.pause-resume:active {
+    background: color-mix(in srgb, var(--ghost-soft) 20%, transparent);
+}
+
+.pause-resume {
+    min-width: 64px;
+    flex: 0 0 auto;
+    border-color: transparent;
+    color: var(--ghost-soft-light);
+    background: var(--ghost-chip-on);
+}
+
+.pause-btn:focus-visible,
+.pause-resume:focus-visible,
+.letseen-row:focus-visible,
+.option-row:focus-visible,
+.options-trigger:focus-visible,
+.review-rate:focus-visible,
+.review-dismiss:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
+    outline-offset: 2px;
+}
+
+.pause-dot {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    margin: 0 8px 0 8px;
+    border-radius: 50%;
+    background: var(--status-yellow);
+}
+
+.pause-state-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.pause-state-label {
+    color: var(--ghost-text);
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.pause-time {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ghost-muted);
+    font-size: 11px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+}
+
+/* Let Seen through: the same switch look as the six, built on a button. */
+.letseen-row {
+    padding-right: 12px;
+    border-top: 1px solid var(--ghost-line);
+    cursor: pointer;
+    transition: background 140ms ease;
+}
+
+.letseen-row:hover,
+.option-row:hover {
+    background: color-mix(in srgb, var(--ghost-soft) 6%, transparent);
+}
+
+.letseen-row:last-of-type {
+    border-radius: 0 0 9px 9px;
+}
+
+.letseen-label,
+.option-label {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.sw {
+    position: relative;
+    width: 36px;
+    height: 22px;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: var(--ghost-off);
+    transition: background 180ms ease;
+}
+
+.sw::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ghost-knob);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    transition: transform 180ms var(--ease-out);
+}
+
+[aria-checked="true"] > .sw {
+    background: var(--ghost-soft-deep);
+}
+
+[aria-checked="true"] > .sw::before {
+    transform: translateX(14px);
+}
+
+.letseen-note {
+    padding: 0 12px 9px 11px;
+    color: var(--ghost-muted);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+/* Paused: the pill is neutral and dashed, the dot is amber, nothing is green. */
+.header-verification[data-status="paused"] {
+    border-style: dashed;
+    border-color: var(--ghost-line-strong);
+}
+
+.header-verification[data-status="paused"] .status-icon {
+    background: var(--ghost-off);
+}
+
+.platform-count[data-state="paused"] {
+    color: var(--ghost-muted);
+}
+
+/* The Halloween counter is pumpkins, which cannot say Paused: show the word. */
+html[data-theme="halloween"] .platform-count[data-state="paused"] .count-glyphs {
+    display: none;
+}
+
+html[data-theme="halloween"] .platform-count[data-state="paused"] .count-text {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+}
+
+/* Display options: a popover opened from a small footer button. */
+.options-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ghost-muted);
+    background: none;
+    cursor: pointer;
+    transition:
+        color 140ms ease,
+        background 140ms ease;
+}
+
+.options-trigger:hover,
+.options-trigger[aria-expanded="true"] {
+    color: var(--ghost-text);
+    background: color-mix(in srgb, var(--ghost-soft) 12%, transparent);
+}
+
+.options-trigger svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.options-menu {
+    position: absolute;
+    left: 10px;
+    bottom: calc(100% + 6px);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    width: 276px;
+    padding: 4px;
+    border: 1px solid var(--ghost-line-strong);
+    border-radius: 12px;
+    background: var(--ghost-panel-high);
+    transform-origin: 40px 100%;
+    animation: help-menu-in 150ms var(--ease-out);
+}
+
+.option-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 8px 0 10px;
+    border: 0;
+    border-radius: 8px;
+    color: var(--ghost-text);
+    background: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    transition: background 140ms ease;
+}
+
+/* One-time review ask. Hidden unless popup.js decides to show it. */
+.review-ask {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    margin: 0 12px 12px;
+    padding: 6px 8px 6px 11px;
+    border: 1px solid var(--ghost-line);
+    border-radius: 10px;
+    background: var(--ghost-panel);
+}
+
+.review-question {
+    min-width: 0;
+    flex: 1 1 auto;
+    color: var(--ghost-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.review-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+.review-rate {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 999px;
+    color: var(--ghost-soft-light);
+    background: var(--ghost-chip-on);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.review-rate:hover {
+    background: color-mix(in srgb, var(--ghost-soft) 36%, transparent);
+}
+
+.review-dismiss {
+    height: 26px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--ghost-muted);
+    background: none;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.review-dismiss:hover {
+    color: var(--ghost-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pause-btn,
+    .pause-resume,
+    .letseen-row,
+    .option-row,
+    .options-trigger,
+    .sw,
+    .sw::before {
+        transition-duration: 0.01ms;
+    }
+
+    .options-menu {
+        animation: none;
+    }
+}
+
 /* ── Seasonal themes ──────────────────────────────
    Applied by popup.js from the date (or ?theme=name for previews). Themes
    only swap surface and accent tokens plus one small line mark in the header;
@@ -925,6 +1335,7 @@ html[data-theme="valentine"] {
 .footer-start {
     display: inline-flex;
     align-items: center;
+    flex: 0 0 auto;
     gap: 8px;
 }
 
@@ -932,6 +1343,7 @@ html[data-theme="valentine"] {
     color: var(--ghost-muted);
     font-size: 11px;
     letter-spacing: 0.02em;
+    white-space: nowrap;
 }
 
 .edition-row[hidden] {

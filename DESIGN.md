@@ -29,6 +29,16 @@ Dark-first, low-glare, fixed 320px shell.
 - Status pill semantics: green dot = verified with date, amber = review, neutral
   dashed pill + dimmed dot = feed fallback (`.is-fallback`). No red tones, ever
   (test-pinned).
+- Paused is never green. While paused the status pill is the neutral dashed
+  look with the word Paused (`data-status="paused"`), both platform counts say
+  Paused, the pause strip dot is the amber token, and nothing celebrates. A
+  late status response cannot turn the pill green. The pause strip, the Let Seen
+  row, and the review question use 40px rows and tokens only (no new hex), so a
+  chat tab with the Let Seen note still fits the 600px browser popup limit. The
+  review question never shares a popup with the Let Seen row.
+- Text is translated (`dist/_locales`, `popup.html?lang=` previews it). Every
+  button label has a length cap in `test/regression/popup-i18n.test.js`, and the
+  footer links are kept short so the footer fits one row in each language.
 - Tooltips: DOM tooltip pattern for the status pill; CSS `::after/data-tooltip`
   for footer links. No native `title=` attributes (test-pinned).
 - Look: flat and quiet. Solid surfaces, hairline borders, no gradients, glows
