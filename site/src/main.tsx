@@ -9,6 +9,6 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <Site path={location.pathname.replace(/\/+$/, '') || '/'} />
     </ErrorBoundary>
-    <Analytics />
+    {location.hostname.endsWith('.vercel.app') && <Analytics />}
   </>,
 );

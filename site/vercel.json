@@ -51,6 +51,58 @@
     {
       "source": "/status",
       "destination": "/index.html"
+    },
+    {
+      "source": "/pro",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/refunds",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ph",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/es",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/br",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/hide-seen-instagram",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/instagram-story-viewer-anonymous",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/hide-blue-ticks-whatsapp-web",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/hide-typing-indicator",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/read-without-seen",
+      "destination": "/index.html"
     }
   ],
   "redirects": [

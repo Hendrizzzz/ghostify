@@ -15,8 +15,26 @@ Create a production build with:
 npm run build
 ```
 
-The app handles `/`, `/status`, and `/status/history`. Vercel rewrites the two
-status routes to the client entry point.
+The app handles every path in `src/lib/routes.ts`: `/`, `/status`,
+`/status/history`, `/pro`, `/pricing`, `/privacy`, `/refunds`, the localized
+`/ph /es /id /br`, and the keyword pages. Page copy lives in `src/lib/content.ts`.
+The build writes one real `index.html` per route (own title, description, and
+canonical), plus `sitemap.xml` and `robots.txt`, so static hosts need no rewrites.
+
+## Hosting
+
+Two hosts are supported. Vercel uses `vercel.json`; Cloudflare Pages uses
+`public/_headers` and `public/_redirects`, which are copied into `dist/`.
+Keep the security headers and the `/status.json` rule the same in both.
+
+- Build command: `cd site && npm ci && npm run build` (run from the repo root:
+  the site embeds `../dist`). Output directory: `site/dist`.
+- Set `VITE_SITE_ORIGIN` (for example `https://ghostify.pages.dev`) at build time
+  to change canonical URLs, the sitemap, and robots. Unset, it stays on the
+  Vercel address.
+- Vercel Analytics loads only on `*.vercel.app`.
+- `src/lib/gumroad.ts`: Gumroad links and the `PRO_LIVE` switch. While it is
+  `false`, pages show prices but no buy buttons.
 
 ## Public status feed
 
