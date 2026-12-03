@@ -1,6 +1,6 @@
 # Privacy Policy for Ghostify
 
-**Last Updated:** December 1, 2026
+**Last Updated:** December 3, 2026
 
 ## 1. Introduction
 Ghostify ("we," "our," or "the Extension") is a browser extension designed to enhance user privacy on social media platforms by preventing the transmission of "read receipts," "typing indicators," and "story view" telemetry. We are committed to protecting your personal information and your right to privacy.
@@ -50,6 +50,16 @@ works differently and is optional.
     and a device label (for example, "Chrome on Windows") to Ghostify's license
     service. It uses these to check that your license is valid and to manage
     the number of devices it is used on.
+*   **Device secret:** Pro also stores a random per-device secret on your
+    device. It is sent with license checks so the license service can tell that
+    the request comes from the same device. It is not linked to your name or
+    your browsing.
+*   **IP address:** Like any web request, each license check and each fix feed
+    fetch lets the license service and the feed host see your IP address.
+    Ghostify does not store your raw license key or your IP address. To limit
+    abuse, the license service keeps short-lived rate-limit counters that use a
+    hashed IP prefix only (not the full IP address). These counters are deleted
+    after a short time.
 *   **What stays on your device:** Message text, unsent-message recovery text,
     stats, follower lists, and downloads stay in your browser. They are not sent
     to Ghostify or anyone else. Unsent-message recovery keeps text for 7 days,
@@ -62,6 +72,14 @@ works differently and is optional.
 *   **Optional site access:** Some Pro modules need access to extra sites, for
     example WhatsApp Web or Telegram Web. Your browser asks for this permission
     only when you turn that module on. You can remove the permission at any time.
+*   **Turning on a site:** Turning on WhatsApp Web, Telegram Web, or LinkedIn
+    asks your browser for access to that one site only. Nothing else is granted.
+*   **Store edition permissions:** The store edition of Pro also uses the
+    `scripting` permission. It shows no extra warning. It lets Pro modules run
+    only on the sites you have turned on.
+*   **Alarms:** In the store edition, the `alarms` permission also runs the
+    license check and the fix feed check, besides ending a pause you start (see
+    section 2.1). Alarms hold only timing information and read no page.
 *   **Your control:** You can export or delete all Pro data from the Pro hub. You
     can also release a device from your license.
 *   **Chrome Web Store:** The Pro listing declares the license key as
