@@ -50,6 +50,16 @@ works differently and is optional.
     and a device label (for example, "Chrome on Windows") to Ghostify's license
     service. It uses these to check that your license is valid and to manage
     the number of devices it is used on.
+*   **Device secret:** Pro also stores a random per-device secret on your
+    device. It is sent with license checks so the license service can tell that
+    the request comes from the same device. It is not linked to your name or
+    your browsing.
+*   **IP address:** Like any web request, each license check and each fix feed
+    fetch lets the license service and the feed host see your IP address.
+    Ghostify does not store your raw license key or your IP address. To limit
+    abuse, the license service keeps short-lived rate-limit counters that use a
+    hashed IP prefix only (not the full IP address). These counters are deleted
+    after a short time.
 *   **What stays on your device:** Message text, unsent-message recovery text,
     stats, follower lists, and downloads stay in your browser. They are not sent
     to Ghostify or anyone else. Unsent-message recovery keeps text for 7 days,
