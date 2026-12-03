@@ -1,6 +1,6 @@
 # Privacy Policy for Ghostify
 
-**Last Updated:** December 1, 2026
+**Last Updated:** December 3, 2026
 
 ## 1. Introduction
 Ghostify ("we," "our," or "the Extension") is a browser extension designed to enhance user privacy on social media platforms by preventing the transmission of "read receipts," "typing indicators," and "story view" telemetry. We are committed to protecting your personal information and your right to privacy.
@@ -62,6 +62,14 @@ works differently and is optional.
 *   **Optional site access:** Some Pro modules need access to extra sites, for
     example WhatsApp Web or Telegram Web. Your browser asks for this permission
     only when you turn that module on. You can remove the permission at any time.
+*   **Turning on a site:** Turning on WhatsApp Web, Telegram Web, or LinkedIn
+    asks your browser for access to that one site only. Nothing else is granted.
+*   **Store edition permissions:** The store edition of Pro also uses the
+    `scripting` permission. It shows no extra warning. It lets Pro modules run
+    only on the sites you have turned on.
+*   **Alarms:** In the store edition, the `alarms` permission also runs the
+    license check and the fix feed check, besides ending a pause you start (see
+    section 2.1). Alarms hold only timing information and read no page.
 *   **Your control:** You can export or delete all Pro data from the Pro hub. You
     can also release a device from your license.
 *   **Chrome Web Store:** The Pro listing declares the license key as
