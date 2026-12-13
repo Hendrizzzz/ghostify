@@ -40,10 +40,7 @@ const AMO_REVIEWS_URL = 'https://addons.mozilla.org/en-US/firefox/addon/ghostify
 // Storage keys the popup shares with the background and the content script.
 // The pause rules below copy src/core/pause.js; a unit test compares them.
 const PAUSE_STORAGE_KEY = 'ghostifyPause';
-const PAUSE_DURATION_MS = { '15m': 15 * 60 * 1000, '1h': 60 * 60 * 1000, '24h': 24 * 60 * 60 * 1000 };
-const PAUSE_MAX_AHEAD_MS = PAUSE_DURATION_MS['24h'] + 5 * 60 * 1000;
-const PREFS_STORAGE_KEY = 'ghostifyPrefs';
-const DEFAULT_PREFS = { v: 1, warnBeforeReply: true, blurUntilHover: false };
+const PAUSE_VERSION = 2;
 // Written by this popup only. The Pro build writes the trigger key.
 const REVIEW_STORAGE_KEY = 'ghostifyReview';
 const REVIEW_TRIGGER_STORAGE_KEY = 'ghostifyReviewTrigger';
@@ -598,15 +595,11 @@ function startPopup() {
     attachEventListeners();
     configureStoreRatingLink();
     setupHelpMenu();
-    runSafely(setupOptionsMenu);
     setupSoundToggle();
     runSafely(setupPauseStrip);
-    runSafely(setupLetSeenRow);
-    runSafely(setupPrefs);
     runSafely(setupReviewButtons);
     updatePublicStatusSummary();
-    runSafely(loadPauseAndPrefs);
-    runSafely(probeLetSeen);
+    runSafely(loadPause);
 
     const manifestData = chrome.runtime.getManifest();
     const versionSpan = document.getElementById('version-number');
@@ -771,8 +764,8 @@ function configureStoreRatingLink(userAgent = navigator.userAgent) {
 }
 
 // ── Popovers ─────────────────────────────────────────────────────────────
-// The help menu and the display options open the same way: Escape closes,
-// an outside click closes, and opening one closes the other.
+// Popovers open the same way: Escape closes, an outside click closes, and
+// opening one closes any other.
 const popovers = [];
 
 function registerPopover(trigger, menu) {
@@ -836,13 +829,6 @@ function setupHelpMenu() {
     });
 }
 
-function setupOptionsMenu() {
-    const trigger = document.getElementById('options-trigger');
-    const menu = document.getElementById('options-menu');
-    if (!trigger || !menu) return;
-    registerPopover(trigger, menu);
-}
-
 // ── Storage helpers ──────────────────────────────────────────────────────
 // Callbacks always read lastError so a failed call never logs a warning.
 function storageSet(values, done) {
@@ -879,68 +865,31 @@ function storageGet(keys, done) {
 }
 
 // ── Pause ────────────────────────────────────────────────────────────────
-// The rules copy src/core/pause.js: the key must hold an integer `until` that
-// is still ahead, and not further away than the longest pause plus 5 minutes.
-function normalizePopupPause(raw, now) {
+// The rules copy src/core/pause.js: Ghostify is paused only while the key holds
+// a version 2 pause. Anything else, including a timed pause left by an older
+// build, reads as not paused, so protection stays on.
+function normalizePopupPause(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-    const current = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
-    const until = raw.until;
-    if (typeof until !== 'number' || !Number.isInteger(until)) return null;
-    if (!(current < until)) return null;
-    if (until > current + PAUSE_MAX_AHEAD_MS) return null;
+    if (raw.v !== PAUSE_VERSION || raw.paused !== true) return null;
     return {
-        v: 1,
-        until,
+        v: PAUSE_VERSION,
+        paused: true,
         startedAt: typeof raw.startedAt === 'number' && Number.isInteger(raw.startedAt) ? raw.startedAt : null,
-        duration: Object.prototype.hasOwnProperty.call(PAUSE_DURATION_MS, raw.duration) ? raw.duration : null,
         source: ['popup', 'menu', 'command'].includes(raw.source) ? raw.source : null
     };
 }
 
-function createPopupPause(duration, now) {
-    if (!Object.prototype.hasOwnProperty.call(PAUSE_DURATION_MS, duration)) return null;
-    const startedAt = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
-    return {
-        v: 1,
-        until: startedAt + PAUSE_DURATION_MS[duration],
-        startedAt,
-        duration,
-        source: 'popup'
-    };
+function createPopupPause(now) {
+    return { v: PAUSE_VERSION, paused: true, startedAt: now, source: 'popup' };
 }
 
 let pauseState = null;
 let pauseLoaded = false;
 let settingsLoaded = false;
 let renderedPaused = null;
-let pauseTicker = null;
 
 function isPopupPaused() {
-    return normalizePopupPause(pauseState, Date.now()) !== null;
-}
-
-function pad2(value) {
-    return value < 10 ? '0' + value : String(value);
-}
-
-// Under one hour: mm:ss. One hour and over: hours and minutes. Rounded up, so
-// a pause that just started reads 15:00 and the display never shows 00:00
-// while time is left.
-function formatPauseRemaining(milliseconds) {
-    const total = Math.max(0, Math.ceil(milliseconds / 1000));
-    if (total >= 3600) {
-        const hours = Math.floor(total / 3600);
-        const minutes = Math.floor((total % 3600) / 60);
-        return t('timeHoursMinutes', '$1h $2m', [hours, pad2(minutes)]);
-    }
-    return pad2(Math.floor(total / 60)) + ':' + pad2(total % 60);
-}
-
-function describePauseDuration(duration) {
-    if (duration === '15m') return t('duration15m', '15 minutes');
-    if (duration === '1h') return t('duration1h', '1 hour');
-    if (duration === '24h') return t('duration24h', '24 hours');
-    return '';
+    return normalizePopupPause(pauseState) !== null;
 }
 
 function announcePause(active) {
@@ -950,51 +899,17 @@ function announcePause(active) {
         region.textContent = t('resumedAnnounce', 'Resumed');
         return;
     }
-    const length = describePauseDuration(active.duration);
-    region.textContent = length
-        ? t('pausedFor', 'Paused for $1', [length])
-        : t('pausedLabel', 'Paused');
-}
-
-function setPauseTime(active, now) {
-    const timeElement = document.getElementById('pause-time');
-    if (!timeElement) return;
-    timeElement.textContent = t('pauseTimeLeft', '$1 left', [formatPauseRemaining(active.until - now)]);
-}
-
-function stopPauseTicker() {
-    if (pauseTicker === null) return;
-    clearInterval(pauseTicker);
-    pauseTicker = null;
-}
-
-// The countdown always comes from `until - now`, never from a counter, so a
-// throttled timer cannot make it drift. When it reaches zero the strip goes
-// idle by itself; the background removes the key, the popup writes nothing.
-function tickPause() {
-    const now = Date.now();
-    const active = normalizePopupPause(pauseState, now);
-    if (!active) {
-        renderPause();
-        return;
-    }
-    setPauseTime(active, now);
+    region.textContent = t('pausedLabel', 'Paused');
 }
 
 function renderPause(options = {}) {
-    const now = Date.now();
-    const active = normalizePopupPause(pauseState, now);
+    const active = normalizePopupPause(pauseState);
     const paused = active !== null;
 
     const idleRow = document.getElementById('pause-idle');
     const activeRow = document.getElementById('pause-active');
     if (idleRow) idleRow.hidden = paused;
     if (activeRow) activeRow.hidden = !paused;
-    if (paused) setPauseTime(active, now);
-    else {
-        const timeElement = document.getElementById('pause-time');
-        if (timeElement) timeElement.textContent = '';
-    }
 
     const root = document.documentElement;
     if (root && root.dataset) root.dataset.paused = String(paused);
@@ -1004,12 +919,8 @@ function renderPause(options = {}) {
     }
     renderedPaused = paused;
 
-    if (paused && pauseTicker === null) pauseTicker = setInterval(tickPause, 1000);
-    if (!paused) stopPauseTicker();
-
     renderStatusPill();
     if (settingsLoaded && pauseLoaded) updatePlatformCounts();
-    renderLetSeen();
     renderReview();
 }
 
@@ -1018,10 +929,9 @@ function focusElement(id) {
     if (element && typeof element.focus === 'function') element.focus();
 }
 
-function startPause(duration) {
+function startPause() {
     if (isPopupPaused()) return;
-    const payload = createPopupPause(duration, Date.now());
-    if (!payload) return;
+    const payload = createPopupPause(Date.now());
     const previous = pauseState;
     pauseState = payload;
     renderPause();
@@ -1038,7 +948,7 @@ function resumePause() {
     const previous = pauseState;
     pauseState = null;
     renderPause();
-    focusElement('pause-15m');
+    focusElement('pause-start');
     storageRemove(PAUSE_STORAGE_KEY, (ok) => {
         if (ok || pauseState !== null) return;
         pauseState = previous;
@@ -1047,16 +957,13 @@ function resumePause() {
 }
 
 function setupPauseStrip() {
-    document.querySelectorAll('.pause-btn').forEach(button => {
-        button.addEventListener('click', () => startPause(button.dataset.pause));
-    });
+    const start = document.getElementById('pause-start');
+    if (start) start.addEventListener('click', startPause);
     const resume = document.getElementById('pause-resume');
     if (resume) resume.addEventListener('click', resumePause);
 
-    if (window.addEventListener) window.addEventListener('pagehide', stopPauseTicker);
-
-    // The toolbar menu, Alt+Shift+G, and another popup window all write these
-    // keys; an open popup follows them.
+    // The toolbar menu, Alt+Shift+G, and another popup window all write the
+    // pause key; an open popup follows it.
     if (chrome.storage && chrome.storage.onChanged && chrome.storage.onChanged.addListener) {
         chrome.storage.onChanged.addListener((changes, area) => {
             if (area && area !== 'local') return;
@@ -1064,67 +971,16 @@ function setupPauseStrip() {
                 pauseState = changes[PAUSE_STORAGE_KEY].newValue || null;
                 renderPause();
             }
-            if (changes[PREFS_STORAGE_KEY]) {
-                prefsState = normalizePopupPrefs(changes[PREFS_STORAGE_KEY].newValue);
-                renderPrefs();
-            }
         });
     }
 }
 
-// ── Display options (warn and blur) ──────────────────────────────────────
-let prefsState = { ...DEFAULT_PREFS };
-
-function normalizePopupPrefs(raw) {
-    const prefs = { ...DEFAULT_PREFS };
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return prefs;
-    if (typeof raw.warnBeforeReply === 'boolean') prefs.warnBeforeReply = raw.warnBeforeReply;
-    if (typeof raw.blurUntilHover === 'boolean') prefs.blurUntilHover = raw.blurUntilHover;
-    return prefs;
-}
-
-function renderPrefs() {
-    const warn = document.getElementById('pref-warn');
-    const blur = document.getElementById('pref-blur');
-    if (warn) warn.setAttribute('aria-checked', String(prefsState.warnBeforeReply));
-    if (blur) blur.setAttribute('aria-checked', String(prefsState.blurUntilHover));
-}
-
-// Reads the stored value first, so a change made in the toolbar menu in the
-// meantime is not overwritten, and always writes the full {v, warn, blur} shape.
-function togglePref(name) {
-    storageGet([PREFS_STORAGE_KEY], (result) => {
-        if (!result) return;
-        const current = normalizePopupPrefs(result[PREFS_STORAGE_KEY]);
-        const next = {
-            v: 1,
-            warnBeforeReply: current.warnBeforeReply,
-            blurUntilHover: current.blurUntilHover
-        };
-        next[name] = !current[name];
-        storageSet({ [PREFS_STORAGE_KEY]: next }, (ok) => {
-            if (!ok) return;
-            prefsState = next;
-            renderPrefs();
-        });
-    });
-}
-
-function setupPrefs() {
-    const warn = document.getElementById('pref-warn');
-    const blur = document.getElementById('pref-blur');
-    if (warn) warn.addEventListener('click', () => togglePref('warnBeforeReply'));
-    if (blur) blur.addEventListener('click', () => togglePref('blurUntilHover'));
-}
-
-function loadPauseAndPrefs() {
-    storageGet([PAUSE_STORAGE_KEY, PREFS_STORAGE_KEY], (result) => {
+function loadPause() {
+    storageGet([PAUSE_STORAGE_KEY], (result) => {
         if (result) {
             pauseState = result[PAUSE_STORAGE_KEY] || null;
-            prefsState = normalizePopupPrefs(result[PREFS_STORAGE_KEY]);
         }
         pauseLoaded = true;
-        renderPrefs();
         renderPause();
         // The review decision waits for the pause state, so a paused popup
         // never flashes the question.
@@ -1132,96 +988,11 @@ function loadPauseAndPrefs() {
     });
 }
 
-// ── Let Seen through for this chat ───────────────────────────────────────
-// The background owns the state. The popup only learns `supported` and
-// `active` for the active tab; it never reads, shows, or stores the thread key
-// or the tab address.
-let letSeenTabId = null;
-let letSeenState = { supported: false, active: false };
-// The probe has answered (or failed). The review ask waits for this, because it
-// never shares a popup with the Let Seen row: both together would pass the 600 px
-// height a browser allows for a popup.
-let letSeenSettled = false;
-let letSeenSettleTimer = null;
-const LETSEEN_PROBE_WAIT_MS = 1500;
-
-function settleLetSeen() {
-    if (letSeenSettled) return;
-    letSeenSettled = true;
-    if (letSeenSettleTimer !== null) {
-        clearTimeout(letSeenSettleTimer);
-        letSeenSettleTimer = null;
-    }
-    renderReview();
-}
-
-function applyLetSeenResponse(response) {
-    const supported = Boolean(response) && typeof response === 'object' && response.supported === true;
-    letSeenState = { supported, active: supported && response.active === true };
-    renderLetSeen();
-}
-
-function renderLetSeen() {
-    const row = document.getElementById('letseen-switch');
-    const note = document.getElementById('letseen-note');
-    const visible = letSeenState.supported && !isPopupPaused();
-    if (row) {
-        row.hidden = !visible;
-        row.setAttribute('aria-checked', String(letSeenState.active));
-    }
-    if (note) note.hidden = !(visible && letSeenState.active);
-}
-
-function sendLetSeenMessage(type) {
-    if (!Number.isInteger(letSeenTabId)) return;
-    try {
-        chrome.runtime.sendMessage({ type, tabId: letSeenTabId }, (response) => {
-            const failed = Boolean(chrome.runtime.lastError);
-            if (type === 'GHOSTIFY_LETSEEN_GET') {
-                applyLetSeenResponse(failed ? null : response);
-                settleLetSeen();
-            } else if (!failed && response !== undefined) {
-                applyLetSeenResponse(response);
-            }
-        });
-    } catch (e) {
-        // The row stays as it is.
-    }
-}
-
-function probeLetSeen() {
-    try {
-        if (!chrome.tabs || typeof chrome.tabs.query !== 'function' ||
-            !chrome.runtime || typeof chrome.runtime.sendMessage !== 'function') {
-            settleLetSeen();
-            return;
-        }
-        letSeenSettleTimer = setTimeout(settleLetSeen, LETSEEN_PROBE_WAIT_MS);
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-            void chrome.runtime.lastError;
-            const tab = Array.isArray(tabs) ? tabs[0] : null;
-            if (!tab || !Number.isInteger(tab.id)) {
-                settleLetSeen();
-                return;
-            }
-            letSeenTabId = tab.id;
-            sendLetSeenMessage('GHOSTIFY_LETSEEN_GET');
-        });
-    } catch (e) {
-        settleLetSeen();
-    }
-}
-
-function setupLetSeenRow() {
-    const row = document.getElementById('letseen-switch');
-    if (row) row.addEventListener('click', () => sendLetSeenMessage('GHOSTIFY_LETSEEN_TOGGLE'));
-}
-
 // ── One-time review ask ──────────────────────────────────────────────────
 // Shown once, only here, never gated on anything. It needs five opens and seven
 // days, or a fresh Pro activation. Both answers end it for good. The state is
-// local and written by this popup only. Not shown while paused, and not on an
-// open where the Let Seen row is visible; those opens are deferred, not used up.
+// local and written by this popup only. Not shown while paused; those opens
+// are deferred, not used up.
 let reviewState = null;
 let reviewEligible = false;
 
@@ -1288,7 +1059,7 @@ function renderReview() {
     const ask = document.getElementById('review-ask');
     if (!ask) return;
     const show = reviewEligible && reviewState !== null && reviewState.answered === null &&
-        !isPopupPaused() && letSeenSettled && !letSeenState.supported;
+        !isPopupPaused();
     ask.hidden = !show;
     if (!show) return;
     const link = document.getElementById('review-rate');

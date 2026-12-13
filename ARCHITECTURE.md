@@ -36,23 +36,19 @@ controls the popup: a working record is green, while a report, confirmed issue,
 or review record is yellow. The popup shows that record's month and day without
 changing its color merely because the record is old.
 
-The popup also carries the pause strip, the Let Seen through row, two display
-options (`ghostifyPrefs`), and a one-time review question. It writes
-`ghostifyPause` (start and resume), `ghostifyPrefs`, and its own
-`ghostifyReview` counter, and never writes `ghostifySettings` for any of them.
-Its pause rules copy `src/core/pause.js`, and a test compares the two. The six
-privacy switches are found by id (`SETTING_INPUT_IDS`); every other popup
-switch is a `<button role="switch">`, so the counts and the seasonal stories
-stay at six. The Let Seen row asks the background with
-`GHOSTIFY_LETSEEN_GET` and `GHOSTIFY_LETSEEN_TOGGLE` and uses only `supported`
-and `active`.
+The popup also carries the pause strip (one Pause button, or Paused with a
+Resume button) and a one-time review question. It writes `ghostifyPause`
+(start and resume) and its own `ghostifyReview` counter, and never writes
+`ghostifySettings` for either. Its pause rules copy `src/core/pause.js`, and a
+test compares the two. The six privacy switches are found by id
+(`SETTING_INPUT_IDS`), so the counts and the seasonal stories stay at six.
 
 Popup text is translated with `chrome.i18n`. `dist/_locales/{en,es,pt_BR,id}`
 hold the messages and `manifest.json` names `default_locale`. `popup.html` keeps
 its English text; elements carry `data-i18n`, `data-i18n-aria`, or
 `data-i18n-tooltip`, and `t(key, englishFallback, subs)` in `popup.js` returns
-the translation or the English text. The toolbar menu titles and the reply note
-read the same messages. `popup.html?lang=es|pt_BR|id|en` loads a locale file to
+the translation or the English text. The toolbar menu titles read the same
+messages. `popup.html?lang=es|pt_BR|id|en` loads a locale file to
 preview a language without changing the browser. The packaging scripts and
 validators accept `_locales`, and a locale that lacks a key fails validation.
 
@@ -251,7 +247,7 @@ every suite:
   bundles: send preservation, typing, read state, realtime bridges and workers,
   message requests, focus and visibility, media and stories, host scope, plus
   popup asset contracts, GitHub issue-form links, and release-doc smoke IDs.
-  The `popup-pause`, `popup-letseen-prefs`, `popup-review-ask`, and
+  The `popup-pause`, `popup-rows`, `popup-review-ask`, and
   `popup-i18n` suites load the real `dist/popup.html` into a small fake DOM
   (`test/popup/support/`) with a fake `chrome` and a controllable clock.
   Shared fakes and page factories live in
@@ -295,40 +291,31 @@ and `src/background.js` only export `startCoreGhost`, `startCoreContent`, and
 
 Taps and policy live in closures, not on `window`.
 
-## Runtime State: Pause And Let Seen Through
+## Runtime State: Pause
 
-Two temporary states can release protection without touching the six saved
-switches. Both reach every guard through the same choke points the kill switch
-uses, so no guard needs its own check:
+Pause releases protection without touching the six saved switches. It reaches
+every guard through the same choke points the kill switch uses, so no guard
+needs its own check.
 
-- **Pause** is stored as `ghostifyPause` in `chrome.storage.local`
-  (`{ v, until, startedAt, duration, source }`). It is valid only while
-  `now < until <= now + 24h + 5min`. `src/core/pause.js` holds the pure rules.
-  `src/background/pause.js` re-reads the key on every worker start, browser
-  start, install, alarm (`ghostify-pause-end`), and storage change, and keeps
-  the alarm, the "II" toolbar badge, and the dynamic `declarativeNetRequest`
-  rules in step. While paused no dynamic rule exists; a missing, invalid, or
-  expired key restores them.
-- **Let Seen through** names one chat by its thread key. The background keeps
-  it per tab (`src/background/letthrough.js`, mirrored to
-  `chrome.storage.session`) and pushes it to the tab's frames. A top-frame
-  load, leaving the chat, or closing the tab ends it. It releases only the two
-  Seen features.
+Pause has no end time: it lasts until the user resumes from the popup, the
+toolbar menu, or `Alt+Shift+G`. It is stored as `ghostifyPause` in
+`chrome.storage.local` (`{ v: 2, paused: true, startedAt, source }`).
+`src/core/pause.js` holds the pure rules; anything else, including a timed
+`v: 1` pause written by an earlier test build, reads as not paused, so
+protection stays on. `src/background/pause.js` re-reads the key on every worker
+start, browser start, install, and storage change, removes an invalid key, and
+keeps the "II" toolbar badge and the dynamic `declarativeNetRequest` rules in
+step. While paused no dynamic rule exists; a missing or invalid key restores
+them.
 
 The isolated content script reads `ghostifyPause` and posts
-`GHOSTIFY_RUNTIME_STATE { pauseUntil, letThrough }` next to each settings
-message. `src/core/runtime-state.js` keeps the result in a closure (no `window`
-key) in both MAIN-world bundles. `isKilled()` in `src/config.js` and the two
-`__ghostify_shouldBlock*` functions in `src/messenger_patch.js` ask it, and the
-engine registers one policy provider so Pro sees both states as ordinary
-providers. Every decision re-checks the clock and the current address, so a
-missed timer or message cannot keep protection off.
-
-Extra, non-privacy preferences live in `ghostifyPrefs`
-(`src/settings/prefs.js`): the reply warning (`src/features/reply-warning.js`)
-and blur-until-hover (`src/features/blur.js`) read it in the isolated content
-script. The popup owns the `ghostifySettings` key and its six fields; none of
-this edits it.
+`GHOSTIFY_RUNTIME_STATE { paused }` next to each settings message.
+`src/core/runtime-state.js` keeps the result in a closure (no `window` key) in
+both MAIN-world bundles; anything but `paused: true` means not paused.
+`isKilled()` in `src/config.js` and the two `__ghostify_shouldBlock*` functions
+in `src/messenger_patch.js` ask it, and the engine registers one policy
+provider so Pro sees the pause as an ordinary provider. The popup owns the
+`ghostifySettings` key and its six fields; pausing never edits it.
 
 ## Platform-Change Risks
 

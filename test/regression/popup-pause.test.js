@@ -1,20 +1,17 @@
 // GH-POPUP-PAUSE-001 and GH-POPUP-001 (pause side): the popup pause strip.
+// A pause has no end time: it lasts until the user presses Resume.
 const assert = require("assert");
 
 const { loadSrcModule } = require("../helpers/load-src-module");
 const { createPopup, DEFAULT_NOW } = require("../popup/support/popup-harness");
 
-const {
-    PAUSE_DURATIONS,
-    PAUSE_MAX_AHEAD_MS,
-    PAUSE_STORAGE_KEY,
-    createPause,
-    normalizePause,
-} = loadSrcModule("src/core/pause.js");
+const { PAUSE_STORAGE_KEY, PAUSE_VERSION, createPause, normalizePause } =
+    loadSrcModule("src/core/pause.js");
 
 const NOW = DEFAULT_NOW;
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
 
 const SIX_KEYS = [
     "igSeen",
@@ -25,6 +22,10 @@ const SIX_KEYS = [
     "msgTyping",
 ];
 
+function plain(value) {
+    return JSON.parse(JSON.stringify(value));
+}
+
 function wrote(popup, key) {
     return (
         popup.log.sets.some((values) => key in values) ||
@@ -34,25 +35,53 @@ function wrote(popup, key) {
 
 function validPause(overrides = {}) {
     return {
+        v: 2,
+        paused: true,
+        startedAt: NOW,
+        source: "menu",
+        ...overrides,
+    };
+}
+
+// A timed pause as earlier builds (v1) stored it.
+function legacyTimedPause(overrides = {}) {
+    return {
         v: 1,
         until: NOW + 15 * MIN,
         startedAt: NOW,
         duration: "15m",
-        source: "menu",
+        source: "popup",
         ...overrides,
     };
+}
+
+// True when popup.js declares a top-level binding with this name.
+function declares(popup, name) {
+    try {
+        popup.read(name);
+        return true;
+    } catch (e) {
+        return false;
+    }
 }
 
 async function testContractMatchesSrcCore() {
     const popup = createPopup();
     const read = popup.read;
     assert.strictEqual(read("PAUSE_STORAGE_KEY"), PAUSE_STORAGE_KEY);
-    assert.deepStrictEqual(
-        JSON.parse(JSON.stringify(read("PAUSE_DURATION_MS"))),
-        { ...PAUSE_DURATIONS },
-        "popup durations must equal src/core/pause.js",
-    );
-    assert.strictEqual(read("PAUSE_MAX_AHEAD_MS"), PAUSE_MAX_AHEAD_MS);
+    assert.strictEqual(read("PAUSE_VERSION"), PAUSE_VERSION);
+    assert.strictEqual(read("PAUSE_VERSION"), 2);
+    for (const removed of [
+        "PAUSE_DURATION_MS",
+        "PAUSE_MAX_AHEAD_MS",
+        "formatPauseRemaining",
+    ]) {
+        assert.strictEqual(
+            declares(popup, removed),
+            false,
+            `${removed} is gone`,
+        );
+    }
 
     const table = [
         undefined,
@@ -60,42 +89,39 @@ async function testContractMatchesSrcCore() {
         "paused",
         [],
         42,
+        true,
         {},
-        { until: "soon" },
-        { until: NOW + 1.5 },
-        { until: NaN },
-        { until: Infinity },
-        { until: NOW },
-        { until: NOW - 1 },
-        { until: NOW + 1 },
-        { until: NOW + 15 * MIN },
-        { until: NOW + PAUSE_MAX_AHEAD_MS },
-        { until: NOW + PAUSE_MAX_AHEAD_MS + 1 },
-        { until: NOW + 365 * 24 * HOUR },
+        { paused: true },
+        { v: 1, paused: true },
+        { v: 3, paused: true },
+        { v: "2", paused: true },
+        { v: 2, paused: false },
+        { v: 2, paused: "true" },
+        { v: 2, paused: 1 },
+        { until: NOW + HOUR },
+        legacyTimedPause(),
         validPause(),
-        validPause({ duration: "2h" }),
+        validPause({ source: "popup" }),
+        validPause({ source: "command" }),
         validPause({ source: "other" }),
         validPause({ startedAt: "yesterday" }),
         validPause({ startedAt: 1.5 }),
-        validPause({ extra: true }),
+        validPause({ startedAt: undefined }),
+        validPause({ extra: true, until: NOW + HOUR }),
     ];
     for (const raw of table) {
         assert.deepStrictEqual(
-            JSON.parse(
-                JSON.stringify(popup.context.normalizePopupPause(raw, NOW)),
-            ),
-            JSON.parse(JSON.stringify(normalizePause(raw, NOW))),
+            plain(popup.context.normalizePopupPause(raw)),
+            plain(normalizePause(raw)),
             `normalizePopupPause must match normalizePause for ${JSON.stringify(raw)}`,
         );
     }
 
-    for (const duration of ["15m", "1h", "24h", "2h", "", undefined]) {
+    for (const now of [NOW, NOW + DAY, 0]) {
         assert.deepStrictEqual(
-            JSON.parse(
-                JSON.stringify(popup.context.createPopupPause(duration, NOW)),
-            ),
-            JSON.parse(JSON.stringify(createPause(duration, "popup", NOW))),
-            `createPopupPause must match createPause for ${duration}`,
+            plain(popup.context.createPopupPause(now)),
+            plain(createPause("popup", now)),
+            `createPopupPause must match createPause for ${now}`,
         );
     }
 }
@@ -105,63 +131,67 @@ async function testIdleStrip() {
     await popup.open();
     assert.strictEqual(popup.$("pause-idle").hidden, false);
     assert.strictEqual(popup.$("pause-active").hidden, true);
-    assert.deepStrictEqual(
-        popup.document
-            .querySelectorAll(".pause-btn")
-            .map((b) => [b.textContent, b.getAttribute("aria-label"), b.type]),
-        [
-            ["15m", "Pause for 15 minutes", "button"],
-            ["1h", "Pause for 1 hour", "button"],
-            ["24h", "Pause for 24 hours", "button"],
-        ],
+    const start = popup.$("pause-start");
+    assert.strictEqual(start.localName, "button");
+    assert.strictEqual(start.type, "button");
+    assert.strictEqual(
+        start.getAttribute("aria-label"),
+        "Pause Ghostify until you resume",
     );
+    assert.strictEqual(start.closest("#pause-idle"), popup.$("pause-idle"));
+    assert.ok(start.textContent.includes("Pause"));
+    assert.ok(start.textContent.includes("Until you resume"));
+    assert.deepStrictEqual(
+        popup.document.querySelectorAll("#pause-idle button").length,
+        1,
+        "one pause button, no durations",
+    );
+    assert.strictEqual(popup.document.querySelectorAll(".pause-btn").length, 0);
+    for (const id of ["pause-15m", "pause-1h", "pause-24h", "pause-time"]) {
+        assert.strictEqual(popup.$(id), null, `${id} is gone`);
+    }
     assert.strictEqual(
         popup.$("public-status-link").dataset.status,
         "verified",
     );
-    assert.notStrictEqual(
-        popup.document.documentElement.dataset.paused,
-        "true",
-    );
+    assert.strictEqual(popup.document.documentElement.dataset.paused, "false");
 }
 
 async function testStartWritesOnlyThePauseKey() {
-    for (const [id, duration, ms, announce] of [
-        ["pause-15m", "15m", 15 * MIN, "Paused for 15 minutes"],
-        ["pause-1h", "1h", HOUR, "Paused for 1 hour"],
-        ["pause-24h", "24h", 24 * HOUR, "Paused for 24 hours"],
-    ]) {
-        const popup = createPopup();
-        await popup.open();
-        popup.$(id).click();
-        await popup.flush();
+    const popup = createPopup();
+    await popup.open();
+    popup.$("pause-start").click();
+    await popup.flush();
 
-        assert.deepStrictEqual(popup.writes(), [
-            {
-                ghostifyPause: {
-                    v: 1,
-                    until: NOW + ms,
-                    startedAt: NOW,
-                    duration,
-                    source: "popup",
-                },
+    assert.deepStrictEqual(popup.writes(), [
+        {
+            ghostifyPause: {
+                v: 2,
+                paused: true,
+                startedAt: NOW,
+                source: "popup",
             },
-        ]);
-        assert.deepStrictEqual(popup.log.removes, []);
-        assert.strictEqual(wrote(popup, "ghostifySettings"), false);
-        assert.strictEqual(popup.$("pause-idle").hidden, true);
-        assert.strictEqual(popup.$("pause-active").hidden, false);
-        assert.strictEqual(
-            popup.document.activeElement,
-            popup.$("pause-resume"),
-            "focus moves to Resume after a pause starts",
-        );
-        assert.strictEqual(popup.$("pause-announce").textContent, announce);
-        assert.strictEqual(
-            popup.$("pause-announce").getAttribute("aria-live"),
-            "polite",
-        );
-    }
+        },
+    ]);
+    assert.deepStrictEqual(popup.log.removes, []);
+    assert.strictEqual(wrote(popup, "ghostifySettings"), false);
+    assert.strictEqual(popup.$("pause-idle").hidden, true);
+    assert.strictEqual(popup.$("pause-active").hidden, false);
+    assert.strictEqual(popup.document.documentElement.dataset.paused, "true");
+    assert.ok(popup.$("pause-active").textContent.includes("Paused"));
+    assert.ok(
+        popup.$("pause-active").textContent.includes("Nothing is hidden"),
+    );
+    assert.strictEqual(
+        popup.document.activeElement,
+        popup.$("pause-resume"),
+        "focus moves to Resume after a pause starts",
+    );
+    assert.strictEqual(popup.$("pause-announce").textContent, "Paused");
+    assert.strictEqual(
+        popup.$("pause-announce").getAttribute("aria-live"),
+        "polite",
+    );
 }
 
 async function testResumeRemovesOnlyThePauseKey() {
@@ -179,22 +209,22 @@ async function testResumeRemovesOnlyThePauseKey() {
     assert.strictEqual(popup.$("pause-active").hidden, true);
     assert.strictEqual(
         popup.document.activeElement,
-        popup.$("pause-15m"),
-        "focus moves to the first duration button after Resume",
+        popup.$("pause-start"),
+        "focus moves to the pause button after Resume",
     );
     assert.strictEqual(popup.$("pause-announce").textContent, "Resumed");
 }
 
-async function testNoExtendWhilePaused() {
+async function testStartIsANoOpWhilePaused() {
     const popup = createPopup({ storage: { ghostifyPause: validPause() } });
     await popup.open();
     assert.strictEqual(
         popup.$("pause-idle").hidden,
         true,
-        "duration buttons are hidden while paused (Resume first)",
+        "the pause button is hidden while paused (Resume first)",
     );
     assert.strictEqual(
-        popup.context.startPause("24h"),
+        popup.context.startPause(),
         undefined,
         "startPause is a no-op while a pause is active",
     );
@@ -202,14 +232,16 @@ async function testNoExtendWhilePaused() {
     assert.deepStrictEqual(popup.writes(), []);
 }
 
-async function testExpiredAndInvalidKeysShowIdle() {
+async function testLegacyAndInvalidKeysShowIdle() {
     const cases = [
-        ["expired", validPause({ until: NOW - 1 })],
-        ["ends now", validPause({ until: NOW })],
-        ["far future", validPause({ until: NOW + PAUSE_MAX_AHEAD_MS + 1 })],
-        ["fractional", validPause({ until: NOW + 1000.5 })],
-        ["string until", { until: String(NOW + HOUR) }],
+        ["legacy timed pause", legacyTimedPause()],
+        ["legacy pause long past", legacyTimedPause({ until: NOW - HOUR })],
+        ["legacy without version", { until: NOW + HOUR }],
+        ["version 1 flag", { v: 1, paused: true }],
+        ["paused false", validPause({ paused: false })],
+        ["paused as text", validPause({ paused: "true" })],
         ["not an object", "paused"],
+        ["array", [validPause()]],
     ];
     for (const [label, raw] of cases) {
         const popup = createPopup({ storage: { ghostifyPause: raw } });
@@ -231,78 +263,50 @@ async function testExpiredAndInvalidKeysShowIdle() {
             `${label}: popup never writes`,
         );
         assert.deepStrictEqual(popup.log.removes, []);
+
+        // Pressing Pause replaces the leftover value with a real pause.
+        popup.$("pause-start").click();
+        await popup.flush();
+        assert.deepStrictEqual(popup.writes(), [
+            {
+                ghostifyPause: {
+                    v: 2,
+                    paused: true,
+                    startedAt: NOW,
+                    source: "popup",
+                },
+            },
+        ]);
     }
 }
 
-async function testCountdownComesFromTheClock() {
-    const popup = createPopup({
-        storage: { ghostifyPause: validPause({ until: NOW + 15 * MIN }) },
-    });
+async function testPauseHasNoTimerAndNoEnd() {
+    const idle = createPopup();
+    await idle.open();
+    const idleTimers = idle.timers.length;
+
+    const popup = createPopup({ storage: { ghostifyPause: validPause() } });
     await popup.open();
-    assert.strictEqual(popup.$("pause-time").textContent, "15:00 left");
     assert.strictEqual(
-        popup.$("pause-time").getAttribute("aria-live"),
-        null,
-        "the countdown text itself is never live",
+        popup.timers.length,
+        idleTimers,
+        "a pause starts no countdown or ticker",
     );
     assert.strictEqual(
         popup.timers.filter((t) => t.every === 1000).length,
-        1,
-        "exactly one one-second interval while paused",
+        0,
+        "no one-second interval",
     );
 
+    // Time passing never ends the pause in the popup.
+    await popup.advance(25 * HOUR);
+    popup.clock.now += 30 * DAY;
     await popup.advance(1000);
-    assert.strictEqual(popup.$("pause-time").textContent, "14:59 left");
-
-    // A throttled timer must not make the display drift: jump the clock by
-    // 10 minutes and let one tick run.
-    popup.clock.now += 10 * MIN;
-    await popup.advance(1000);
-    assert.strictEqual(popup.$("pause-time").textContent, "04:58 left");
-}
-
-async function testCountdownFormatForLongPauses() {
-    const popup = createPopup();
-    const f = (ms) => popup.context.formatPauseRemaining(ms);
-    assert.strictEqual(f(15 * MIN), "15:00");
-    assert.strictEqual(f(59 * MIN + 59 * 1000), "59:59");
-    assert.strictEqual(f(HOUR), "1h 00m");
-    assert.strictEqual(f(HOUR + 5 * MIN), "1h 05m");
-    assert.strictEqual(f(24 * HOUR), "24h 00m");
-    assert.strictEqual(f(1), "00:01", "a part second rounds up, never to zero");
-    assert.strictEqual(f(0), "00:00");
-    assert.strictEqual(f(-5000), "00:00");
-}
-
-async function testHittingZeroGoesIdleWithoutAWrite() {
-    const popup = createPopup({
-        storage: { ghostifyPause: validPause({ until: NOW + 3000 }) },
-    });
-    await popup.open();
     assert.strictEqual(popup.$("pause-active").hidden, false);
-    await popup.advance(3000);
-    assert.strictEqual(popup.$("pause-active").hidden, true);
-    assert.strictEqual(popup.$("pause-idle").hidden, false);
+    assert.strictEqual(popup.$("public-status-link").dataset.status, "paused");
     assert.deepStrictEqual(popup.writes(), []);
     assert.deepStrictEqual(popup.log.removes, []);
-    assert.strictEqual(
-        popup.timers.length,
-        0,
-        "the interval stops when the pause ends",
-    );
-    assert.strictEqual(popup.$("pause-announce").textContent, "Resumed");
-    assert.strictEqual(
-        popup.$("public-status-link").dataset.status,
-        "verified",
-    );
-}
-
-async function testPagehideClearsTheInterval() {
-    const popup = createPopup({ storage: { ghostifyPause: validPause() } });
-    await popup.open();
-    assert.strictEqual(popup.timers.length, 1);
-    popup.fireWindow("pagehide");
-    assert.strictEqual(popup.timers.length, 0);
+    assert.strictEqual(popup.$("pause-announce").textContent, "");
 }
 
 async function testStorageSyncFromMenuOrCommand() {
@@ -316,16 +320,18 @@ async function testStorageSyncFromMenuOrCommand() {
     await popup.flush();
     assert.strictEqual(popup.$("pause-active").hidden, false);
     assert.strictEqual(popup.$("public-status-summary").textContent, "Paused");
-    assert.strictEqual(
-        popup.$("pause-announce").textContent,
-        "Paused for 15 minutes",
-    );
+    assert.strictEqual(popup.$("pause-announce").textContent, "Paused");
 
     popup.chrome.storage.local.remove("ghostifyPause");
     await popup.flush();
     assert.strictEqual(popup.$("pause-active").hidden, true);
     assert.strictEqual(popup.$("public-status-summary").textContent, "Jul 18");
     assert.strictEqual(popup.$("pause-announce").textContent, "Resumed");
+
+    // A legacy timed pause written by an older build reads as not paused.
+    popup.chrome.storage.local.set({ ghostifyPause: legacyTimedPause() });
+    await popup.flush();
+    assert.strictEqual(popup.$("pause-active").hidden, true);
 
     // Other keys never disturb the strip.
     popup.chrome.storage.local.set({ somethingElse: 1 });
@@ -336,7 +342,7 @@ async function testStorageSyncFromMenuOrCommand() {
 async function testMissingOnChangedIsASilentNoOp() {
     const popup = createPopup({ noOnChanged: true });
     await popup.open();
-    popup.$("pause-15m").click();
+    popup.$("pause-start").click();
     await popup.flush();
     assert.strictEqual(popup.$("pause-active").hidden, false);
     assert.strictEqual(popup.writes().length, 1);
@@ -446,14 +452,14 @@ async function testCountsAndCelebrationWhilePaused() {
 async function testPauseNeverTouchesSettings() {
     const popup = createPopup();
     await popup.open();
-    popup.$("pause-1h").click();
+    popup.$("pause-start").click();
     await popup.flush();
     popup.$("pause-resume").click();
     await popup.flush();
     assert.strictEqual(wrote(popup, "ghostifySettings"), false);
 
     // A real switch still writes exactly the six keys, while paused too.
-    popup.$("pause-15m").click();
+    popup.$("pause-start").click();
     await popup.flush();
     popup.$("ig-seen").click();
     await popup.flush();
@@ -468,7 +474,7 @@ async function testPauseNeverTouchesSettings() {
 async function testFailedWriteRevertsTheStrip() {
     const popup = createPopup({ failSet: true });
     await popup.open();
-    popup.$("pause-15m").click();
+    popup.$("pause-start").click();
     await popup.flush();
     assert.strictEqual(
         popup.$("pause-active").hidden,
@@ -494,12 +500,9 @@ async function testSixSwitchesWorkWhenPauseApisFail() {
     await testIdleStrip();
     await testStartWritesOnlyThePauseKey();
     await testResumeRemovesOnlyThePauseKey();
-    await testNoExtendWhilePaused();
-    await testExpiredAndInvalidKeysShowIdle();
-    await testCountdownComesFromTheClock();
-    await testCountdownFormatForLongPauses();
-    await testHittingZeroGoesIdleWithoutAWrite();
-    await testPagehideClearsTheInterval();
+    await testStartIsANoOpWhilePaused();
+    await testLegacyAndInvalidKeysShowIdle();
+    await testPauseHasNoTimerAndNoEnd();
     await testStorageSyncFromMenuOrCommand();
     await testMissingOnChangedIsASilentNoOp();
     await testPausedPillIsNeverGreen();

@@ -797,7 +797,7 @@ button.help-item-main {
 }
 
 
-/* ── Pause strip, Let Seen row, display options, review ask ──
+/* ── Pause strip and review ask ──
    Tokens only. Paused uses the amber token and never the green one. Rows are
    40px so a chat tab still fits in the 600px browser popup limit. */
 
@@ -840,9 +840,7 @@ button.help-item-main {
 }
 
 .pause-row[hidden],
-.letseen-note[hidden],
-.review-ask[hidden],
-.options-menu[hidden] {
+.review-ask[hidden] {
     display: none;
 }
 
@@ -875,14 +873,41 @@ button.help-item-main {
     stroke-linecap: round;
 }
 
-.pause-options {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: 0 0 auto;
+/* Idle: the whole row is one button that pauses until the user resumes. */
+#pause-idle {
+    padding: 0;
 }
 
-.pause-btn,
+.pause-start {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px 0 11px;
+    border: 0;
+    border-radius: 9px;
+    color: var(--ghost-text);
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 140ms ease;
+}
+
+.pause-start:hover {
+    background: color-mix(in srgb, var(--ghost-soft) 8%, transparent);
+}
+
+.pause-start:hover .pause-icon {
+    color: var(--ghost-text);
+}
+
+.pause-start:active {
+    background: color-mix(in srgb, var(--ghost-soft) 14%, transparent);
+}
+
 .pause-resume {
     min-width: 46px;
     height: 28px;
@@ -902,13 +927,11 @@ button.help-item-main {
         background 140ms ease;
 }
 
-.pause-btn:hover,
 .pause-resume:hover {
     border-color: var(--ghost-soft);
     background: color-mix(in srgb, var(--ghost-soft) 12%, transparent);
 }
 
-.pause-btn:active,
 .pause-resume:active {
     background: color-mix(in srgb, var(--ghost-soft) 20%, transparent);
 }
@@ -921,11 +944,8 @@ button.help-item-main {
     background: var(--ghost-chip-on);
 }
 
-.pause-btn:focus-visible,
+.pause-start:focus-visible,
 .pause-resume:focus-visible,
-.letseen-row:focus-visible,
-.option-row:focus-visible,
-.options-trigger:focus-visible,
 .review-rate:focus-visible,
 .review-dismiss:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
@@ -956,14 +976,15 @@ button.help-item-main {
     line-height: 1.1;
 }
 
-.pause-time {
+.pause-hint {
     min-width: 0;
     overflow: hidden;
     color: var(--ghost-muted);
     font-size: 11px;
+    font-weight: 500;
     line-height: 1.1;
-    font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* The Ghostify Pro row (shown only in the Pro build) opens the Pro hub. */
@@ -987,67 +1008,6 @@ button.edition-row:hover {
 button.edition-row:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
     outline-offset: 2px;
-}
-
-/* Let Seen through: the same switch look as the six, built on a button. */
-.letseen-row {
-    padding-right: 12px;
-    border-top: 1px solid var(--ghost-line);
-    cursor: pointer;
-    transition: background 140ms ease;
-}
-
-.letseen-row:hover,
-.option-row:hover {
-    background: color-mix(in srgb, var(--ghost-soft) 6%, transparent);
-}
-
-.letseen-row:last-of-type {
-    border-radius: 0 0 9px 9px;
-}
-
-.letseen-label,
-.option-label {
-    min-width: 0;
-    flex: 1 1 auto;
-}
-
-.sw {
-    position: relative;
-    width: 36px;
-    height: 22px;
-    flex: 0 0 auto;
-    border-radius: 999px;
-    background: var(--ghost-off);
-    transition: background 180ms ease;
-}
-
-.sw::before {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--ghost-knob);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-    transition: transform 180ms var(--ease-out);
-}
-
-[aria-checked="true"] > .sw {
-    background: var(--ghost-soft-deep);
-}
-
-[aria-checked="true"] > .sw::before {
-    transform: translateX(14px);
-}
-
-.letseen-note {
-    padding: 0 12px 9px 11px;
-    color: var(--ghost-muted);
-    font-size: 11px;
-    line-height: 1.35;
 }
 
 /* Paused: the pill is neutral and dashed, the dot is amber, nothing is green. */
@@ -1075,76 +1035,6 @@ html[data-theme="halloween"] .platform-count[data-state="paused"] .count-text {
     height: auto;
     overflow: visible;
     clip-path: none;
-}
-
-/* Display options: a popover opened from a small footer button. */
-.options-trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ghost-muted);
-    background: none;
-    cursor: pointer;
-    transition:
-        color 140ms ease,
-        background 140ms ease;
-}
-
-.options-trigger:hover,
-.options-trigger[aria-expanded="true"] {
-    color: var(--ghost-text);
-    background: color-mix(in srgb, var(--ghost-soft) 12%, transparent);
-}
-
-.options-trigger svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.options-menu {
-    position: absolute;
-    left: 10px;
-    bottom: calc(100% + 6px);
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    width: 276px;
-    padding: 4px;
-    border: 1px solid var(--ghost-line-strong);
-    border-radius: 12px;
-    background: var(--ghost-panel-high);
-    transform-origin: 40px 100%;
-    animation: help-menu-in 150ms var(--ease-out);
-}
-
-.option-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    min-height: 44px;
-    padding: 0 8px 0 10px;
-    border: 0;
-    border-radius: 8px;
-    color: var(--ghost-text);
-    background: none;
-    font-size: 12.5px;
-    font-weight: 600;
-    line-height: 1.2;
-    text-align: left;
-    cursor: pointer;
-    transition: background 140ms ease;
 }
 
 /* One-time review ask. Hidden unless popup.js decides to show it. */
@@ -1213,18 +1103,9 @@ html[data-theme="halloween"] .platform-count[data-state="paused"] .count-text {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .pause-btn,
-    .pause-resume,
-    .letseen-row,
-    .option-row,
-    .options-trigger,
-    .sw,
-    .sw::before {
+    .pause-start,
+    .pause-resume {
         transition-duration: 0.01ms;
-    }
-
-    .options-menu {
-        animation: none;
     }
 }
 

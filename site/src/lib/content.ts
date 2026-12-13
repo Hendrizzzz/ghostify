@@ -383,7 +383,7 @@ export const DOCS: Record<string, DocPage> = {
       {
         h: 'Reply when you are ready',
         p: [
-          'Ghostify can warn you before a reply would reveal that you read the chat. You can also let Seen through for one chat.',
+          'Sending a reply can show the sender that you read the chat. To turn Ghostify off for a while, pause it from the popup and resume when you are done.',
         ],
       },
       KEYWORD_FOOT,

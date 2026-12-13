@@ -638,7 +638,8 @@ async function testPopupFetchFailureDoesNotClaimWorking() {
     );
 }
 
-// F3: pause strip, Let Seen row, display options, review ask and translations.
+// F3: pause strip, review ask and translations. Let Seen through, the
+// display options, and timed pauses were removed and must stay removed.
 function testPopupTranslationsAndNewControls() {
     const popupHtml = fs.readFileSync("dist/popup.html", "utf8");
     const popupCss = fs.readFileSync("dist/css/popup.css", "utf8");
@@ -661,18 +662,9 @@ function testPopupTranslationsAndNewControls() {
         "pause-card",
         "pause-idle",
         "pause-active",
-        "pause-15m",
-        "pause-1h",
-        "pause-24h",
-        "pause-time",
+        "pause-start",
         "pause-resume",
         "pause-announce",
-        "letseen-switch",
-        "letseen-note",
-        "options-trigger",
-        "options-menu",
-        "pref-warn",
-        "pref-blur",
         "review-ask",
         "review-rate",
         "review-dismiss",
@@ -695,22 +687,66 @@ function testPopupTranslationsAndNewControls() {
                 popupHtml.indexOf('id="main-view"'),
         "The pause strip sits at the top of the main view, above Instagram",
     );
-    for (const id of ["letseen-switch", "pref-warn", "pref-blur"]) {
+    // Removed UI stays removed: no options menu, no Let Seen row, no display
+    // options, no timed pause buttons or countdown.
+    for (const id of [
+        "options-trigger",
+        "options-menu",
+        "letseen-switch",
+        "letseen-note",
+        "pref-warn",
+        "pref-blur",
+        "pause-15m",
+        "pause-1h",
+        "pause-24h",
+        "pause-time",
+    ]) {
         assert(
-            new RegExp(
-                `<button type="button"[^>]*id="${id}"[^>]*role="switch"[^>]*aria-checked="(true|false)"`,
-            ).test(popupHtml),
-            `#${id} should be a button switch, never a checkbox the six-switch count could see`,
+            !popupHtml.includes(`id="${id}"`) &&
+                !popupHtml.includes(`"${id}"`) &&
+                !popupJs.includes(`'${id}'`),
+            `#${id} was removed and must stay removed`,
         );
     }
+    for (const fragment of [
+        "pause-btn",
+        "GHOSTIFY_LETSEEN",
+        "ghostifyPrefs",
+        "warnBeforeReply",
+        "blurUntilHover",
+        "PAUSE_DURATION_MS",
+    ]) {
+        assert(
+            !popupHtml.includes(fragment) && !popupJs.includes(fragment),
+            `popup must not bring back ${fragment}`,
+        );
+    }
+    assert(
+        /<div class="pause-row" id="pause-idle">\s*<button type="button" class="pause-start" id="pause-start" aria-label="Pause Ghostify until you resume" data-i18n-aria="pauseStartAria">/.test(
+            popupHtml,
+        ),
+        "The idle pause row holds one open-ended Pause button",
+    );
+    assert(
+        popupHtml.includes(
+            '<span class="pause-hint" data-i18n="pauseUntilResume">Until you resume</span>',
+        ) &&
+            popupHtml.includes(
+                '<span class="pause-hint" data-i18n="pausedHint">Nothing is hidden</span>',
+            ) &&
+            popupHtml.includes(
+                '<button type="button" class="pause-resume" id="pause-resume"',
+            ),
+        "The pause strip copy says the pause lasts until Resume",
+    );
     assert(
         (popupHtml.match(/type="checkbox"/g) || []).length === 6,
         "Exactly six checkboxes: the six privacy switches",
     );
     assert(
-        popupHtml.includes('aria-controls="options-menu"') &&
-            popupHtml.includes('aria-haspopup="true"'),
-        "The options popover mirrors the help menu",
+        (popupHtml.match(/aria-haspopup="true"/g) || []).length === 1 &&
+            popupHtml.includes('aria-controls="help-menu"'),
+        "Help & feedback is the only popover in the footer",
     );
     assert(
         popupJs.includes(

@@ -76,9 +76,9 @@ storage: Saves Ghostify privacy-control preferences and bundled configuration lo
 
 declarativeNetRequest: Registers local dynamic rules that block supported privacy-signal requests. Rules and decisions remain in Firefox.
 
-alarms: Ends a pause that the user starts from the toolbar menu, so protection resumes at the chosen time. The alarm holds only that end time.
+alarms: Not used by this free edition at run time. It is declared for the store edition of Ghostify Pro, which schedules its license and fix feed checks with it. Alarms hold only timing information.
 
-contextMenus: Adds the Ghostify toolbar-button menu (pause, resume, let Seen through for one chat, two display options). Nothing is added to web pages.
+contextMenus: Adds the Ghostify toolbar-button menu (pause and resume). Nothing is added to web pages.
 
 instagram.com host access: Injects the local privacy controls on supported Instagram web pages.
 

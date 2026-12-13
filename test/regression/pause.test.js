@@ -1,5 +1,6 @@
-// GH-PAUSE-001 and GH-LETSEEN-001 offline proof. These run against the built
-// bundles (GHOSTIFY_DIST_DIR), so they also protect the Pro build.
+// GH-PAUSE-001 offline proof. These run against the built bundles
+// (GHOSTIFY_DIST_DIR), so they also protect the Pro build. A pause has no end
+// time: it lasts until the content script posts `paused: false`.
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
@@ -24,11 +25,10 @@ const ghostBundle = fs.readFileSync(
 );
 
 const T0 = 1_800_000_000_000;
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
+const DAY = 24 * 60 * 60 * 1000;
 
 // The page's clock is the fake one in `window.__fakeNow`, so the tests can
-// move time without waiting and without sending any message at the end.
+// prove that no amount of time ends a pause on its own.
 function withFakeClock(source) {
     return (
         "window.__fakeNow = window.__fakeNow || " +
@@ -56,11 +56,12 @@ function sendState(window, state) {
     });
 }
 
-function navigate(window, href) {
-    const url = new URL(href);
-    window.location.href = href;
-    window.location.pathname = url.pathname;
-    window.location.search = url.search;
+function pause(window) {
+    sendState(window, { paused: true });
+}
+
+function resume(window) {
+    sendState(window, { paused: false });
 }
 
 const PAGES = {
@@ -143,25 +144,27 @@ function assertAllReleased(result, label) {
     }
 }
 
-async function testPauseReleasesEverySignalOnEveryPlatformAndEndsByClock() {
+async function testPauseReleasesEverySignalOnEveryPlatformUntilResumed() {
     for (const platform of ["messenger", "facebook", "instagram"]) {
         const window = makePage(PAGES[platform], {});
         assertAllHeld(await outcomes(window, platform), `${platform} baseline`);
 
-        sendState(window, { pauseUntil: T0 + 15 * MINUTE, letThrough: null });
+        pause(window);
         assertAllReleased(
             await outcomes(window, platform),
             `${platform} paused`,
         );
 
-        // The clock passes `until`. No message is sent: protection is back.
-        window.__fakeNow = T0 + 15 * MINUTE - 1;
+        // Time alone never ends a pause: a month later it is still on.
+        window.__fakeNow = T0 + 30 * DAY;
         assertAllReleased(
             await outcomes(window, platform),
-            `${platform} 1ms left`,
+            `${platform} 30 days later`,
         );
-        window.__fakeNow = T0 + 15 * MINUTE;
-        assertAllHeld(await outcomes(window, platform), `${platform} ended`);
+
+        // Resume: protection is back right away.
+        resume(window);
+        assertAllHeld(await outcomes(window, platform), `${platform} resumed`);
     }
 }
 
@@ -184,7 +187,7 @@ async function testPauseCoversWebSocketsAndTheBatchSanitizer() {
     );
     assert.ok(bodyOf().includes("send_message"), "the send is kept");
 
-    sendState(window, { pauseUntil: T0 + HOUR });
+    pause(window);
     assert.strictEqual(
         websocketOutcome(window, messengerReadReceipt),
         "allowed",
@@ -199,7 +202,7 @@ async function testPauseCoversWebSocketsAndTheBatchSanitizer() {
         "paused: the batch is sent untouched",
     );
 
-    window.__fakeNow = T0 + HOUR;
+    resume(window);
     assert.strictEqual(
         websocketOutcome(window, messengerReadReceipt),
         "blocked",
@@ -223,10 +226,14 @@ async function testPauseCoversFocusAndVisibilitySpoof() {
             false,
             `${name} spoofed`,
         );
-        sendState(window, { pauseUntil: T0 + HOUR });
+        pause(window);
         assert.strictEqual(window.document.hasFocus(), true, `${name} paused`);
-        window.__fakeNow = T0 + HOUR;
-        assert.strictEqual(window.document.hasFocus(), false, `${name} ended`);
+        resume(window);
+        assert.strictEqual(
+            window.document.hasFocus(),
+            false,
+            `${name} resumed`,
+        );
     }
 }
 
@@ -234,8 +241,8 @@ async function testPauseDoesNotTouchSettingsOrEnableDisabledSignals() {
     // A signal the user turned off stays released after the pause too.
     const window = makePage(PAGES.messenger, { msgTyping: false });
     assert.strictEqual(await fetchOutcome(window, messengerTyping), "allowed");
-    sendState(window, { pauseUntil: T0 + HOUR });
-    window.__fakeNow = T0 + 2 * HOUR;
+    pause(window);
+    resume(window);
     assert.strictEqual(await fetchOutcome(window, messengerTyping), "allowed");
     assert.notStrictEqual(
         await fetchOutcome(window, messengerReadReceipt),
@@ -245,105 +252,34 @@ async function testPauseDoesNotTouchSettingsOrEnableDisabledSignals() {
 
 async function testBadPauseValuesNeverPause() {
     const window = makePage(PAGES.messenger, {});
-    for (const pauseUntil of [
-        T0 - 1,
-        T0,
-        T0 + 25 * HOUR,
-        "later",
-        null,
-        undefined,
-        NaN,
-        Infinity,
-        T0 + 0.5,
+    for (const state of [
+        { paused: "true" },
+        { paused: 1 },
+        { paused: [true] },
+        { paused: {} },
+        { paused: null },
         {},
+        // The timed message shape of earlier builds no longer pauses.
+        { pauseUntil: T0 + 60 * 60 * 1000 },
+        { pauseUntil: T0 + 60 * 60 * 1000, letThrough: null },
+        // Let Seen through was removed: it releases nothing.
+        { letThrough: { threadKey: "messenger:111" } },
     ]) {
-        sendState(window, { pauseUntil });
-        assertAllHeld(await outcomes(window, "messenger"), String(pauseUntil));
+        sendState(window, state);
+        assertAllHeld(
+            await outcomes(window, "messenger"),
+            JSON.stringify(state),
+        );
     }
     // A valid pause then an invalid one: the last message wins.
-    sendState(window, { pauseUntil: T0 + HOUR });
+    pause(window);
     assertAllReleased(await outcomes(window, "messenger"), "valid");
-    sendState(window, { pauseUntil: 0 });
+    sendState(window, { paused: "yes" });
     assertAllHeld(await outcomes(window, "messenger"), "cleared");
-}
 
-async function testLetThroughReleasesOnlySeenForTheNamedChat() {
-    for (const platform of ["messenger", "facebook", "instagram"]) {
-        const page = PAGES[platform];
-        const key = {
-            messenger: "messenger:111",
-            facebook: "facebook:111",
-            instagram: "instagram:111",
-        }[platform];
-        const window = makePage(page, {});
-        sendState(window, { pauseUntil: 0, letThrough: { threadKey: key } });
-        const result = await outcomes(window, platform);
-        assert.strictEqual(
-            result.seen,
-            "allowed",
-            `${platform}: seen released`,
-        );
-        assert.notStrictEqual(
-            result.typing,
-            "allowed",
-            `${platform}: typing held`,
-        );
-        assert.notStrictEqual(
-            result.story,
-            "allowed",
-            `${platform}: story held`,
-        );
-
-        // Another chat: held.
-        const otherHref = page.href.replace("111", "222");
-        navigate(window, otherHref);
-        assertAllHeld(
-            await outcomes(window, platform),
-            `${platform} other chat`,
-        );
-
-        // Back to the named chat: released again.
-        navigate(window, page.href);
-        assert.strictEqual((await outcomes(window, platform)).seen, "allowed");
-
-        // The state is cleared (toggle off, leaving, reload): held.
-        sendState(window, { pauseUntil: 0, letThrough: null });
-        assertAllHeld(await outcomes(window, platform), `${platform} cleared`);
-    }
-}
-
-async function testLetThroughHoldsWhenTheKeyIsNullOrWrong() {
-    const window = makePage(PAGES.messenger, {});
-    sendState(window, { letThrough: { threadKey: "messenger:111" } });
-    // Not a chat page: key null -> held.
-    navigate(window, "https://www.messenger.com/");
-    assertAllHeld(await outcomes(window, "messenger"), "inbox");
-    // A chat page with a hostile id: key null -> held.
-    navigate(window, "https://www.messenger.com/t/111%2F..");
-    assertAllHeld(await outcomes(window, "messenger"), "hostile id");
-    // Same id on another platform: held.
-    const facebook = makePage(PAGES.facebook, {});
-    sendState(facebook, { letThrough: { threadKey: "messenger:111" } });
-    assertAllHeld(await outcomes(facebook, "facebook"), "wrong platform");
-    // Garbage keys never release anything.
-    for (const threadKey of ["111", "", null, 111, "messenger:", "x:111"]) {
-        const w = makePage(PAGES.messenger, {});
-        sendState(w, { letThrough: { threadKey } });
-        assertAllHeld(await outcomes(w, "messenger"), `key ${threadKey}`);
-    }
-}
-
-async function testLetThroughFocusSpoofAndReadHeldTap() {
-    const window = makePage(PAGES.messenger, {});
-    assert.strictEqual(window.document.hasFocus(), false);
-    sendState(window, { letThrough: { threadKey: "messenger:111" } });
-    assert.strictEqual(
-        window.document.hasFocus(),
-        true,
-        "native focus in the chat",
-    );
-    navigate(window, "https://www.messenger.com/t/222");
-    assert.strictEqual(window.document.hasFocus(), false, "other chat spoofed");
+    // A message without the extension source is ignored.
+    window.postMessage({ type: "GHOSTIFY_RUNTIME_STATE", paused: true });
+    assertAllHeld(await outcomes(window, "messenger"), "no source");
 }
 
 async function testProxyFrameFollowsPushedState() {
@@ -358,15 +294,18 @@ async function testProxyFrameFollowsPushedState() {
     const seen = () => fetchOutcome(window, messengerReadReceipt);
     const typing = () => fetchOutcome(window, messengerTyping);
     assert.notStrictEqual(await seen(), "allowed", "baseline held");
+    assert.notStrictEqual(await typing(), "allowed", "baseline typing held");
     sendState(window, { letThrough: { threadKey: "messenger:999" } });
-    assert.strictEqual(
+    assert.notStrictEqual(
         await seen(),
         "allowed",
-        "tab-level state releases seen",
+        "a removed let-through message releases nothing",
     );
-    assert.notStrictEqual(await typing(), "allowed", "typing still held");
-    sendState(window, { letThrough: null });
-    assert.notStrictEqual(await seen(), "allowed", "cleared state holds again");
+    pause(window);
+    assert.strictEqual(await seen(), "allowed", "paused releases seen");
+    assert.strictEqual(await typing(), "allowed", "paused releases typing");
+    resume(window);
+    assert.notStrictEqual(await seen(), "allowed", "resumed holds again");
 }
 
 // ---- hooks: policy provider, taps, no new globals ----
@@ -425,12 +364,16 @@ async function testPolicyProviderTapsAndGlobals() {
         JSON.stringify(["reply", "messenger:111", "messenger"]),
     );
 
-    // Pause and let-through add no page-visible key (counters from the
-    // existing sanitizer are already present after the send above).
+    // Pause adds no page-visible key (counters from the existing sanitizer
+    // are already present after the send above).
     const keysBefore = Object.keys(window).sort();
 
+    // Let Seen through was removed: its message changes nothing.
+    sendState(window, { letThrough: { threadKey: "messenger:111" } });
+    assert.strictEqual(window.__policy.shouldHold("seen", {}), true);
+
     // The provider is an ordinary policy provider.
-    sendState(window, { pauseUntil: T0 + HOUR });
+    pause(window);
     for (const signal of ["seen", "typing", "story"]) {
         assert.strictEqual(
             window.__policy.shouldHold(signal, { platform: "messenger" }),
@@ -443,29 +386,26 @@ async function testPolicyProviderTapsAndGlobals() {
         "allowed",
     );
     assert.strictEqual(events.length, 0, "released seen emits no read.held");
-    window.__fakeNow = T0 + HOUR;
-    assert.strictEqual(window.__policy.shouldHold("seen", {}), true);
-
-    sendState(window, { letThrough: { threadKey: "messenger:111" } });
-    assert.strictEqual(window.__policy.shouldHold("seen", {}), false);
-    assert.strictEqual(window.__policy.shouldHold("typing", {}), true);
-    assert.strictEqual(window.__policy.shouldHold("story", {}), true);
+    window.__fakeNow = T0 + 30 * DAY;
     assert.strictEqual(
-        await fetchOutcome(window, messengerReadReceipt),
-        "allowed",
+        window.__policy.shouldHold("seen", {}),
+        false,
+        "still paused: no clock ends it",
     );
-    assert.strictEqual(events.length, 0, "let-through seen emits no read.held");
-    assert.notStrictEqual(
-        await fetchOutcome(window, messengerTyping),
-        "allowed",
-    );
+    resume(window);
+    for (const signal of ["seen", "typing", "story"]) {
+        assert.strictEqual(
+            window.__policy.shouldHold(signal, {}),
+            true,
+            `resumed holds ${signal}`,
+        );
+    }
 
-    // No window key is added by pause or let-through.
+    // No window key is added by pause.
     assert.deepStrictEqual(Object.keys(window).sort(), keysBefore);
 
     // A Pro-style provider on the same policy still works on top.
     window.__policy.add((signal) => (signal === "typing" ? false : undefined));
-    sendState(window, { letThrough: null });
     assert.strictEqual(await fetchOutcome(window, messengerTyping), "allowed");
     assert.notStrictEqual(
         await fetchOutcome(window, messengerReadReceipt),
@@ -541,26 +481,21 @@ async function testMessengerPatchGates() {
         0,
     );
 
-    // Let-through: seen only, only for this chat.
+    // Let Seen through was removed: its message opens nothing.
     postPatchState(context, { letThrough: { threadKey: "facebook:111" } });
-    assert.deepStrictEqual(patchGates(context), { typing: true, seen: false });
+    assert.deepStrictEqual(patchGates(context), { typing: true, seen: true });
+
+    // Pause: both gates open until resumed; waiting does not close them.
+    postPatchState(context, { paused: true });
+    assert.deepStrictEqual(patchGates(context), { typing: false, seen: false });
     assert.strictEqual(
         workerOutcome(context, bareBridgeReadReceipt).postCount,
         1,
         "the native read command reaches the worker",
     );
-    context.window.location.href = "https://www.facebook.com/messages/t/222";
-    assert.deepStrictEqual(patchGates(context), { typing: true, seen: true });
-    context.window.location.href = "https://www.facebook.com/";
-    assert.deepStrictEqual(patchGates(context), { typing: true, seen: true });
-    postPatchState(context, { letThrough: null });
-    context.window.location.href = "https://www.facebook.com/messages/t/111";
-    assert.deepStrictEqual(patchGates(context), { typing: true, seen: true });
-
-    // Pause: both gates open, and it ends by the clock alone.
-    postPatchState(context, { pauseUntil: Date.now() + 120, letThrough: null });
+    await sleep(50);
     assert.deepStrictEqual(patchGates(context), { typing: false, seen: false });
-    await sleep(200);
+    postPatchState(context, { paused: false });
     assert.deepStrictEqual(patchGates(context), { typing: true, seen: true });
 
     // Settings the user turned off stay off and never turn on.
@@ -573,12 +508,12 @@ async function testMessengerPatchGates() {
         },
     );
     assert.strictEqual(patchGates(off).typing, false);
-    postPatchState(off, { pauseUntil: Date.now() + 120 });
-    await sleep(200);
+    postPatchState(off, { paused: true });
+    postPatchState(off, { paused: false });
     assert.strictEqual(patchGates(off).typing, false);
     assert.strictEqual(patchGates(off).seen, true);
 
-    // Bad values.
+    // Bad values never open the gates.
     const bad = makeMessengerPatchPage(
         {},
         {
@@ -587,30 +522,32 @@ async function testMessengerPatchGates() {
             href: "https://www.messenger.com/t/111",
         },
     );
-    for (const pauseUntil of [
-        Date.now() - 5,
-        Date.now() + 30 * HOUR,
-        "x",
-        NaN,
+    for (const state of [
+        { paused: "true" },
+        { paused: 1 },
+        { paused: null },
+        {},
+        { pauseUntil: Date.now() + 60 * 60 * 1000 },
     ]) {
-        postPatchState(bad, { pauseUntil });
-        assert.deepStrictEqual(patchGates(bad), { typing: true, seen: true });
+        postPatchState(bad, state);
+        assert.deepStrictEqual(
+            patchGates(bad),
+            { typing: true, seen: true },
+            JSON.stringify(state),
+        );
     }
 }
 
 (async () => {
-    await testPauseReleasesEverySignalOnEveryPlatformAndEndsByClock();
+    await testPauseReleasesEverySignalOnEveryPlatformUntilResumed();
     await testPauseCoversWebSocketsAndTheBatchSanitizer();
     await testPauseCoversFocusAndVisibilitySpoof();
     await testPauseDoesNotTouchSettingsOrEnableDisabledSignals();
     await testBadPauseValuesNeverPause();
-    await testLetThroughReleasesOnlySeenForTheNamedChat();
-    await testLetThroughHoldsWhenTheKeyIsNullOrWrong();
-    await testLetThroughFocusSpoofAndReadHeldTap();
     await testProxyFrameFollowsPushedState();
     await testPolicyProviderTapsAndGlobals();
     await testMessengerPatchGates();
-    console.log("pause and let-through regression tests passed");
+    console.log("pause regression tests passed");
 })().catch((error) => {
     console.error(error);
     process.exit(1);
