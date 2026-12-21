@@ -16,6 +16,7 @@ import {
   CONTINUOUS,
   COOLDOWN,
   DRAFT,
+  EARLY,
   ERASED,
   FLICKER,
   FLICKER_TIME,
@@ -54,24 +55,35 @@ const STATUS_CREDIT = getStatusCredit();
 
 type Props = { stores: Store[]; sound: FilmSound; base: string };
 
-/* Reduced motion, or a film that could not start, gets the still frames. */
+/* Reduced motion, or a window too small to hold the opener (a high zoom, a
+   tiny screen), gets the still frames, which scroll like any page. */
+export const STILL_QUERY =
+  '(prefers-reduced-motion: reduce), (max-aspect-ratio: 1/1) and (max-height: 499px), (max-height: 319px)';
+
 export function Film(props: Props) {
-  const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [still, setStill] = useState(() => matchMedia(STILL_QUERY).matches);
+  /* Asked for by the visitor, or a film that could not start. */
+  const [chosen, setChosen] = useState(false);
 
   useEffect(() => {
-    const m = matchMedia('(prefers-reduced-motion: reduce)');
+    const m = matchMedia(STILL_QUERY);
     const on = () => setStill(m.matches);
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
   }, []);
 
-  return still ? <Stills {...props} /> : <Reel {...props} onFail={() => setStill(true)} />;
+  return still || chosen ? (
+    <Stills {...props} />
+  ) : (
+    <Reel {...props} onStill={() => setChosen(true)} />
+  );
 }
 
-function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
+function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void }) {
   const root = useRef<HTMLElement>(null);
-  const fail = useRef(onFail);
-  fail.current = onFail;
+  const said = useRef<HTMLParagraphElement>(null);
+  const fail = useRef(onStill);
+  fail.current = onStill;
   const popup = useRef<RealPopupHandle>(null);
   const chatVideo = useRef<HTMLVideoElement>(null);
   const igVideo = useRef<HTMLVideoElement>(null);
@@ -763,6 +775,9 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
     let started = false;
     let locked = false;
     let busyUntil = 0;
+    let beganAt = 0;
+    /* One step per press of the finger, however long the swipe. */
+    let swiped = false;
     let current: TL | null = null;
     let wheelLast = 0;
     let wheelPrev = 0;
@@ -783,6 +798,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
 
     const mark = (i: number) => {
       el.dataset.shot = String(i);
+      if (said.current && started) said.current.textContent = SHOTS[i].say;
       ticks.forEach((t, j) => {
         t.classList.toggle('is-current', j === i);
         t.classList.toggle('is-past', j < i);
@@ -791,22 +807,29 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       });
     };
 
-    const setHash = (i: number) => {
+    /* Stepping through the film keeps one history entry, so Back leaves the
+       page; a shot picked from the ticks gets its own. */
+    const setHash = (i: number, step: boolean) => {
       const hash = `#${SHOTS[i].id}`;
-      if (location.hash !== hash) history.pushState(null, '', hash);
+      if (location.hash === hash) return;
+      if (step) history.replaceState(null, '', hash);
+      else history.pushState(null, '', hash);
     };
 
     /* Build shot `to` and cut to it from the shot on screen. */
-    const go = (to: number, opts: { instant?: boolean; push?: boolean } = {}) => {
+    const go = (to: number, opts: { instant?: boolean; push?: boolean; step?: boolean } = {}) => {
       const was = shot;
       if (to === was && !opts.instant) return;
+      // A shot left early is laid out at its end first, so the next one starts
+      // from the picture it expects.
+      if (performance.now() < busyUntil) current?.progress(1, true);
       current?.kill();
       rewound?.kill();
       rewound = null;
       measure();
       shot = to;
       mark(to);
-      if (opts.push !== false && started) setHash(to);
+      if (opts.push !== false && started) setHash(to, !!opts.step);
 
       const into = layerOf(to);
       const out = was >= 0 ? layerOf(was) : null;
@@ -817,6 +840,9 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
         // Layers off screen skip style, layout and paint entirely.
         l.style.contentVisibility = live ? 'visible' : 'hidden';
         l.style.clipPath = '';
+        // Only the shot on screen takes focus or is read out, from its first
+        // frame.
+        l.inert = l !== into;
       });
       gsap.set(rim, { opacity: 0 });
       if (out && out !== into) gsap.set(out, { autoAlpha: 1, opacity: 1 });
@@ -853,6 +879,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       }
 
       media(to, !continuous && !reverse);
+      if (!raf) raf = requestAnimationFrame(loop);
       sound.setIntensity(LEVEL[to]);
       if (opts.instant) {
         // A shot laid out at its hold frame has no sounds.
@@ -872,7 +899,13 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       gsap.ticker.tick();
       tl.play();
       sound.scene(score.slice());
-      busyUntil = performance.now() + tl.duration() * 1000;
+      beganAt = performance.now();
+      busyUntil = beganAt + tl.duration() * 1000;
+    };
+    /* Between shots, or far enough into one to move on early. */
+    const ready = () => {
+      const now = performance.now();
+      return now >= busyUntil || (!!current && now - beganAt > EARLY * 1000);
     };
 
     /* ---------- Input ---------- */
@@ -920,7 +953,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       started = true;
       el.classList.add('is-started');
       lock();
-      go(1);
+      go(1, { step: true });
     };
 
     const step = (dir: 1 | -1) => {
@@ -934,10 +967,10 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
         release();
         return;
       }
-      go(to);
+      go(to, { step: true });
     };
 
-    const jump = (i: number) => {
+    const jump = (i: number, push = true) => {
       if (!locked) {
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         lock();
@@ -946,12 +979,14 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
         started = true;
         el.classList.add('is-started');
       }
-      go(i);
+      go(i, { push });
     };
 
     const skip = () => {
       jump(LAST);
-      el.querySelector<HTMLElement>('.s6 .store')?.focus({ preventScroll: true });
+      // The end card itself takes focus: its buttons are still fading in, and
+      // the next Tab lands on the first of them.
+      el.querySelector<HTMLElement>('.end')?.focus({ preventScroll: true });
     };
 
     api.current = {
@@ -974,7 +1009,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       !!e && (e.type.startsWith('touch') || (e as PointerEvent).pointerType === 'touch');
     const gesture = (dir: 1 | -1, e?: Event) => {
       const now = performance.now();
-      if (now < busyUntil) return;
+      if (isWheel(e) ? now < busyUntil : swiped || !ready()) return;
       // A trackpad's momentum keeps sending wheel events after the swipe; a
       // stream still running when the shot ends is the same gesture, unless,
       // after the cooldown, its delta rises again: a new swipe on top of it.
@@ -982,6 +1017,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
         const rising = wheelDelta > Math.max(8, wheelDeltaPrev * 1.5);
         if (now < busyUntil + COOLDOWN || !rising) return;
       }
+      swiped = !isWheel(e);
       if (isTouch(e)) el.classList.add('has-swiped');
       ensureSound();
       step(dir);
@@ -995,12 +1031,20 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       dragMinimum: 6,
       preventDefault: true,
       ignore: '.bar',
+      // Zooming stays the browser's: Ctrl or Cmd with the wheel, a pinch, and
+      // panning a page that is already zoomed in.
+      ignoreCheck: (e: Event) =>
+        (e as WheelEvent).ctrlKey ||
+        (e as WheelEvent).metaKey ||
+        ((e as TouchEvent).touches?.length ?? 0) > 1 ||
+        (window.visualViewport?.scale ?? 1) > 1.01,
       onUp: (self) => gesture(1, self.event),
       onDown: (self) => gesture(-1, self.event),
     });
     obs.disable();
 
     const onWheelStamp = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return;
       wheelPrev = wheelLast;
       wheelLast = performance.now();
       wheelDeltaPrev = wheelDelta;
@@ -1021,6 +1065,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       if (!started && locked && scrollY < 4) start();
     };
     const onPointerDown = (e: PointerEvent) => {
+      swiped = false;
       onMove(e);
       if (e.pointerType === 'mouse' || e.pointerType === 'pen') press(e);
     };
@@ -1048,15 +1093,14 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
         return;
       }
       if (skipKey) {
-        if (started && shot < LAST) skip();
-        else if (!started) jump(LAST);
+        if (shot < LAST) skip();
         return;
       }
       if (k === 'Home') {
         if (started) jump(0);
         return;
       }
-      if (e.repeat || performance.now() < busyUntil) return;
+      if (e.repeat || !ready()) return;
       if (started) el.classList.add('has-keyed');
       step(next ? 1 : -1);
     };
@@ -1077,16 +1121,18 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       const i = shotFromHash();
       // Other fragments (skip links) are not shots.
       if (i < 0 && location.hash.length > 1) return;
-      jump(i < 0 ? 0 : i);
+      jump(i < 0 ? 0 : i, false);
     };
 
-    // Footage plays only in its shot; the light follows it.
+    // Footage plays only in its shot; the light follows it, and rests with it.
     let raf = 0;
     let frame = 0;
     const loop = () => {
+      raf = 0;
+      if (shot !== 1 && shot !== 2 && shot !== 4) return;
       raf = requestAnimationFrame(loop);
       frame += 1;
-      if (frame % 3 || (shot !== 1 && shot !== 2 && shot !== 4)) return;
+      if (frame % 3) return;
       const paint = (v: HTMLVideoElement | null, c: HTMLCanvasElement | null, f: Footage) => {
         if (!v || !c || v.readyState < 2 || v.paused) return;
         const k = v.videoWidth / f.size[0];
@@ -1145,6 +1191,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
         end: '+=2',
         onEnterBack: () => {
           lock();
+          current = null;
           busyUntil = Math.max(busyUntil, performance.now() + 400);
         },
         onRefreshInit: measure,
@@ -1161,7 +1208,6 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
       addEventListener('focusin', onFocusIn);
       addEventListener('popstate', onPop);
       addEventListener('resize', onResize);
-      raf = requestAnimationFrame(loop);
     } catch {
       fail.current();
     }
@@ -1205,6 +1251,20 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
 
   return (
     <section className="film" ref={root} aria-label="Ghostify, a short film" data-shot="0">
+      <p className="sr-only">
+        A film in {SHOTS.length} short shots. Arrow keys move between them, Escape skips to the end.
+      </p>
+      <button
+        type="button"
+        className="as-page"
+        onClick={() => {
+          sound.stop();
+          onStill();
+        }}
+      >
+        Read as a page instead
+      </button>
+      <p className="sr-only" aria-live="polite" ref={said} />
       <div className="film-stage">
         {/* The wall: the opener. */}
         <div className="layer s0">
@@ -1301,7 +1361,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
           </p>
           <div className="scrim" aria-hidden="true" />
           <p className="sub">
-            <Line>You read it. They never get a Seen.</Line>
+            <Line>You read it. The Seen stays with you.</Line>
           </p>
         </div>
 
@@ -1417,7 +1477,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
           <div className="local">
             <p className="local-lines">
               <span className="local-line">No account.</span>{' '}
-              <span className="local-line">No servers.</span>{' '}
+              <span className="local-line">Runs in your browser.</span>{' '}
               <a className="local-line" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
                 Open source.
               </a>
@@ -1437,7 +1497,7 @@ function Reel({ stores, sound, base, onFail }: Props & { onFail: () => void }) {
         {/* End card. */}
         <div className="layer s6" id="install">
           <div className="glow6 at" style={at('glow6')} aria-hidden="true" />
-          <div className="end">
+          <div className="end" tabIndex={-1}>
             <div className="end-text">
               <div className="g6">
                 <Ghost eyes="happy" label="The ghost, eyes closed and smiling" />

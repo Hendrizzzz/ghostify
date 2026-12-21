@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 /* The mark as a vector, sharp on any screen. */
 import mark from '../assets/mark.svg';
-import { GITHUB_URL, type Store } from '../lib/links';
+import { GITHUB_URL, installLink } from '../lib/links';
 
-export function Header({ store, base, extra }: { store: Store; base: string; extra?: ReactNode }) {
+export function Header({ base, extra }: { base: string; extra?: ReactNode }) {
+  const install = installLink(base);
   return (
     <header className="bar">
       <a className="wordmark" href={base || '/'}>
@@ -17,8 +18,12 @@ export function Header({ store, base, extra }: { store: Store; base: string; ext
           Source
         </a>
         {extra}
-        <a className="bar-cta" href={store.url} target="_blank" rel="noopener noreferrer">
-          Add to {store.name}
+        <a
+          className="bar-cta"
+          href={install.href}
+          {...(install.external && { target: '_blank', rel: 'noopener noreferrer' })}
+        >
+          {install.label}
         </a>
       </nav>
     </header>

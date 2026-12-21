@@ -17,7 +17,7 @@ const FRAMES = [
   {
     src: FOOTAGE.messenger.still,
     alt: 'A real Messenger chat being read with Ghostify on',
-    line: 'You read it. They never get a Seen.',
+    line: 'You read it. The Seen stays with you.',
     more: 'Messenger and Instagram chats stay unread on their side.',
   },
   {
@@ -92,7 +92,7 @@ export function Stills({ stores, base }: { stores: Store[]; base: string }) {
           ))}
         </ul>
         <p>
-          No account. No servers.{' '}
+          No account. Runs in your browser.{' '}
           <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             Open source.
           </a>

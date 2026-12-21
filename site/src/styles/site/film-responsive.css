@@ -124,6 +124,12 @@
     width: 44px;
   }
 
+  /* The popup ends above the ticks. */
+  .s4 .popup-slot {
+    transform: scale(0.9);
+    transform-origin: 50% 0;
+  }
+
   /* The end card sits between the header and the controls. */
   .end {
     gap: 14px;

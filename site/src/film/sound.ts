@@ -66,6 +66,7 @@ export class FilmSound {
   private cues: readonly Cue[] = [];
   /* When the current shot started (performance.now). */
   private origin = 0;
+  private onVisibility: (() => void) | null = null;
   on = false;
   /* Called whenever the browser actually starts or stops the audio. */
   onChange?: (running: boolean) => void;
@@ -156,7 +157,7 @@ export class FilmSound {
     // Duck while the tab is hidden; come back when it returns, if still on.
     // The film's clock stops with the tab, and so does the audio clock, so
     // the two pick up together.
-    document.addEventListener('visibilitychange', () => {
+    this.onVisibility = () => {
       if (document.hidden) {
         if (ctx.state !== 'running') return;
         this.ramp(0, 0.15);
@@ -169,7 +170,8 @@ export class FilmSound {
           .then(() => this.ramp(LEVEL, 0.6))
           .catch(() => {});
       }
-    });
+    };
+    document.addEventListener('visibilitychange', this.onVisibility);
   }
 
   /* A straight fade of a gain from wherever it is now. */
@@ -239,6 +241,15 @@ export class FilmSound {
       }, 400);
     }
     this.on = false;
+  }
+
+  /* The page is going away: release the audio device. */
+  dispose() {
+    this.on = false;
+    if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);
+    this.ctx?.close().catch(() => {});
+    this.ctx = null;
+    this.bus = null;
   }
 
   /* A shot begins: these are its cues. The last shot's sounds fade out

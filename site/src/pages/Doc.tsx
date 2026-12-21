@@ -2,7 +2,7 @@ import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
 import { DOCS, type Ui } from '../lib/content';
 import { BUY, PRO_LIVE } from '../lib/gumroad';
-import { orderedStores } from '../lib/links';
+import { installLink } from '../lib/links';
 
 function Plans({ ui }: { ui: Ui }) {
   const plans = [
@@ -43,17 +43,21 @@ function Plans({ ui }: { ui: Ui }) {
 
 export default function Doc({ path }: { path: string }) {
   const page = DOCS[path];
-  const [store] = orderedStores();
+  const install = installLink();
   const { ui } = page;
   return (
     <>
-      <Header store={store} base="" />
+      <Header base="" />
       <main id="main-content" className="doc">
         <h1>{page.h1}</h1>
         <p className="doc-lede">{page.lede}</p>
         {page.storeCta && (
           <p>
-            <a className="doc-btn" href={store.url} target="_blank" rel="noopener noreferrer">
+            <a
+              className="doc-btn"
+              href={install.href}
+              {...(install.external && { target: '_blank', rel: 'noopener noreferrer' })}
+            >
               {ui.getFree}
             </a>
           </p>

@@ -10,17 +10,66 @@ export const WALL_ROWS = [
 export const WALL_OFFSETS = [-60, -340, -120, -420, -200, -520, -20, -280];
 
 /* The shots, in order. `id` is the URL hash; `layer` the stage layer that
-   holds the shot; `ghost` the ghost a match cut grows out of. */
+   holds the shot; `ghost` the ghost a match cut grows out of; `say` what a
+   screen reader hears when the shot begins. */
 export const SHOTS = [
-  { id: 'wall', name: 'The wall', layer: '.s0', ghost: '.g0' },
-  { id: 'cold-open', name: 'Cold open', layer: '.s1', ghost: '.s1 .ghost-in' },
-  { id: 'receipt', name: 'The receipt', layer: '.s1', ghost: '.s1 .step' },
-  { id: 'dots', name: 'The dots', layer: '.s2', ghost: '.s2 .lean' },
-  { id: 'story', name: 'The story', layer: '.s3', ghost: '.s3 .peek' },
-  { id: 'switches', name: 'The switches', layer: '.s4', ghost: '.s4 .peek4' },
-  { id: 'wide', name: 'The wide', layer: '.s5', ghost: '.s5 .w-ghost' },
-  { id: 'privacy', name: 'Privacy', layer: '.s7', ghost: '' },
-  { id: 'end', name: 'End card', layer: '.s6', ghost: '.s6 .g6' },
+  { id: 'wall', name: 'The wall', layer: '.s0', ghost: '.g0', say: 'Read without sending Seen.' },
+  {
+    id: 'cold-open',
+    name: 'Cold open',
+    layer: '.s1',
+    ghost: '.s1 .ghost-in',
+    say: 'A chat lights up in the dark.',
+  },
+  {
+    id: 'receipt',
+    name: 'The receipt',
+    layer: '.s1',
+    ghost: '.s1 .step',
+    say: 'You read it. The Seen stays with you.',
+  },
+  {
+    id: 'dots',
+    name: 'The dots',
+    layer: '.s2',
+    ghost: '.s2 .lean',
+    say: 'Type, delete, rethink. No dots.',
+  },
+  {
+    id: 'story',
+    name: 'The story',
+    layer: '.s3',
+    ghost: '.s3 .peek',
+    say: 'Watch the story. Your name stays off the list.',
+  },
+  {
+    id: 'switches',
+    name: 'The switches',
+    layer: '.s4',
+    ghost: '.s4 .peek4',
+    say: 'Pick what to hide. Instagram gets its own switches. Messenger and Facebook share theirs.',
+  },
+  {
+    id: 'wide',
+    name: 'The wide',
+    layer: '.s5',
+    ghost: '.s5 .w-ghost',
+    say: 'Works on Instagram, Messenger, and Facebook.',
+  },
+  {
+    id: 'privacy',
+    name: 'Privacy',
+    layer: '.s7',
+    ghost: '',
+    say: 'No account. Runs in your browser. Open source.',
+  },
+  {
+    id: 'end',
+    name: 'End card',
+    layer: '.s6',
+    ghost: '.s6 .g6',
+    say: 'Read now. Reply when you’re ready.',
+  },
 ] as const;
 export const LAST = SHOTS.length - 1;
 /* Shots that run straight on from the one before, with no cut. Stepping
@@ -30,6 +79,9 @@ export const CONTINUOUS = new Set([2, 7]);
 export const REWIND = 1.5;
 /* The rest after a shot before the next gesture is accepted (s). */
 export const HOLD = 0.3;
+/* A key press or a new swipe this far into a shot (s) moves on without
+   waiting for its end; the cut into it has finished by then. */
+export const EARLY = 0.9;
 /* Trackpad momentum: a wheel stream that is still running when a shot ends
    is ignored for this long (ms). */
 export const COOLDOWN = 1000;

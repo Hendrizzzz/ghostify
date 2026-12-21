@@ -256,7 +256,7 @@ export const DOCS: Record<string, DocPage> = {
       {
         h: 'This website',
         p: [
-          'The site has no ads and no tracking cookies. The hosting provider may keep basic server logs.',
+          'The site has no ads and no tracking cookies. Page views are counted with Vercel Analytics, which sets no cookies. The hosting provider may keep basic server logs.',
         ],
       },
       { h: 'More', p: ['The full policy is on GitHub, next to the source code.'] },
