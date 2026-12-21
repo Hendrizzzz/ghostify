@@ -76,25 +76,21 @@
     height: max(var(--bar), 48px);
   }
 
-  /* The opener packs into the space under the slim header: the ghost, the
-     line, the stores on one row, the invitation. */
+  /* The opener packs into the space under the slim header. */
   .hero {
-    top: 112px;
-    bottom: 8px;
-    justify-content: center;
+    top: 52px;
     gap: 10px;
   }
 
   .hero-text {
-    gap: 6px;
+    gap: 14px;
   }
 
   .hero h1 {
-    font-size: max(28px, calc(72 * var(--u)));
+    font-size: max(30px, calc(84 * var(--u)));
   }
 
   .hero p {
-    max-width: 560px;
     font-size: max(14px, calc(19 * var(--u)));
     line-height: 1.4;
   }
@@ -102,7 +98,6 @@
   .film .stores {
     display: flex;
     width: auto;
-    flex-wrap: nowrap;
   }
 
   .film .store {
@@ -116,12 +111,6 @@
   .begin {
     flex-direction: row;
     margin-top: 0;
-  }
-
-  .g0 {
-    top: 56px;
-    left: calc(50% - 22px);
-    width: 44px;
   }
 
   /* The end card sits between the header and the controls. */
@@ -140,6 +129,18 @@
 
   .end h2 {
     font-size: max(28px, calc(76 * var(--u)));
+  }
+}
+
+/* A phone on its side with its browser bars showing: the line and the stores
+   say it. */
+@media (max-height: 379px) and (min-aspect-ratio: 1/1) {
+  .hero p {
+    display: none;
+  }
+
+  .hero {
+    gap: 5px;
   }
 }
 

@@ -13,14 +13,30 @@
   animation: ghost-float 5s ease-in-out infinite;
 }
 
-.ghost-floor {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ghost-floor 5s ease-in-out infinite;
+/* Solid ink with two plain white eyes, the same in every shot: no pupils,
+   no glints. Only where the eyes sit says where it looks. */
+.ghost-skin {
+  fill: var(--bg);
+}
+
+.ghost-eye ellipse {
+  fill: var(--fg);
+}
+
+.ghost-smile {
+  stroke: var(--fg);
+}
+
+.ghost-silhouette .lit {
+  fill: var(--light);
+}
+
+.ghost-silhouette .dark {
+  fill: var(--bg);
 }
 
 .ghost-eyes {
-  transform: translate(calc(var(--gx, 0) * 5px), calc(var(--gy, 0) * 4px));
+  transform: translate(calc(var(--gx, 0) * 15px), calc(var(--gy, 0) * 9px));
   transition: transform 260ms ease-out;
 }
 
@@ -37,13 +53,6 @@
 @keyframes ghost-float {
   50% {
     transform: translateY(-7px);
-  }
-}
-
-@keyframes ghost-floor {
-  50% {
-    transform: scale(0.84);
-    opacity: 0.65;
   }
 }
 

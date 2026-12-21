@@ -7,8 +7,12 @@ import { ROUTES } from './src/lib/routes';
 const statusSource = resolve(process.cwd(), 'src/app/statusData.json');
 
 function publicStatusFeed(): Plugin {
+  let dist = '';
   return {
     name: 'ghostify-public-status-feed',
+    configResolved(config) {
+      dist = resolve(config.root, config.build.outDir);
+    },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         if (request.url?.split('?')[0] !== '/status.json') {
@@ -24,7 +28,7 @@ function publicStatusFeed(): Plugin {
       });
     },
     closeBundle() {
-      copyFileSync(statusSource, resolve(process.cwd(), 'dist/status.json'));
+      copyFileSync(statusSource, resolve(dist, 'status.json'));
     },
   };
 }
@@ -44,10 +48,28 @@ function routePages(): Plugin {
       new RegExp(`(<meta\\s+${attr}="${key}"\\s+content=")[^"]*(")`),
       (_m, a, b) => `${a}${esc(value)}${b}`,
     );
+  let dist = '';
+  let preload = '';
   return {
     name: 'ghostify-route-pages',
+    configResolved(config) {
+      dist = resolve(config.root, config.build.outDir);
+    },
+    // The landing's code is split from the other pages; its own HTML asks for
+    // it at once instead of after the shared code has run.
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'chunk' || !file.facadeModuleId?.endsWith('/pages/Landing.tsx')) continue;
+        preload = [file.fileName, ...file.imports]
+          .filter((name) => {
+            const chunk = bundle[name];
+            return chunk?.type === 'chunk' && !chunk.isEntry;
+          })
+          .map((name) => `<link rel="modulepreload" crossorigin href="/${name}">`)
+          .join('\n    ');
+      }
+    },
     closeBundle() {
-      const dist = resolve(process.cwd(), 'dist');
       const base = readFileSync(resolve(dist, 'index.html'), 'utf8');
       const render = (path: string) => {
         const info = ROUTES[path];
@@ -62,7 +84,8 @@ function routePages(): Plugin {
         html = meta(html, 'name', 'twitter:title', info.title);
         html = meta(html, 'name', 'twitter:description', info.description);
         html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`);
-        if (path !== '/') {
+        if (path === '/') html = html.replace('</head>', `  ${preload}\n  </head>`);
+        else {
           html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '');
         }
         return html;

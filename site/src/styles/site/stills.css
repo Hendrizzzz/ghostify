@@ -16,7 +16,20 @@
 }
 
 .stills-ghost {
+  position: relative;
   width: 88px;
+  aspect-ratio: 200 / 250;
+}
+
+.stills-ghost svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stills-ghost .ghost-eye {
+  animation: none;
 }
 
 .stills h1 {
@@ -54,7 +67,6 @@
   width: min(100%, 340px);
   height: auto;
   border-radius: 8px;
-  box-shadow: 0 0 60px rgba(225, 220, 255, 0.16);
 }
 
 .stills-popup {

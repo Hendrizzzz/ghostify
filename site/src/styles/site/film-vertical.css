@@ -24,9 +24,13 @@
     --at-w: calc(var(--qw) * var(--u) + (var(--pw) - var(--qw)) / 184 * var(--k));
   }
 
-  .bar-top,
-  .bar-bottom {
+  .bar-top {
     display: none;
+  }
+
+  /* The controls stand on a band of dark, whatever the shot behind them. */
+  .bar-bottom {
+    height: calc(72px + var(--safe-b));
   }
 
   /* The ticks become a thin segmented bar at the foot of the screen. */
@@ -34,7 +38,7 @@
     bottom: calc(10px + var(--safe-b));
     height: 56px;
     padding: 0 max(12px, calc(var(--gut) - 12px)) 0 var(--gut);
-    gap: 14px;
+    gap: 8px;
   }
 
   .keys {
@@ -43,7 +47,6 @@
 
   .ticks {
     flex: 1;
-    gap: 4px;
     min-width: 0;
   }
 
@@ -52,21 +55,22 @@
     flex: 1;
     width: auto;
     min-width: 0;
+    padding: 0 2px;
   }
 
   .site .tick.is-current {
-    flex: 1.8;
+    flex: 1.4;
   }
 
   .tick i,
   .tick.is-current i {
     width: 100%;
     height: 3px;
-    background: rgba(244, 241, 234, 0.18);
+    background: rgba(244, 241, 234, 0.42);
   }
 
   .tick.is-past i {
-    background: rgba(244, 241, 234, 0.55);
+    background: rgba(244, 241, 234, 0.72);
   }
 
   .tick-tip {
@@ -75,7 +79,7 @@
 
   .film-ui .skip {
     flex: none;
-    min-width: 52px;
+    min-width: 44px;
     justify-content: center;
   }
 
@@ -95,7 +99,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    color: rgba(244, 241, 234, 0.5);
+    color: rgba(244, 241, 234, 0.64);
     font-size: 13px;
     opacity: 0;
     transition: opacity 500ms var(--ease);
@@ -105,12 +109,6 @@
   .film.is-started[data-shot='1']:not(.has-swiped) .swipe-hint {
     opacity: 1;
     transition-delay: 1.2s;
-  }
-
-  .scrim {
-    bottom: 0;
-    height: max(260px, 34%);
-    background: linear-gradient(rgba(5, 5, 6, 0), rgba(5, 5, 6, 0.95) 55%);
   }
 
   .sub {
@@ -136,8 +134,10 @@
   .hero {
     left: var(--gut);
     right: var(--gut);
-    top: calc(156 * var(--u) + 80 / 184 * var(--k) + var(--c));
-    bottom: calc(20px + var(--safe-b));
+    top: calc(218 * var(--u) + 118 / 184 * var(--k) + var(--c));
+    bottom: calc(14px + var(--safe-b));
+    width: auto;
+    justify-content: flex-start;
     gap: 16px;
   }
 
@@ -151,22 +151,6 @@
 
   .hero p {
     font-size: max(15px, calc(17 * var(--u)));
-  }
-
-  .fade {
-    position: absolute;
-    inset: 0;
-    display: block;
-    background:
-      linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0) 120px),
-      linear-gradient(rgba(5, 5, 6, 0) 38%, rgba(5, 5, 6, 0.9) 58%, #050506 68%);
-    pointer-events: none;
-  }
-
-  .s3 .fade {
-    background:
-      linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0) 120px),
-      linear-gradient(rgba(5, 5, 6, 0) 56%, #050506 82%);
   }
 
   .s3 .sub {
@@ -226,24 +210,46 @@
   }
 
   .seen {
-    font-size: calc(96 * var(--u));
-    text-shadow: 0 0 calc(30 * var(--u)) rgba(220, 210, 255, 0.45);
+    font-size: calc(92 * var(--u));
+  }
+
+  .s1 .sub {
+    left: var(--gut);
+    top: auto;
+    bottom: calc(100px + var(--safe-b));
+    font-size: max(24px, calc(27 * var(--u)));
+    transform: none;
+  }
+
+  .cast {
+    --cast: 54;
   }
 
   .draft {
     font-size: calc(42 * var(--u));
   }
 
-  .fb {
+  .unsent {
+    width: max-content;
+    font-size: calc(26 * var(--u));
+  }
+
+  /* Room for one name: yours. */
+  .viewers {
+    font-size: calc(54 * var(--u));
+  }
+
+  .viewers > :first-child {
+    margin-bottom: 0;
+    font-size: max(14px, calc(15 * var(--u)));
+  }
+
+  .viewers > .rise:not(:first-child) {
     display: none;
   }
 
   .peek {
     z-index: 2;
-  }
-
-  .ig {
-    border-radius: 0;
   }
 
   .copy {
@@ -272,10 +278,6 @@
 
   .w2 {
     transform: rotateY(-22deg);
-  }
-
-  .floor {
-    top: calc(400 * var(--u) + 30 / 184 * var(--k) + var(--c));
   }
 
   .marks {

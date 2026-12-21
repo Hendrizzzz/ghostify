@@ -1,11 +1,13 @@
-import { useEffect } from 'react';
-import Landing from './pages/Landing';
-import Status from './pages/Status';
-import Doc from './pages/Doc';
-import { DOCS } from './lib/content';
+import { Suspense, lazy, useEffect } from 'react';
 import { ORIGIN } from './lib/origin';
 import { ROUTES } from './lib/routes';
 import './styles/site.css';
+
+/* Each page loads its own code: the status and text pages never fetch the
+   film. vite.config.ts preloads the landing's code from its HTML. */
+const Landing = lazy(() => import('./pages/Landing'));
+const Status = lazy(() => import('./pages/Status'));
+const Doc = lazy(() => import('./pages/Doc'));
 
 const PAGES = ROUTES;
 
@@ -41,15 +43,17 @@ export default function Site({ path }: { path: string }) {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {route === '/status' ? (
-        <Status base="" view="current" />
-      ) : route === '/status/history' ? (
-        <Status base="" view="history" />
-      ) : route in DOCS ? (
-        <Doc path={route} />
-      ) : (
-        <Landing base="" />
-      )}
+      <Suspense fallback={null}>
+        {route === '/status' ? (
+          <Status base="" view="current" />
+        ) : route === '/status/history' ? (
+          <Status base="" view="history" />
+        ) : route === '/' ? (
+          <Landing base="" />
+        ) : (
+          <Doc path={route} />
+        )}
+      </Suspense>
     </div>
   );
 }

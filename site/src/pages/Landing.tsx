@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Film } from '../film/Film';
+import { Film, STILL_QUERY } from '../film/Film';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
 import { orderedStores } from '../lib/links';
@@ -48,9 +48,7 @@ const METER_GAIN = [1.1, 2.5, 2.6, 3.5];
    speaker when the visitor has muted it (remembered for next time). */
 function SoundToggle({ sound }: { sound: FilmSound }) {
   // Still frames never start sound on their own: off until asked for.
-  const [wanted, setWanted] = useState(
-    () => soundPreferred() && !matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const [wanted, setWanted] = useState(() => soundPreferred() && !matchMedia(STILL_QUERY).matches);
   const [running, setRunning] = useState(false);
   const meter = useRef<HTMLSpanElement>(null);
 
@@ -143,7 +141,7 @@ export default function Landing({ base }: { base: string }) {
   const [stores] = useState(orderedStores);
   const [sound] = useState(() => new FilmSound());
 
-  useEffect(() => () => sound.stop(), [sound]);
+  useEffect(() => () => sound.dispose(), [sound]);
 
   // The film moves one shot per gesture, so a scrollbar only jumps around.
   useEffect(() => {
@@ -153,7 +151,7 @@ export default function Landing({ base }: { base: string }) {
 
   return (
     <>
-      <Header store={stores[0]} base={base} extra={<SoundToggle sound={sound} />} />
+      <Header base={base} extra={<SoundToggle sound={sound} />} />
       <main id="main-content">
         <Film stores={stores} sound={sound} base={base} />
 
