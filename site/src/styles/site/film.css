@@ -169,10 +169,6 @@
   pointer-events: none;
 }
 
-.wipe ellipse {
-  fill: #d5d0c4;
-}
-
 .hero {
   position: absolute;
   left: calc(50% - 576 * var(--u));
@@ -431,6 +427,26 @@
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 1.08;
+}
+
+/* Yours, struck out in one stroke of the paper's white. */
+.you {
+  position: relative;
+  width: max-content;
+}
+
+.cross {
+  position: absolute;
+  left: -12%;
+  top: 6%;
+  width: 128%;
+  max-width: none;
+  height: 88%;
+  overflow: visible;
+}
+
+.cross path {
+  fill: var(--fg);
 }
 
 .viewers > :first-child {

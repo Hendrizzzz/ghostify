@@ -146,8 +146,9 @@ links, and `styles/` the stylesheets.
   Effects play at full level at once; only the bed fades in. The header's meter
   reads the real output level.
 - `components/Ghost.tsx` — the vector mark in flat fills: SMIL hem, CSS blink,
-  pointer-following eyes. `tone="paper"` is the ghost as it is, `tone="ink"`
-  the same shape cut out of the dark for bright shots, and `GhostSilhouette`
+  pointer-following eyes. Every ghost in the film is solid ink with two plain
+  white eyes: never pupils, glints or a white body (the white ghost is the
+  logo's alone). `GhostSilhouette` is
   the ghost in the dark: eyes, and one hard crescent where a screen lights it.
 - `pages/Landing.tsx` (film + FAQ as end credits), `pages/Status.tsx`
   (current + history), `components/Header.tsx`, `components/Footer.tsx` and

@@ -37,16 +37,13 @@ type Props = {
   /* follow: eyes track --gx/--gy. left/right: looking off to one side.
      happy: eyes closed in two soft arcs. */
   eyes?: 'follow' | 'left' | 'right' | 'happy';
-  /* paper: the ghost as it is. ink: cut out of the dark, for bright shots. */
-  tone?: 'paper' | 'ink';
   label?: string;
 };
 
-export function Ghost({ className, still, eyes = 'follow', tone = 'paper', label }: Props) {
-  const glint = eyes === 'right' ? 3 : -3.4;
+export function Ghost({ className, still, eyes = 'follow', label }: Props) {
   return (
     <svg
-      className={`ghost is-${tone} eyes-${eyes}${still ? ' is-still' : ''} ${className ?? ''}`}
+      className={`ghost eyes-${eyes}${still ? ' is-still' : ''} ${className ?? ''}`}
       viewBox="0 0 200 250"
       role={label ? 'img' : undefined}
       aria-label={label}
@@ -76,7 +73,6 @@ export function Ghost({ className, still, eyes = 'follow', tone = 'paper', label
             {[78, 122].map((x) => (
               <g className="ghost-eye" key={x}>
                 <ellipse cx={x} cy="104" rx="10.5" ry="15" />
-                <circle cx={x + glint} cy="97.5" r="3.3" />
               </g>
             ))}
           </g>
@@ -90,7 +86,7 @@ export function Ghost({ className, still, eyes = 'follow', tone = 'paper', label
 const RIM = { right: 'translate(-7 2)', left: 'translate(7 2)', top: 'translate(0 7)' };
 
 /* Where the eyes look, in canvas units off centre. */
-const LOOK = { left: -16, front: 0, right: 16 };
+const LOOK = { left: -15, front: 0, right: 15 };
 
 /* The ghost in the dark: a body the colour of the dark, one hard-edged
    crescent where a screen lights it, and its eyes. */
@@ -122,7 +118,7 @@ export function GhostSilhouette({
       <svg className="lit-eyes" viewBox="0 0 200 250" aria-hidden="true">
         {[78, 122].map((x) => (
           <g className="ghost-eye" key={x}>
-            <ellipse cx={x + LOOK[look]} cy="102" rx="10" ry="14.5" />
+            <ellipse cx={x + LOOK[look]} cy="104" rx="10.5" ry="15" />
           </g>
         ))}
       </svg>

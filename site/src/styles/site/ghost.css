@@ -13,28 +13,18 @@
   animation: ghost-float 5s ease-in-out infinite;
 }
 
-/* Flat paper: one fill for the skin, one for the eyes, one for the glint. */
-.ghost {
-  --skin: var(--fg);
-  --eye: var(--bg);
-}
-
-.ghost.is-ink {
-  --skin: var(--bg);
-  --eye: var(--fg);
-}
-
-.ghost-skin,
-.ghost-eye circle {
-  fill: var(--skin);
+/* Solid ink with two plain white eyes, the same in every shot: no pupils,
+   no glints. Only where the eyes sit says where it looks. */
+.ghost-skin {
+  fill: var(--bg);
 }
 
 .ghost-eye ellipse {
-  fill: var(--eye);
+  fill: var(--fg);
 }
 
 .ghost-smile {
-  stroke: var(--eye);
+  stroke: var(--fg);
 }
 
 .ghost-silhouette .lit {
@@ -45,12 +35,8 @@
   fill: var(--bg);
 }
 
-.lit-eyes ellipse {
-  fill: var(--fg);
-}
-
 .ghost-eyes {
-  transform: translate(calc(var(--gx, 0) * 5px), calc(var(--gy, 0) * 4px));
+  transform: translate(calc(var(--gx, 0) * 15px), calc(var(--gy, 0) * 9px));
   transition: transform 260ms ease-out;
 }
 

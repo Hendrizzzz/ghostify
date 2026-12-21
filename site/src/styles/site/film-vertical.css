@@ -234,7 +234,17 @@
     font-size: calc(26 * var(--u));
   }
 
+  /* Room for one name: yours. */
   .viewers {
+    font-size: calc(54 * var(--u));
+  }
+
+  .viewers > :first-child {
+    margin-bottom: 0;
+    font-size: max(14px, calc(15 * var(--u)));
+  }
+
+  .viewers > .rise:not(:first-child) {
     display: none;
   }
 

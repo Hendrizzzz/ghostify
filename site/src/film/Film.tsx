@@ -454,14 +454,23 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           { scale: 1, duration: 2.4, ease: 'power2.out' },
           0,
         );
-        // The list fills in; your name comes up last, and goes as the ghost
-        // looks.
+        // The list fills in and your name lands last. It stands long enough to
+        // be read, then it is struck out, in one stroke that stays.
         rise(tl, '.s3 .viewers .rise > span', 0.15, 0.09);
-        tl.to(
-          q('.s3 .viewers .rise:last-child > span'),
-          { yPercent: 130, duration: 0.45, ease: 'power3.in' },
-          1.45,
+        tl.fromTo(
+          q('.s3 .cross path'),
+          { scaleX: 0, transformOrigin: '0% 100%' },
+          { scaleX: 1, duration: 0.2, ease: 'power3.in' },
+          1.65,
         );
+        tl.fromTo(
+          q('.s3 .you'),
+          { x: 0, rotation: 0 },
+          { x: px(9), rotation: -2, duration: 0.07, ease: 'power2.out', yoyo: true, repeat: 1 },
+          1.85,
+        );
+        // The hold: long enough to see what happened.
+        tl.to({}, { duration: 0.5 }, 1.95);
         // The ghost peeks in, with two soft notes as it looks.
         tl.fromTo(
           q('.s3 .peek'),
@@ -1242,11 +1251,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           </div>
           <svg className="wipe" viewBox="0 0 200 250" aria-hidden="true">
             <path d={OUTLINE} />
-            <ellipse cx="78" cy="104" rx="10.5" ry="15" />
-            <ellipse cx="122" cy="104" rx="10.5" ry="15" />
           </svg>
           <div className="g0 at" style={at('g0')}>
-            <Ghost tone="ink" label="The Ghostify ghost" />
+            <Ghost label="The Ghostify ghost" />
           </div>
           <div className="hero">
             <div className="hero-text">
@@ -1346,12 +1353,18 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         <div className="layer s3">
           <div className="viewers at" style={at('viewers')} aria-hidden="true">
             <Line>Viewed by</Line>
-            {['Mia', 'Theo', 'Noor', 'You'].map((name) => (
+            {['Mia', 'Theo', 'Noor'].map((name) => (
               <Line key={name}>{name}</Line>
             ))}
+            <div className="you">
+              <Line>You</Line>
+              <svg className="cross" viewBox="0 0 120 60" preserveAspectRatio="none">
+                <path d="M0 45 C36 34 82 25 122 12 C86 30 40 42 1 50 Z" />
+              </svg>
+            </div>
           </div>
           <div className="peek at" style={at('peek')}>
-            <Ghost eyes="right" tone="ink" />
+            <Ghost eyes="right" />
           </div>
           <Clip
             ref={igVideo}
@@ -1369,7 +1382,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         {/* The switches. */}
         <div className="layer s4">
           <div className="peek4 at" style={at('peek4')}>
-            <Ghost eyes="left" tone="ink" />
+            <Ghost eyes="left" />
           </div>
           <div className="popup-slot at" style={at('popup')}>
             <div className="tilt">

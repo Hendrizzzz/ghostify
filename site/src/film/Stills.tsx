@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { PlatformLogo, type MetaPlatform } from '../components/PlatformLogo';
 import { formatStatusDate, getStatusCredit } from '../app/statusData';
 import { FOOTAGE } from './Clip';
-import { Ghost } from '../components/Ghost';
+import { GhostSilhouette } from '../components/Ghost';
 import { RealPopup, type RealPopupHandle } from '../components/RealPopup';
 import { StoreButtons } from '../components/StoreButtons';
 import { GITHUB_URL, type Store } from '../lib/links';
@@ -51,7 +51,7 @@ export function Stills({ stores, base }: { stores: Store[]; base: string }) {
     <section className="stills" aria-label="Ghostify, in still frames">
       <div className="stills-hero">
         <div className="stills-ghost">
-          <Ghost still label="The Ghostify ghost" />
+          <GhostSilhouette />
         </div>
         <h1>Read without sending Seen.</h1>
         <p>
@@ -110,7 +110,7 @@ export function Stills({ stores, base }: { stores: Store[]; base: string }) {
 
       <div className="stills-end" id="install">
         <div className="stills-ghost">
-          <Ghost still eyes="happy" label="The ghost, eyes closed and smiling" />
+          <GhostSilhouette />
         </div>
         <h2>
           Read now.
