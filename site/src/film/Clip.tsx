@@ -28,7 +28,8 @@ export const FOOTAGE = {
     src: '/media/instagram-hide-story',
     size: [859, 782],
     crop: [231, 98, 379, 673],
-    range: [3.1, 12.8],
+    // One story: the recording goes black for a moment at 7.4, before the next.
+    range: [3.1, 7.1],
     still: '/media/instagram-story.webp',
     glow: '/media/instagram-story-glow.webp',
   },

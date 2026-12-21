@@ -63,7 +63,7 @@ export function World({ decor = false }: { decor?: boolean }) {
       {far('w2', FOOTAGE.facebook, 'Facebook')}
       <div className="floor" aria-hidden="true" />
       <div className="w-ghost at" style={at('wGhost')}>
-        <GhostSilhouette rim="top" />
+        <GhostSilhouette rim="left" look="front" />
       </div>
     </div>
   );

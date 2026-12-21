@@ -21,7 +21,7 @@ export const SHOTS = [
     name: 'Cold open',
     layer: '.s1',
     ghost: '.s1 .ghost-in',
-    say: 'A chat lights up in the dark.',
+    say: 'A chat lights up in the dark. You just want to read it.',
   },
   {
     id: 'receipt',
@@ -35,7 +35,7 @@ export const SHOTS = [
     name: 'The dots',
     layer: '.s2',
     ghost: '.s2 .lean',
-    say: 'Type, delete, rethink. No dots.',
+    say: 'Type, delete, rethink. No dots. They see nothing.',
   },
   {
     id: 'story',
@@ -104,12 +104,15 @@ export const ERASED = Array.from(DRAFT, (_, i) => 1.86 + i * 0.044);
 export const FLICKER = [0, 0.75, 0.1, 0.95, 0.35, 1] as const;
 export const FLICKER_TIME = 1;
 
-/* The receipt: when Seen starts to lift out of the chat, and when the ghost
-   stops it (s into the shot). */
+/* The receipt: when Seen starts to lift out of the chat, when the ghost
+   touches it, and how long the ghost takes to pass through (s). */
 export const LIFT = 0.55;
 export const HIT = 1.8;
+export const PASS = 1.7;
 /* Privacy: how long the camera takes to pull back from the wide (s). */
 export const PULL = 1.4;
+/* Privacy: when each screen goes dark, a line rising as it does (s). */
+export const DARK = [0.95, 1.3, 1.65] as const;
 /* The bed under each shot. The wall murmurs, the cold open is a dark chord far
    away, the receipt swells, the typing holds its breath, the story opens like
    a sky, the switches settle, the wide is the fullest, privacy thins out as

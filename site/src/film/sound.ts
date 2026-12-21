@@ -606,7 +606,7 @@ export class FilmSound {
     // The thud: a falling sine, with an octave above so small speakers carry it.
     (
       [
-        [140, 55, 0.5, 'sine'],
+        [140, 55, 0.4, 'sine'],
         [280, 110, 0.12, 'triangle'],
       ] as const
     ).forEach(([from, to, level, type]) => {
@@ -646,6 +646,44 @@ export class FilmSound {
       },
       (t - ctx.currentTime + 3) * 1000,
     );
+  }
+
+  /* The Seen coming apart: a scatter of tiny high notes falling and spreading
+     out, under a breath let go. */
+  dissolve(t: number, seconds: number) {
+    const ctx = this.ctx!;
+    const SCALE = [1760, 1567.98, 1318.51, 1174.66, 1046.5, 880];
+    for (let i = 0; i < 16; i += 1) {
+      const at = t + seconds * (i / 16) ** 1.3 + spread(i) * 0.04;
+      const f = SCALE[Math.min(5, Math.floor((i / 16) * 6))] * (spread(i + 20) > 0.6 ? 2 : 1);
+      const g = this.env(at, 0.022 * (1 - i / 22), 0.004, 0.35);
+      this.tone('sine', f, at, 0.4).connect(g);
+      if (ctx.createStereoPanner) {
+        const pan = ctx.createStereoPanner();
+        pan.pan.value = spread(i + 40) * 1.6 - 0.8;
+        g.connect(pan).connect(this.out);
+      } else g.connect(this.out);
+    }
+    const bp = this.pass('bandpass', 900, 3);
+    bp.frequency.setValueAtTime(900, t);
+    bp.frequency.exponentialRampToValueAtTime(380, t + seconds);
+    this.hiss(t, seconds + 0.3, 0.5)
+      .connect(bp)
+      .connect(this.env(t, 0.16, 0.25, seconds))
+      .connect(this.out);
+  }
+
+  /* A screen going dark: a switch, and a hum running down. Each is lower
+     than the last. */
+  dark(t: number, i: number) {
+    const f = [196, 164.81, 130.81][i] ?? 130.81;
+    this.hiss(t, 0.03, i * 0.4)
+      .connect(this.pass('bandpass', 1800, 1.2))
+      .connect(this.env(t, 0.16, 0.001, 0.025))
+      .connect(this.out);
+    const o = this.tone('triangle', f, t, 0.6);
+    o.frequency.exponentialRampToValueAtTime(f / 3, t + 0.45);
+    o.connect(this.env(t, 0.12, 0.006, 0.5)).connect(this.out);
   }
 
   /* One key of a draft being typed (`erase`: taken back), each a touch

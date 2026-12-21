@@ -15,6 +15,7 @@ import { AT, MARKS, MAX_U, SHORT, TALL, at, type Key } from './layout';
 import {
   CONTINUOUS,
   CUTS,
+  DARK,
   COOLDOWN,
   DRAFT,
   EARLY,
@@ -27,6 +28,7 @@ import {
   LIFT,
   MARK_NOTES,
   MOODS,
+  PASS,
   PULL,
   REWIND,
   SHOTS,
@@ -302,9 +304,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         gsap.set(q('.s1 .chat'), from('chat', 'chatFar'));
         gsap.set(q('.s1 .ghost-rig'), from('ghost', 'ghostFar'));
         gsap.set(q('.seen'), { autoAlpha: 0 });
-        gsap.set(q('.seen i'), { opacity: 1, y: 0 });
-        gsap.set(q('.seen-strike'), { scaleX: 0 });
-        gsap.set(q('.s1 .step'), { x: 0, y: 0 });
+        gsap.set(q('.seen b'), { opacity: 1 });
+        gsap.set(q('.seen em'), { opacity: 0 });
+        gsap.set(q('.s1 .step'), { x: 0, y: 0, opacity: 1 });
         gsap.set(q('.s1 .sub .rise > span'), { yPercent: 118 });
         gsap.set(q('.s1 .scrim'), { autoAlpha: 0 });
         const spark = 0.55;
@@ -351,16 +353,15 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       },
 
       /* The receipt. The camera pushes in and Seen lifts out of the chat,
-         whole and readable. It holds; the ghost steps into its path, a line
-         strikes through it and the word sinks back into the dark, still
-         legible, never delivered. */
+         whole and readable. It holds; the ghost glides through it, and each
+         letter it passes comes apart like smoke. Nothing is delivered. */
       (tl) => {
         bars(tl, false);
         gsap.set(q('.s1 .chat-glow'), { opacity: 1 });
         gsap.set(q('.s1 .ghost-in'), { autoAlpha: 1, y: 0 });
         gsap.set(q('.s1 .haze'), { autoAlpha: 1 });
-        gsap.set(q('.seen i'), { opacity: 1, y: 0 });
-        gsap.set(q('.seen-strike'), { scaleX: 0 });
+        gsap.set(q('.seen b'), { opacity: 1 });
+        gsap.set(q('.seen em'), { opacity: 0 });
         // From visible, stated outright, so the way back brings the title in.
         tl.fromTo(
           q('.s1 .title .rise > span'),
@@ -413,57 +414,82 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           lift,
         );
         sfx(lift, (t) => sound.rise(t, t + hit - lift));
-        // The ghost steps into its path and touches it on the hit: the tone
-        // is cut, the word is knocked back, and one clean stroke goes through
-        // it, all on the same frame. The step is measured from the layout so
-        // the ghost's near edge meets the word's near edge at that moment on
-        // any screen: from the left in the widescreen cut, from the right in
-        // the vertical one, allowing for where the ghost's plane has drifted.
+        // The ghost glides through it in one move, meeting the word's near edge
+        // on the hit, where the rising tone is cut. Everything is measured from
+        // the layout, so it holds on any screen: from the left in the
+        // widescreen cut, from the right in the vertical one.
         const seenEl = q('.seen')[0] as HTMLElement | undefined;
-        const em = seenEl ? parseFloat(getComputedStyle(seenEl).fontSize) || 0 : 0;
         const g = place('ghost');
         const s = place('seen');
-        const p = hit / 2.2;
-        const drift = driftFrom + (driftTo - driftFrom) * (1 - (1 - p) * (1 - p));
-        // The silhouette's body spans 10% to 90% of its box; its lit rim
-        // reaches a little past the right side.
-        const edge = (tall ? g.x + 0.1 * g.w : g.x + 0.93 * g.w) + drift;
-        const meet = tall ? s.x + (seenEl?.offsetWidth ?? 0) - 0.02 * em : s.x + 0.06 * em;
-        const push = tall
-          ? Math.min(px(-6), Math.max(px(-120), meet - edge))
-          : Math.max(px(20), Math.min(px(160), meet - edge));
-        const step = 0.48;
+        const dir = tall ? -1 : 1;
+        const travel = px(tall ? -150 : 392);
+        // The silhouette's body spans 10% to 90% of its box.
+        const front = g.x + (tall ? 0.1 : 0.9) * g.w + (driftFrom + driftTo) / 2;
+        const ease = gsap.parseEase('sine.inOut');
+        /* How far through the move (0 to 1) its front edge reaches `x`. */
+        const reach = (x: number) => {
+          for (let p = 0; p < 1; p += 0.01) {
+            if ((front + travel * ease(p) - x) * dir >= 0) return p;
+          }
+          return 1;
+        };
+        const near = tall ? s.x + (seenEl?.offsetWidth ?? 0) : s.x;
+        const leave = Math.max(lift + 0.4, hit - reach(near) * PASS);
         tl.fromTo(
           q('.s1 .step'),
-          { x: 0, y: 0 },
-          { x: push, y: px(-6), duration: step, ease: 'power2.in' },
-          hit - step,
+          { x: 0 },
+          { x: travel, duration: PASS, ease: 'sine.inOut' },
+          leave,
         );
-        tl.to(
+        tl.fromTo(
           q('.s1 .step'),
-          { x: push - Math.sign(push) * px(10), duration: 0.5, ease: 'power2.out' },
+          { y: 0 },
+          { y: px(-10), duration: PASS / 2, ease: 'sine.inOut', yoyo: true, repeat: 1 },
+          leave,
+        );
+        // It thins as it passes through, and its light trails behind it.
+        tl.fromTo(
+          q('.s1 .step'),
+          { opacity: 1 },
+          { opacity: 0.78, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1 },
           hit,
+        );
+        tl.fromTo(
+          q('.s1 .trail'),
+          { opacity: 0 },
+          { opacity: 1, duration: PASS / 2, ease: 'sine.inOut', yoyo: true, repeat: 1 },
+          leave,
         );
         sfx(hit, (t) => sound.impact(t));
-        tl.to(q('.seen'), { x: px(tall ? -8 : 12), duration: 0.08, ease: 'power2.out' }, hit);
-        tl.to(q('.seen'), { x: 0, duration: 0.5, ease: 'power3.out' }, hit + 0.08);
-        tl.fromTo(
-          q('.seen-strike'),
-          { scaleX: 0 },
-          { scaleX: 1, duration: 0.42, ease: 'expo.out' },
-          hit,
-        );
-        // Then it sinks back into the dark, still readable, never delivered.
-        tl.to(
-          q('.seen i'),
-          { opacity: 0.36, y: px(4), duration: 0.7, stagger: 0.05, ease: 'power2.out' },
-          hit + 0.16,
-        );
+        sfx(hit + 0.05, (t) => sound.dissolve(t, 1.2));
+        // Each letter loses its edge as the ghost reaches its middle, then
+        // drifts up and away as a blur of light. The blur is a second, already
+        // soft copy: only opacity and transforms move.
+        (q('.seen i') as HTMLElement[]).forEach((letter, i) => {
+          const at = leave + reach(s.x + letter.offsetLeft + letter.offsetWidth / 2) * PASS;
+          const crisp = letter.querySelector('b');
+          const smoke = letter.querySelector('em');
+          tl.fromTo(crisp, { opacity: 1 }, { opacity: 0, duration: 0.24, ease: 'power1.in' }, at);
+          tl.fromTo(smoke, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none' }, at);
+          tl.fromTo(
+            smoke,
+            { x: 0, y: 0, rotation: 0, scale: 1 },
+            {
+              x: px(dir * (14 + i * 5)),
+              y: px(-46 - (i % 2) * 22),
+              rotation: i % 2 ? 9 : -7,
+              scale: 1.3,
+              duration: 1.15,
+              ease: 'power1.out',
+            },
+            at,
+          );
+          tl.to(smoke, { opacity: 0, duration: 0.9, ease: 'power1.in' }, at + 0.25);
+        });
       },
 
       /* Typing. A reply is typed out in the dark, key by key, then taken
-         back just as fast; the other side never sees a thing. The caret is
-         left blinking. */
+         back just as fast. What is left is what the other side sees. */
       (tl) => {
         bars(tl, false);
         setDraft('', false);
@@ -488,7 +514,11 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           call(tl, () => setDraft(DRAFT.slice(0, DRAFT.length - 1 - i), true), at);
           sfx(at, (t) => sound.key(t, i, true));
         });
-        call(tl, () => setDraft('', false), ERASED[ERASED.length - 1] + 0.12);
+        const gone = ERASED[ERASED.length - 1] + 0.12;
+        call(tl, () => setDraft('', false), gone);
+        // The caret gives up its place to what the other side sees.
+        tl.to(q('.s2 .draft'), { autoAlpha: 0, duration: 0.25 }, gone + 0.3);
+        rise(tl, '.unsent .rise > span', gone + 0.45);
         tl.fromTo(
           q('.s2 .lean'),
           { x: px(tall ? 240 : 380), rotation: -2 },
@@ -535,6 +565,14 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           const copy = q('.s4 .copy')[0]?.getBoundingClientRect();
           const push = tall && copy ? copy.bottom + 14 - slot.getBoundingClientRect().top : 0;
           if (push > 0) slot.style.marginTop = `${push}px`;
+          // The shipped popup grows from version to version: it is made to fit
+          // above the ticks, whatever its height, with room for its tilt.
+          slot.style.transform = '';
+          const box = slot.getBoundingClientRect();
+          const floor = q('.ticks')[0]?.getBoundingClientRect();
+          const room = floor ? floor.top + floor.height / 2 - 14 - box.top : Infinity;
+          const fit = Math.min(1, room / (box.height * 1.03));
+          if (fit < 1) slot.style.transform = `scale(${fit.toFixed(3)})`;
         }
         tl.fromTo(q('.s4 .glow4'), { opacity: 0 }, { opacity: 1, duration: 1 }, 0);
         tl.fromTo(
@@ -585,11 +623,12 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         marksUp(tl, 0.5);
       },
 
-      /* Privacy. The camera keeps pulling back until the three screens are
-         a small pool of light in the dark. Three lines, each on a note, then
-         the credit. */
+      /* Privacy. The camera keeps pulling back and the three screens go dark
+         one by one, a line rising as each does, until only the ghost's eyes
+         are lit. Then the credit. */
       (tl) => {
         bars(tl, false);
+        const ghostAt = place('wGhost');
         let scale = H < 560 ? 0.5 : 0.58;
         let y = -40 * U;
         if (tall) {
@@ -612,10 +651,42 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           },
           0,
         );
+        tl.fromTo(
+          q('.s7 .w-ghost'),
+          { scale: 1, x: 0, y: 0 },
+          // As the lights go it drifts to the middle, the last thing seen.
+          {
+            scale: 2.6,
+            x: W / 2 - ghostAt.x - ghostAt.w / 2,
+            y: px(tall ? -24 : -20),
+            duration: 1.3,
+            ease: 'sine.inOut',
+          },
+          DARK[0],
+        );
+        tl.fromTo(
+          q('.s7 .floor, .s7 .w-ghost .ghost-silhouette'),
+          { opacity: 1 },
+          { opacity: 0.45, duration: 0.8, ease: 'none' },
+          DARK[0],
+        );
         tl.fromTo(q('.s7 .scrim'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, 0.5);
         const NOTES = [659.25, 783.99, 987.77];
         q('.s7 .local-line').forEach((line, i) => {
-          const at = 0.9 + i * 0.25;
+          const at = DARK[i];
+          tl.fromTo(
+            q('.s7 .far')[i],
+            { opacity: 1 },
+            { keyframes: { opacity: [1, 0.3, 0.6, 0.07] }, duration: 0.34, ease: 'none' },
+            at,
+          );
+          tl.fromTo(
+            q('.s7 .glow')[i],
+            { opacity: 0.4 },
+            { keyframes: { opacity: [0.4, 0.12, 0.24, 0] }, duration: 0.34, ease: 'none' },
+            at,
+          );
+          sfx(at + 0.2, (t) => sound.dark(t, i));
           tl.fromTo(
             line,
             { autoAlpha: 0, y: px(8) },
@@ -628,9 +699,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           q('.s7 .local-credit'),
           { autoAlpha: 0, y: px(6) },
           { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power2.out' },
-          1.75,
+          2.15,
         );
-        sfx(1.75, (t) => sound.tick(t));
+        sfx(2.15, (t) => sound.tick(t));
       },
 
       /* End card. The bars open on the ghost, smiling. */
@@ -1317,8 +1388,8 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
             className="spill at"
             style={at('spill1')}
             ref={spill1}
-            width={32}
-            height={32}
+            width={6}
+            height={6}
             aria-hidden="true"
           />
           <div className="drift-screen">
@@ -1343,16 +1414,18 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           </div>
           <div className="fade" aria-hidden="true" />
           <div className="seen at" style={at('seen')} aria-hidden="true">
-            <i>S</i>
-            <i>e</i>
-            <i>e</i>
-            <i>n</i>
-            <b className="seen-strike" />
+            {Array.from('Seen', (c, i) => (
+              <i key={i}>
+                <b>{c}</b>
+                <em>{c}</em>
+              </i>
+            ))}
           </div>
           <div className="drift-ghost">
             <div className="ghost-rig mover at" style={at('ghost')}>
               <div className="ghost-in">
                 <div className="step">
+                  <div className="trail" />
                   <GhostSilhouette />
                 </div>
               </div>
@@ -1360,11 +1433,13 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           </div>
           <div className="haze at" style={at('haze')} aria-hidden="true" />
           <p className="title" aria-hidden="true">
-            <Line>Read without sending Seen.</Line>
+            <Line>You just want to read it.</Line>
           </p>
           <div className="scrim" aria-hidden="true" />
           <p className="sub">
-            <Line>You read it. The Seen stays with you.</Line>
+            <Line>
+              You read it. <span className="whole">The Seen stays with you.</span>
+            </Line>
           </p>
         </div>
 
@@ -1382,6 +1457,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
             <span className="draft-text" />
             <span className="caret" />
           </p>
+          <p className="unsent at" style={at('draft')} aria-hidden="true">
+            <Line>They see nothing.</Line>
+          </p>
           <div className="lean at" style={at('lean')}>
             <GhostSilhouette rim="left" />
           </div>
@@ -1397,8 +1475,8 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
             className="spill at"
             style={at('glow3')}
             ref={spill3}
-            width={32}
-            height={32}
+            width={12}
+            height={12}
             aria-hidden="true"
           />
           <img

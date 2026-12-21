@@ -119,18 +119,22 @@ links, and `styles/` the stylesheets.
 - `film/Film.tsx` — the stepped film: one wheel, swipe or key gesture moves
   exactly one shot (GSAP Observer + ScrollTrigger), with a cooldown that
   absorbs trackpad momentum. Native scroll is released before the first and
-  after the last shot. Esc / Skip / End jump to the end card; each shot has a
-  URL hash. The two shots that run straight on with no cut (receipt, privacy)
+  after the last shot. A key press or a new swipe moves on once a shot is 0.9 s
+  in. Ctrl/Cmd + wheel and pinches are left to the browser. Esc / Skip / End
+  jump to the end card and move focus there; each shot has a URL hash, but
+  stepping keeps one history entry, so Back leaves the page. The two shots that run straight on with no cut (receipt, privacy)
   are left the way they came: stepping back plays them backwards, a little
   faster, so the way back retraces the way in instead of cutting. The shot
   list and its timings are in `film/shots.ts`, canvas positions in
   `film/layout.ts`, the match cut's ghost outline in `film/ghostPath.ts`, and
   the small pieces the shots share in `film/parts.tsx`.
 - Shot order: opener ("Press anywhere to begin") → cold open → receipt →
-  typing (a reply typed in the dark and erased) → story → switches → wide
-  (official platform marks) → privacy → end card.
-- `film/Stills.tsx` — the film as still frames for `prefers-reduced-motion` or
-  a film that cannot start. Sound stays off there.
+  typing (a reply typed in the dark and erased, then "They see nothing.") → story → switches → wide
+  (official platform marks) → privacy (the screens go dark
+  one by one) → end card.
+- `film/Stills.tsx` — the film as still frames for `prefers-reduced-motion`, a
+  window too small for the opener, a visitor who picks "Read as a page
+  instead" (the first Tab stops), or a film that cannot start. Sound stays off there.
 - `film/sound.ts` — procedural Web Audio score, no audio files. On by default,
   but only starts on a real user activation (press, key, tap); it never claims
   to be on before the context is running. Muting is remembered in
@@ -138,10 +142,16 @@ links, and `styles/` the stylesheets.
   `film/Film.tsx`); the shot's cues are scheduled on the audio clock when it
   starts, so a sound lands on the frame it belongs to. A shot cut short drops
   its sounds; one that played out lets its tail ring under the next cut.
-  Effects play at full level at once; only the drone bed fades in. The
+  Effects play at full level at once; only the bed fades in. Each shot sets
+  the bed's level, brightness and chord (`MOODS`), each cut has its own voice
+  (`CUTS`, both in `film/shots.ts`), and everything rings in one shared room.
+  Keep the contrast: typing is near silent, the receipt and the wide are full. The
   header's meter reads the real output level.
 - `components/Ghost.tsx` — the vector mark: SMIL hem, CSS blink,
-  pointer-following eyes, plus the back-lit silhouette and poses.
+  pointer-following eyes, plus the back-lit silhouette (faint lit eyes, a hem that thins
+  into the dark) and poses. In the receipt it passes through "Seen" and the
+  letters come apart like smoke; the blur is a second, already soft copy, so
+  only opacity and transforms move.
 - `pages/Landing.tsx` (film + FAQ as end credits), `pages/Status.tsx`
   (current + history), `components/Header.tsx`, `components/Footer.tsx` and
   `components/StoreButtons.tsx`.

@@ -234,6 +234,18 @@
     font-size: calc(42 * var(--u));
   }
 
+  .unsent {
+    width: max-content;
+    font-size: calc(26 * var(--u));
+  }
+
+  /* It comes from the right here, so its light trails to the right. */
+  .trail {
+    right: auto;
+    left: 55%;
+    transform: scaleX(-1);
+  }
+
   .fb {
     display: none;
   }

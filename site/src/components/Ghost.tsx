@@ -145,46 +145,72 @@ export function Ghost({ className, still, eyes = 'follow', light = 'warm', label
 
 const RIM = { right: 'translate(5 -3)', left: 'translate(-6 -2)', top: 'translate(0 -6)' };
 
+/* Where the lit eyes look, in canvas units off centre. */
+const LOOK = { left: -16, front: 0, right: 16 };
+
 /* The ghost back-lit by a screen: a dark body with a violet rim on the side
-   facing the light. `soft` is the same shot thrown out of focus, for a
+   facing the light, two faint eyes, and a hem that thins into the dark. The
+   eyes are a layer of their own, so a blink never redraws the blurred rim. `soft` is the same shot thrown out of focus, for a
    crossfaded focus pull (the blur is never animated). */
 export function GhostSilhouette({
   className,
   soft,
   rim = 'right',
+  look = rim === 'top' ? 'front' : rim,
 }: {
   className?: string;
   soft?: boolean;
   rim?: keyof typeof RIM;
+  look?: keyof typeof LOOK;
 }) {
   const id = useId().replace(/:/g, '');
   return (
-    <svg
-      className={`ghost-silhouette ${className ?? ''}`}
-      viewBox="0 0 200 250"
-      aria-hidden="true"
-      style={{ overflow: 'visible' }}
-    >
-      <defs>
-        <filter id={`rim-${id}`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="3.5" />
-        </filter>
-        {soft && (
-          <filter id={`soft-${id}`} x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="9" />
+    <>
+      <svg
+        className={`ghost-silhouette ${className ?? ''}`}
+        viewBox="0 0 200 250"
+        aria-hidden="true"
+        style={{ overflow: 'visible' }}
+      >
+        <defs>
+          <linearGradient id={`veil-${id}`} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0.55" stopColor="#09080b" />
+            <stop offset="1" stopColor="#1a1626" stopOpacity="0.45" />
+          </linearGradient>
+          <filter id={`rim-${id}`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="3.5" />
           </filter>
-        )}
-      </defs>
-      <g filter={soft ? `url(#soft-${id})` : undefined}>
-        <path
-          d={POSES[0]}
-          transform={RIM[rim]}
-          fill="#b9a8ff"
-          opacity="0.85"
-          filter={`url(#rim-${id})`}
-        />
-        <path d={POSES[0]} fill="#09080b" />
-      </g>
-    </svg>
+          {soft && (
+            <filter id={`soft-${id}`} x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="9" />
+            </filter>
+          )}
+        </defs>
+        <g filter={soft ? `url(#soft-${id})` : undefined}>
+          <path
+            d={POSES[0]}
+            transform={RIM[rim]}
+            fill="#b9a8ff"
+            opacity="0.85"
+            filter={`url(#rim-${id})`}
+          />
+          <path d={POSES[0]} fill={`url(#veil-${id})`} />
+        </g>
+      </svg>
+      <svg className="lit-eyes" viewBox="0 0 200 250" aria-hidden="true">
+        <defs>
+          <radialGradient id={`halo-${id}`}>
+            <stop offset="0" stopColor="#b9a8ff" stopOpacity="0.4" />
+            <stop offset="1" stopColor="#b9a8ff" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {[78, 122].map((x) => (
+          <g className="ghost-eye" key={x}>
+            <ellipse cx={x + LOOK[look]} cy="102" rx="22" ry="28" fill={`url(#halo-${id})`} />
+            <ellipse cx={x + LOOK[look]} cy="102" rx="7.5" ry="11.5" fill="#cfc3ff" />
+          </g>
+        ))}
+      </svg>
+    </>
   );
 }

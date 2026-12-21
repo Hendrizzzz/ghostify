@@ -106,8 +106,18 @@
   aspect-ratio: 1;
   height: auto;
   border-radius: 50%;
-  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent);
-  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  /* Eased, so the light has no edge to see. */
+  --fall: radial-gradient(
+    closest-side,
+    #000,
+    rgba(0, 0, 0, 0.78) 25%,
+    rgba(0, 0, 0, 0.42) 48%,
+    rgba(0, 0, 0, 0.16) 68%,
+    rgba(0, 0, 0, 0.04) 85%,
+    transparent
+  );
+  -webkit-mask-image: var(--fall);
+  mask-image: var(--fall);
   pointer-events: none;
 }
 
@@ -141,6 +151,12 @@
   line-height: 1.25;
   text-align: center;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+  text-wrap: balance;
+}
+
+/* A sentence that never breaks in the middle. */
+.whole {
+  display: inline-block;
 }
 
 /* A line that rises out of a mask: the mask is the line's own box, open
@@ -362,22 +378,74 @@
 }
 
 .seen i {
+  position: relative;
   display: inline-block;
   font-style: normal;
 }
 
-/* The stroke through the word: drawn from the left, in the ghost's light. */
-.seen-strike {
+.seen b {
+  display: block;
+  font-weight: inherit;
+}
+
+/* The same letter out of focus: only its shadow is drawn. */
+.seen em {
   position: absolute;
-  left: -0.06em;
-  right: -0.02em;
-  top: 0.58em;
-  height: max(3px, 0.045em);
-  border-radius: 999px;
-  background: #c9bcff;
-  box-shadow: 0 0 calc(24 * var(--u)) rgba(185, 168, 255, 0.55);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
+  inset: 0;
+  color: transparent;
+  font-style: normal;
+  text-shadow:
+    0 0 0.09em rgba(232, 225, 255, 0.75),
+    0 0 0.26em rgba(185, 168, 255, 0.7);
+  opacity: 0;
+}
+
+/* The ghost's light, drawn out behind it as it moves. */
+.trail {
+  position: absolute;
+  top: 14%;
+  right: 55%;
+  width: 130%;
+  height: 76%;
+  background: radial-gradient(
+    ellipse 100% 50% at 100% 50%,
+    rgba(185, 168, 255, 0.3),
+    rgba(185, 168, 255, 0.08) 50%,
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Mist that hangs under the dark ghosts and never quite settles. */
+.step::after,
+.lean::after {
+  content: '';
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  bottom: -9%;
+  height: 34%;
+  background: radial-gradient(
+    ellipse closest-side,
+    rgba(185, 168, 255, 0.2),
+    rgba(185, 168, 255, 0.06) 60%,
+    transparent
+  );
+  animation: mist 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes mist {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-3%, 0) scaleX(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(4%, -6%) scaleX(1.06);
+  }
 }
 
 .title {
@@ -413,6 +481,23 @@
   white-space: pre;
   text-shadow: 0 0 calc(30 * var(--u)) rgba(220, 210, 255, 0.35);
   pointer-events: none;
+}
+
+/* What the other side sees, in the draft's place once it is gone. */
+.unsent {
+  --at-w: max-content;
+  margin: 0;
+  color: rgba(244, 241, 234, 0.72);
+  font-size: calc(34 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.unsent .rise > span {
+  visibility: hidden;
 }
 
 /* A text caret in the ghost's light: still while keys go in, blinking
@@ -476,6 +561,7 @@
 
 .popup-slot {
   perspective: calc(1800 * var(--u));
+  transform-origin: 50% 0;
 }
 
 .tilt {
@@ -1030,4 +1116,9 @@
 
 .copy h2 .rise {
   white-space: nowrap;
+}
+
+/* It grows from where it stands. */
+.w-ghost {
+  transform-origin: 50% 100%;
 }
