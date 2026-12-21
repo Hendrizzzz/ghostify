@@ -6,9 +6,9 @@ type R = readonly [x: number, y: number, w: number];
 /* Where things sit, in canvas units: [widescreen, vertical, short vertical]. */
 export const AT = {
   g0: [
-    [712, 88, 470],
-    [178, 78, 200],
-    [238, 68, 140],
+    [700, 76, 492],
+    [138, 74, 236],
+    [212, 66, 160],
   ],
   chat: [
     [900, 104, 300],

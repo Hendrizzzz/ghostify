@@ -108,11 +108,6 @@
     white-space: nowrap;
   }
 
-  .begin {
-    flex-direction: row;
-    margin-top: 0;
-  }
-
   /* The end card sits between the header and the controls. */
   .end {
     gap: 14px;
@@ -140,7 +135,14 @@
   }
 
   .hero {
-    gap: 5px;
+    gap: 3px;
+  }
+}
+
+/* The shortest phones have no room for the hint; the ghost still beckons. */
+@media (max-height: 599px) and (max-aspect-ratio: 1/1) {
+  .hint {
+    display: none;
   }
 }
 
@@ -149,7 +151,6 @@
 @media (min-width: 2400px) and (min-height: 1300px) and (min-aspect-ratio: 1/1) {
   .is-film-page .bar,
   .film-ui > *,
-  .begin,
   .credits,
   .foot.is-credits {
     zoom: 1.3333;
@@ -159,7 +160,6 @@
 @media (min-width: 3200px) and (min-height: 1800px) and (min-aspect-ratio: 1/1) {
   .is-film-page .bar,
   .film-ui > *,
-  .begin,
   .credits,
   .foot.is-credits {
     zoom: 1.6667;

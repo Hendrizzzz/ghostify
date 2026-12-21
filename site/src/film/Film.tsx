@@ -1,7 +1,14 @@
 import { gsap } from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type RefObject,
+} from 'react';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { formatStatusDate, getStatusCredit } from '../app/statusData';
 import { Clip, FOOTAGE, primeClip, runClip } from './Clip';
@@ -39,7 +46,7 @@ import {
   shotFromHash,
 } from './shots';
 import { OUTLINE, ghostPath } from './ghostPath';
-import { Line, Speaker, Strike, World } from './parts';
+import { Line, Strike, World } from './parts';
 
 gsap.registerPlugin(ScrollTrigger, Observer);
 
@@ -57,7 +64,13 @@ gsap.registerPlugin(ScrollTrigger, Observer);
 
 const STATUS_CREDIT = getStatusCredit();
 
-type Props = { stores: Store[]; sound: FilmSound; base: string };
+type Props = {
+  stores: Store[];
+  sound: FilmSound;
+  base: string;
+  /* Filled in while the film is on screen: lets the header play it. */
+  play: RefObject<(() => void) | null>;
+};
 
 /* Reduced motion, or a window too small to hold the opener (a high zoom, a
    tiny screen), gets the still frames, which scroll like any page. */
@@ -83,7 +96,7 @@ export function Film(props: Props) {
   );
 }
 
-function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void }) {
+function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => void }) {
   const root = useRef<HTMLElement>(null);
   const said = useRef<HTMLParagraphElement>(null);
   const fail = useRef(onStill);
@@ -98,6 +111,8 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     const el = root.current!;
     const stage = el.querySelector<HTMLElement>('.film-stage')!;
     const rim = el.querySelector<HTMLElement>('.cut-rim')!;
+    const rimLine = rim.querySelector('path')!;
+    const rimEyes = rim.querySelector('.cut-eyes')!;
     const q = gsap.utils.selector(el);
     const ticks = q('.tick') as HTMLAnchorElement[];
     let U = 1;
@@ -701,8 +716,8 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         },
         0.4,
       );
-      tl.fromTo(rim, { opacity: 0 }, { opacity: 0.85, duration: 0.15 }, 0);
-      tl.to(rim, { opacity: 0, duration: 0.2 }, 0.45);
+      tl.fromTo(rimLine, { opacity: 0 }, { opacity: 0.85, duration: 0.15 }, 0);
+      tl.to(rimLine, { opacity: 0, duration: 0.2 }, 0.45);
       call(
         tl,
         () => {
@@ -838,7 +853,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         // frame.
         l.inert = l !== into;
       });
-      gsap.set(rim, { opacity: 0 });
+      gsap.set([rimLine, rimEyes], { opacity: 0 });
       if (out && out !== into) gsap.set(out, { autoAlpha: 1, opacity: 1 });
 
       const tl = gsap.timeline({ paused: true });
@@ -855,9 +870,18 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           if (out && out !== into) gsap.set(out, { autoAlpha: 0 });
         } else {
           matchCut(tl, out, into, SHOTS[was].ghost);
-          // The opener's ink ghost is itself what grows into the dark: its
-          // place is taken by the cut from the first frame.
-          if (was === 0) gsap.set(q('.g0'), { autoAlpha: 0 });
+          // Into the opener's ghost: it is itself what grows into the dark. It
+          // keeps its eyes on you, then shuts them as you go in.
+          if (was === 0) {
+            gsap.set(q('.g0'), { autoAlpha: 0 });
+            tl.set(rimEyes, { opacity: 1 }, 0);
+            tl.fromTo(
+              q('.cut-eyes ellipse'),
+              { scaleY: 1, transformOrigin: '50% 50%' },
+              { scaleY: 0, duration: 0.26, ease: 'power2.in' },
+              0.14,
+            );
+          }
         }
         const shotTl = gsap.timeline();
         SHOT[to](shotTl);
@@ -986,8 +1010,10 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     };
 
     api.current = {
+      // Asked for by name, so it plays with sound even if it was muted before.
       start: () => {
-        ensureSound();
+        soundAsked = true;
+        sound.enable();
         start();
       },
       jump: (i) => {
@@ -998,6 +1024,10 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         ensureSound();
         skip();
       },
+    };
+
+    play.current = () => {
+      if (locked && scrollY < 4) start();
     };
 
     const isWheel = (e: Event | undefined) => e?.type === 'wheel';
@@ -1067,6 +1097,12 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     };
     const onPointerUp = (e: PointerEvent) => {
       if (e.pointerType === 'touch') press(e);
+    };
+
+    /* Some browsers unlock audio only once the click completes, after the press
+       that began the film: ask again then. */
+    const onClick = (e: globalThis.MouseEvent) => {
+      if (started && !excluded(e.target)) ensureSound();
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -1178,6 +1214,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       addEventListener('pointerdown', onPointerDown, true);
       addEventListener('pointerup', onPointerUp, true);
       addEventListener('touchend', press, true);
+      addEventListener('click', onClick, true);
       addEventListener('keydown', onKey);
       addEventListener('scroll', onScroll, { passive: true });
       addEventListener('focusin', onFocusIn);
@@ -1199,6 +1236,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       removeEventListener('pointerdown', onPointerDown, true);
       removeEventListener('pointerup', onPointerUp, true);
       removeEventListener('touchend', press, true);
+      removeEventListener('click', onClick, true);
       removeEventListener('keydown', onKey);
       removeEventListener('scroll', onScroll);
       removeEventListener('focusin', onFocusIn);
@@ -1208,8 +1246,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       runClip(igVideo.current, false);
       el.classList.remove('is-live', 'is-locked', 'is-started');
       api.current = null;
+      play.current = null;
     };
-  }, [sound]);
+  }, [sound, play]);
 
   const onTick = (i: number) => (e: MouseEvent<HTMLAnchorElement>) => {
     if (!api.current) return;
@@ -1253,7 +1292,18 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
             <path d={OUTLINE} />
           </svg>
           <div className="g0 at" style={at('g0')}>
-            <Ghost label="The Ghostify ghost" />
+            <button
+              type="button"
+              className="enter"
+              aria-label="Enter the film, with sound"
+              // Found: the hint and the beckoning have done their job.
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') root.current?.classList.add('is-found');
+              }}
+              onClick={() => api.current?.start()}
+            >
+              <Ghost />
+            </button>
           </div>
           <div className="hero">
             <div className="hero-text">
@@ -1266,19 +1316,8 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
               </p>
             </div>
             <StoreButtons stores={stores} />
-            <div className="begin">
-              <button
-                type="button"
-                className="begin-press"
-                aria-label="Begin the film, with sound"
-                onClick={() => api.current?.start()}
-              >
-                <span className="begin-glyph">
-                  <Speaker />
-                </span>
-                <span className="on-mouse">Press anywhere to begin</span>
-                <span className="on-touch">Tap anywhere to begin</span>
-              </button>
+            <div className="hint" aria-hidden="true">
+              <p>Press the ghost to go in. Sound on.</p>
             </div>
           </div>
         </div>
@@ -1465,6 +1504,10 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
 
         <svg className="cut-rim" viewBox="0 0 200 250" aria-hidden="true">
           <path d={OUTLINE} />
+          <g className="cut-eyes">
+            <ellipse cx="78" cy="104" rx="10.5" ry="15" />
+            <ellipse cx="122" cy="104" rx="10.5" ry="15" />
+          </g>
         </svg>
         <div className="bar-top" aria-hidden="true" />
         <div className="bar-bottom" aria-hidden="true" />

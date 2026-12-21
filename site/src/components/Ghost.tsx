@@ -41,6 +41,17 @@ type Props = {
 };
 
 export function Ghost({ className, still, eyes = 'follow', label }: Props) {
+  const ripple = !still && (
+    <animate
+      attributeName="d"
+      dur="3.6s"
+      repeatCount="indefinite"
+      calcMode="spline"
+      keyTimes="0;0.33;0.66;1"
+      keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
+      values={`${POSES[0]};${POSES[1]};${POSES[2]};${POSES[0]}`}
+    />
+  );
   return (
     <svg
       className={`ghost eyes-${eyes}${still ? ' is-still' : ''} ${className ?? ''}`}
@@ -50,18 +61,11 @@ export function Ghost({ className, still, eyes = 'follow', label }: Props) {
       aria-hidden={label ? undefined : true}
     >
       <g className="ghost-body">
+        <path className="ghost-lit" d={POSES[0]}>
+          {ripple}
+        </path>
         <path className="ghost-skin" d={POSES[0]}>
-          {!still && (
-            <animate
-              attributeName="d"
-              dur="3.6s"
-              repeatCount="indefinite"
-              calcMode="spline"
-              keyTimes="0;0.33;0.66;1"
-              keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
-              values={`${POSES[0]};${POSES[1]};${POSES[2]};${POSES[0]}`}
-            />
-          )}
+          {ripple}
         </path>
         {eyes === 'happy' ? (
           <g className="ghost-smile" fill="none" strokeWidth="6" strokeLinecap="round">
