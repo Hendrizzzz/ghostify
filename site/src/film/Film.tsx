@@ -111,6 +111,8 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
     const el = root.current!;
     const stage = el.querySelector<HTMLElement>('.film-stage')!;
     const rim = el.querySelector<HTMLElement>('.cut-rim')!;
+    const rimLine = rim.querySelector('path')!;
+    const rimEyes = rim.querySelector('.cut-eyes')!;
     const q = gsap.utils.selector(el);
     const ticks = q('.tick') as HTMLAnchorElement[];
     let U = 1;
@@ -714,8 +716,8 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
         },
         0.4,
       );
-      tl.fromTo(rim, { opacity: 0 }, { opacity: 0.85, duration: 0.15 }, 0);
-      tl.to(rim, { opacity: 0, duration: 0.2 }, 0.45);
+      tl.fromTo(rimLine, { opacity: 0 }, { opacity: 0.85, duration: 0.15 }, 0);
+      tl.to(rimLine, { opacity: 0, duration: 0.2 }, 0.45);
       call(
         tl,
         () => {
@@ -851,7 +853,7 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
         // frame.
         l.inert = l !== into;
       });
-      gsap.set(rim, { opacity: 0 });
+      gsap.set([rimLine, rimEyes], { opacity: 0 });
       if (out && out !== into) gsap.set(out, { autoAlpha: 1, opacity: 1 });
 
       const tl = gsap.timeline({ paused: true });
@@ -868,9 +870,18 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
           if (out && out !== into) gsap.set(out, { autoAlpha: 0 });
         } else {
           matchCut(tl, out, into, SHOTS[was].ghost);
-          // The opener's ink ghost is itself what grows into the dark: its
-          // place is taken by the cut from the first frame.
-          if (was === 0) gsap.set(q('.g0'), { autoAlpha: 0 });
+          // Into the opener's ghost: it is itself what grows into the dark. It
+          // keeps its eyes on you, then shuts them as you go in.
+          if (was === 0) {
+            gsap.set(q('.g0'), { autoAlpha: 0 });
+            tl.set(rimEyes, { opacity: 1 }, 0);
+            tl.fromTo(
+              q('.cut-eyes ellipse'),
+              { scaleY: 1, transformOrigin: '50% 50%' },
+              { scaleY: 0, duration: 0.26, ease: 'power2.in' },
+              0.14,
+            );
+          }
         }
         const shotTl = gsap.timeline();
         SHOT[to](shotTl);
@@ -1281,7 +1292,21 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
             <path d={OUTLINE} />
           </svg>
           <div className="g0 at" style={at('g0')}>
-            <Ghost label="The Ghostify ghost" />
+            <button
+              type="button"
+              className="enter"
+              aria-label="Enter the film, with sound"
+              onClick={() => api.current?.start()}
+            >
+              <Ghost>
+                <text className="enter-word" x="100" y="163">
+                  Enter
+                </text>
+                <text className="enter-note" x="100" y="180">
+                  with sound
+                </text>
+              </Ghost>
+            </button>
           </div>
           <div className="hero">
             <div className="hero-text">
@@ -1294,14 +1319,6 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
               </p>
             </div>
             <StoreButtons stores={stores} />
-            <div className="begin">
-              <button type="button" className="begin-press" onClick={() => api.current?.start()}>
-                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                  <path d="M2 0.8 13 7 2 13.2Z" fill="currentColor" />
-                </svg>
-                Play with sound
-              </button>
-            </div>
           </div>
         </div>
 
@@ -1487,6 +1504,10 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
 
         <svg className="cut-rim" viewBox="0 0 200 250" aria-hidden="true">
           <path d={OUTLINE} />
+          <g className="cut-eyes">
+            <ellipse cx="78" cy="104" rx="10.5" ry="15" />
+            <ellipse cx="122" cy="104" rx="10.5" ry="15" />
+          </g>
         </svg>
         <div className="bar-top" aria-hidden="true" />
         <div className="bar-bottom" aria-hidden="true" />

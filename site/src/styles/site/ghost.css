@@ -15,7 +15,8 @@
 
 /* Solid ink with two plain white eyes, the same in every shot: no pupils,
    no glints. Only where the eyes sit says where it looks. */
-.ghost-skin {
+.ghost-skin,
+.ghost-lit {
   fill: var(--bg);
 }
 

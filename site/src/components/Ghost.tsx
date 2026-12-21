@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 
 /* The Ghostify mascot as vector art, built on the brand mark's proportions.
    Vector edges stay exact at any size, and the motion (hem ripple, float,
@@ -38,9 +38,22 @@ type Props = {
      happy: eyes closed in two soft arcs. */
   eyes?: 'follow' | 'left' | 'right' | 'happy';
   label?: string;
+  /* Drawn on the body, in its 200 × 250 box, and floating with it. */
+  children?: ReactNode;
 };
 
-export function Ghost({ className, still, eyes = 'follow', label }: Props) {
+export function Ghost({ className, still, eyes = 'follow', label, children }: Props) {
+  const ripple = !still && (
+    <animate
+      attributeName="d"
+      dur="3.6s"
+      repeatCount="indefinite"
+      calcMode="spline"
+      keyTimes="0;0.33;0.66;1"
+      keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
+      values={`${POSES[0]};${POSES[1]};${POSES[2]};${POSES[0]}`}
+    />
+  );
   return (
     <svg
       className={`ghost eyes-${eyes}${still ? ' is-still' : ''} ${className ?? ''}`}
@@ -50,18 +63,11 @@ export function Ghost({ className, still, eyes = 'follow', label }: Props) {
       aria-hidden={label ? undefined : true}
     >
       <g className="ghost-body">
+        <path className="ghost-lit" d={POSES[0]}>
+          {ripple}
+        </path>
         <path className="ghost-skin" d={POSES[0]}>
-          {!still && (
-            <animate
-              attributeName="d"
-              dur="3.6s"
-              repeatCount="indefinite"
-              calcMode="spline"
-              keyTimes="0;0.33;0.66;1"
-              keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
-              values={`${POSES[0]};${POSES[1]};${POSES[2]};${POSES[0]}`}
-            />
-          )}
+          {ripple}
         </path>
         {eyes === 'happy' ? (
           <g className="ghost-smile" fill="none" strokeWidth="6" strokeLinecap="round">
@@ -77,6 +83,7 @@ export function Ghost({ className, still, eyes = 'follow', label }: Props) {
             ))}
           </g>
         )}
+        {children}
       </g>
     </svg>
   );

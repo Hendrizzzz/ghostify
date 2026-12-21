@@ -129,7 +129,7 @@ links, and `styles/` the stylesheets.
   list and its timings are in `film/shots.ts`, canvas positions in
   `film/layout.ts`, the match cut's ghost outline in `film/ghostPath.ts`, and
   the small pieces the shots share in `film/parts.tsx`.
-- Shot order: opener ("Play with sound") → cold open → receipt →
+- Shot order: opener (the ghost is the button: "Enter") → cold open → receipt →
   typing (a reply typed in the dark and erased, then "They see nothing.") → story → switches → wide
   (official platform marks) → privacy (the screens go dark
   one by one) → end card.

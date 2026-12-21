@@ -206,43 +206,80 @@
   justify-content: center;
 }
 
-/* The invitation under the opener: one press begins the film and its sound. */
-.begin {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: max(4px, calc(12 * var(--u)));
-}
-
-.begin-press {
-  display: inline-flex;
-  min-height: max(48px, calc(52 * var(--u)));
-  align-items: center;
-  gap: 12px;
-  padding: 0 24px 0 20px;
+/* The ghost is the way in: press it and it takes you into the dark. The word
+   sits where its mouth would be. Under the pointer it leans in, wide-eyed,
+   with the light catching its edge. */
+.enter {
+  display: block;
+  width: 100%;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: var(--light);
-  color: var(--bg);
-  font: inherit;
-  font-size: max(16px, calc(17 * var(--u)));
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  background: none;
+  color: inherit;
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transform-origin: 50% 90%;
+  transition: transform 500ms var(--ease);
 }
 
-.begin-press:hover {
-  background: #b9a8ff;
+.enter-word,
+.enter-note {
+  fill: var(--fg);
+  font-family: var(--sys);
+  text-anchor: middle;
 }
 
-.site .begin-press:focus-visible {
+.enter-word {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  transition: fill 200ms ease;
+}
+
+.enter-note {
+  fill: var(--light);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.enter .ghost-lit {
+  fill: var(--light);
+  transition: transform 400ms var(--ease);
+}
+
+.enter .ghost-eye ellipse {
+  transition: ry 300ms var(--ease);
+}
+
+.enter:focus-visible .ghost-lit {
+  transform: translate(6px, -3px);
+}
+
+.site .enter:focus-visible {
   outline-color: var(--bg);
+  border-radius: 24px;
 }
 
-.film.is-started .begin {
-  display: none;
+@media (hover: hover) {
+  .enter:hover {
+    transform: scale(1.035) rotate(-2deg);
+  }
+
+  .enter:hover .ghost-lit {
+    transform: translate(6px, -3px);
+  }
+
+  .enter:hover .ghost-eye ellipse {
+    ry: 18px;
+  }
+
+  .enter:hover .enter-word {
+    fill: var(--light);
+  }
+}
+
+.enter:active {
+  transform: scale(0.97);
+  transition-duration: 90ms;
 }
 
 .film .store {
@@ -812,16 +849,21 @@
   width: 200px;
   height: 250px;
   overflow: visible;
-  opacity: 0;
   transform-origin: 0 0;
   pointer-events: none;
 }
 
 .cut-rim path {
+  opacity: 0;
   fill: none;
   stroke: var(--light);
   stroke-width: 2.5;
   vector-effect: non-scaling-stroke;
+}
+
+.cut-eyes {
+  fill: var(--fg);
+  opacity: 0;
 }
 
 /* The film's controls: key hint, one tick per shot, Skip. They sit in the
