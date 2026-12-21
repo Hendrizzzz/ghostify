@@ -1,5 +1,3 @@
-import type { CutVoice, Mood } from './sound';
-
 /* The receipts on the wall, set apart by space alone. */
 export const WALL_ROWS = [
   ['Seen 21:04', 'typing', 'Seen', 'viewed your story'],
@@ -104,84 +102,17 @@ export const ERASED = Array.from(DRAFT, (_, i) => 1.86 + i * 0.044);
 export const FLICKER = [0, 0.75, 0.1, 0.95, 0.35, 1] as const;
 export const FLICKER_TIME = 1;
 
-/* The receipt: when Seen starts to lift out of the chat, when the ghost
-   touches it, and how long the ghost takes to pass through (s). */
+/* The receipt: when the light floods in and Seen lifts out of the chat, when
+   the ghost lunges, and how long it takes to push the light back (s). */
 export const LIFT = 0.55;
 export const HIT = 1.8;
-export const PASS = 1.7;
+export const PASS = 0.95;
 /* Privacy: how long the camera takes to pull back from the wide (s). */
 export const PULL = 1.4;
 /* Privacy: when each screen goes dark, a line rising as it does (s). */
 export const DARK = [0.95, 1.3, 1.65] as const;
-/* The bed under each shot. The wall murmurs, the cold open is a dark chord far
-   away, the receipt swells, the typing holds its breath, the story opens like
-   a sky, the switches settle, the wide is the fullest, privacy thins out as
-   the screens go dark, and the end card resolves to major. */
-export const MOODS: readonly Mood[] = [
-  { level: 0.45, open: 0.05, pad: [220, 261.63, 329.63] },
-  { level: 0.6, open: 0.1, pad: [220, 261.63, 329.63] },
-  { level: 1.1, open: 0.5, pad: [174.61, 261.63, 349.23] },
-  { level: 0.14, open: 0.04, pad: [220, 246.94, 329.63] },
-  { level: 0.95, open: 0.6, pad: [261.63, 329.63, 392] },
-  { level: 0.55, open: 0.25, pad: [174.61, 261.63, 329.63] },
-  { level: 1.3, open: 0.8, pad: [196, 246.94, 329.63] },
-  { level: 0.4, open: 0.08, pad: [196, 246.94, 293.66] },
-  { level: 0.9, open: 0.45, pad: [220, 277.18, 329.63] },
-];
-
-/* The voice of the cut into each shot. */
-const BREATH: CutVoice = {
-  // Two bands at a throat's formants: an indrawn “ooh” that opens to “ah”.
-  air: [
-    [300, 750, 5, 0.6],
-    [700, 1250, 7, 0.4],
-    [2200, 3000, 2, 0.06],
-  ],
-  body: 82,
-  pan: 0,
-  tail: 1.1,
-};
-const SNATCH: CutVoice = { air: [[900, 4200, 1.4, 0.2]], body: 110, pan: -0.5, tail: 0.3 };
-const SKY: CutVoice = {
-  air: [
-    [500, 1800, 0.8, 0.16],
-    [2400, 7000, 0.7, 0.1],
-  ],
-  body: 98,
-  pan: 0.6,
-  tail: 1,
-};
-const CLOSE: CutVoice = { air: [[180, 900, 1.6, 0.34]], body: 73, pan: -0.4, tail: 0.45 };
-const VAST: CutVoice = {
-  air: [
-    [220, 1400, 0.7, 0.24],
-    [900, 3600, 0.9, 0.09],
-  ],
-  body: 65,
-  pan: 0.3,
-  tail: 1.4,
-};
-const SIGH: CutVoice = {
-  // The breath again, let go: “ah” closing to “ooh”.
-  air: [
-    [800, 420, 5, 0.5],
-    [1300, 800, 7, 0.3],
-  ],
-  body: 110,
-  pan: 0,
-  tail: 1.5,
-};
-export const CUTS: readonly CutVoice[] = [
-  SIGH,
-  BREATH,
-  CLOSE,
-  SNATCH,
-  SKY,
-  CLOSE,
-  VAST,
-  VAST,
-  SIGH,
-];
+/* How far the drone's filter opens in each shot. */
+export const LEVEL = [0.1, 0.25, 0.9, 0.12, 0.45, 0.35, 0.8, 0.35, 0.25];
 
 /* The wide: one note for each platform as its name rises. */
 export const MARK_NOTES = [329.63, 392, 493.88];

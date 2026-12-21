@@ -9,7 +9,8 @@ update it deliberately when replacing parts.
 
 - **Identity:** a quiet ghost — privacy that recedes. Friendly, calm, honest.
 - **Palette:** both surfaces are dark-first. Site ink `#050506` / `#070607`,
-  text `#f4f1ea`, violet light `#aa98ee` / `#b9a8ff` / `#8873cf`. Status ok
+  text `#f4f1ea`, popup violet `#aa98ee` / `#b9a8ff` / `#8873cf`. The film adds
+  one flat colour, the light `#ffd83d`. Status ok
   `#4fb487`, review `#e0a63a`, issue `#e2725b` are reserved for verification
   semantics; never decorative.
 - **Type:** the system UI stack only (`-apple-system`, Segoe UI Variable,
@@ -142,16 +143,12 @@ links, and `styles/` the stylesheets.
   `film/Film.tsx`); the shot's cues are scheduled on the audio clock when it
   starts, so a sound lands on the frame it belongs to. A shot cut short drops
   its sounds; one that played out lets its tail ring under the next cut.
-  Effects play at full level at once; only the bed fades in. Each shot sets
-  the bed's level, brightness and chord (`MOODS`), each cut has its own voice
-  (`CUTS`, both in `film/shots.ts`), and everything rings in one shared room.
-  Keep the contrast: typing is near silent, the receipt and the wide are full. The
-  header's meter reads the real output level.
-- `components/Ghost.tsx` — the vector mark: SMIL hem, CSS blink,
-  pointer-following eyes, plus the back-lit silhouette (faint lit eyes, a hem that thins
-  into the dark) and poses. In the receipt it passes through "Seen" and the
-  letters come apart like smoke; the blur is a second, already soft copy, so
-  only opacity and transforms move.
+  Effects play at full level at once; only the bed fades in. The header's meter
+  reads the real output level.
+- `components/Ghost.tsx` — the vector mark in flat fills: SMIL hem, CSS blink,
+  pointer-following eyes. `tone="paper"` is the ghost as it is, `tone="ink"`
+  the same shape cut out of the dark for bright shots, and `GhostSilhouette`
+  the ghost in the dark: eyes, and one hard crescent where a screen lights it.
 - `pages/Landing.tsx` (film + FAQ as end credits), `pages/Status.tsx`
   (current + history), `components/Header.tsx`, `components/Footer.tsx` and
   `components/StoreButtons.tsx`.
@@ -165,12 +162,18 @@ links, and `styles/` the stylesheets.
 
 - Landscape screens get the widescreen cut; phones and portrait tablets get the
   vertical cut, chosen by aspect ratio, not device sniffing.
-- Letterbox bars, grain, a subtitle scrim and light spill from the footage are
-  the whole material language. Do not add glass, gradients-as-decoration or
-  beams.
+- Flat, like cut paper. No gradients, glows, blurs, shadows, grain, glass or
+  soft light anywhere on the site (the platforms' own logos excepted). Light is
+  a solid shape with a hard edge.
+- Colour carries the story. The light `--light` is being seen; the dark is the
+  ghost's. In the receipt the light floods the frame, Seen is set in the dark's
+  own colour so it reads only where there is light, and the ghost's lunge takes
+  both away. The story and the end card sit in the light, the switches on
+  paper, everything else in the dark. Do not add a second accent.
+- The header and the foot of the frame are solid bands of dark, so the controls
+  never sit on a bright shot.
 - No dots or boxes in the film: no keycap hints, chips, cards, dot separators,
-  outlined pills or drawn frames. Hints are plain text, separators are space,
-  and the world fades into the dark instead of sitting in a frame.
+  outlined pills or drawn frames. Hints are plain text and separators are space.
 - Inactive shots use `content-visibility` so only the live shot lays out.
 
 ### Accessibility and performance floor

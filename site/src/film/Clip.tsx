@@ -12,7 +12,6 @@ export type Footage = {
   /* The stretch of the recording that shows the app (seconds). */
   range: readonly [number, number];
   still: string;
-  glow: string;
 };
 
 export const FOOTAGE = {
@@ -22,7 +21,6 @@ export const FOOTAGE = {
     crop: [392, 98, 440, 668],
     range: [4.2, 16.6],
     still: '/media/messenger-chat.webp',
-    glow: '/media/messenger-chat-glow.webp',
   },
   instagram: {
     src: '/media/instagram-hide-story',
@@ -31,7 +29,6 @@ export const FOOTAGE = {
     // One story: the recording goes black for a moment at 7.4, before the next.
     range: [3.1, 7.1],
     still: '/media/instagram-story.webp',
-    glow: '/media/instagram-story-glow.webp',
   },
   facebook: {
     src: '/media/facebook-hide-story',
@@ -39,7 +36,6 @@ export const FOOTAGE = {
     crop: [253, 93, 349, 621],
     range: [4.1, 9.8],
     still: '/media/facebook-story.webp',
-    glow: '/media/facebook-story-glow.webp',
   },
 } satisfies Record<string, Footage>;
 

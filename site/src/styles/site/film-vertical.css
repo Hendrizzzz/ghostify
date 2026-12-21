@@ -24,9 +24,13 @@
     --at-w: calc(var(--qw) * var(--u) + (var(--pw) - var(--qw)) / 184 * var(--k));
   }
 
-  .bar-top,
-  .bar-bottom {
+  .bar-top {
     display: none;
+  }
+
+  /* The controls stand on a band of dark, whatever the shot behind them. */
+  .bar-bottom {
+    height: calc(72px + var(--safe-b));
   }
 
   /* The ticks become a thin segmented bar at the foot of the screen. */
@@ -107,12 +111,6 @@
     transition-delay: 1.2s;
   }
 
-  .scrim {
-    bottom: 0;
-    height: max(260px, 34%);
-    background: linear-gradient(rgba(5, 5, 6, 0), rgba(5, 5, 6, 0.95) 55%);
-  }
-
   .sub {
     left: var(--gut);
     right: var(--gut);
@@ -136,8 +134,10 @@
   .hero {
     left: var(--gut);
     right: var(--gut);
-    top: calc(156 * var(--u) + 80 / 184 * var(--k) + var(--c));
-    bottom: calc(20px + var(--safe-b));
+    top: calc(218 * var(--u) + 118 / 184 * var(--k) + var(--c));
+    bottom: calc(14px + var(--safe-b));
+    width: auto;
+    justify-content: flex-start;
     gap: 16px;
   }
 
@@ -151,22 +151,6 @@
 
   .hero p {
     font-size: max(15px, calc(17 * var(--u)));
-  }
-
-  .fade {
-    position: absolute;
-    inset: 0;
-    display: block;
-    background:
-      linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0) 120px),
-      linear-gradient(rgba(5, 5, 6, 0) 38%, rgba(5, 5, 6, 0.9) 58%, #050506 68%);
-    pointer-events: none;
-  }
-
-  .s3 .fade {
-    background:
-      linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0) 120px),
-      linear-gradient(rgba(5, 5, 6, 0) 56%, #050506 82%);
   }
 
   .s3 .sub {
@@ -226,8 +210,19 @@
   }
 
   .seen {
-    font-size: calc(96 * var(--u));
-    text-shadow: 0 0 calc(30 * var(--u)) rgba(220, 210, 255, 0.45);
+    font-size: calc(92 * var(--u));
+  }
+
+  .s1 .sub {
+    left: var(--gut);
+    top: auto;
+    bottom: calc(100px + var(--safe-b));
+    font-size: max(24px, calc(27 * var(--u)));
+    transform: none;
+  }
+
+  .cast {
+    --cast: 54;
   }
 
   .draft {
@@ -239,23 +234,12 @@
     font-size: calc(26 * var(--u));
   }
 
-  /* It comes from the right here, so its light trails to the right. */
-  .trail {
-    right: auto;
-    left: 55%;
-    transform: scaleX(-1);
-  }
-
-  .fb {
+  .viewers {
     display: none;
   }
 
   .peek {
     z-index: 2;
-  }
-
-  .ig {
-    border-radius: 0;
   }
 
   .copy {
@@ -284,10 +268,6 @@
 
   .w2 {
     transform: rotateY(-22deg);
-  }
-
-  .floor {
-    top: calc(400 * var(--u) + 30 / 184 * var(--k) + var(--c));
   }
 
   .marks {

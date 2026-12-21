@@ -1,10 +1,7 @@
 /* The film's sound, synthesized live with Web Audio: no audio files.
 
-   A bed runs under the whole film: a low drone, three soft strings above it
-   and a faint room tone. Each shot sets the bed's mood: how loud it is, how
-   bright, and which chord the strings glide to. The strings sit where laptop
-   and phone speakers can play them; the drone alone would be lost there.
-   Everything else belongs to a shot, and rings in one shared dark room.
+   A bed runs under the whole film: a low drone whose filter opens as the
+   camera moves in, and a faint room tone. Everything else belongs to a shot.
    As each shot starts, the director hands its cues to `scene()`, and they
    are scheduled on the audio clock for the exact moments the shot's timeline
    reaches them. A hit lands on its frame, not on whichever animation frame
@@ -17,31 +14,13 @@
    ducks while the tab is hidden. */
 
 const KEY = 'ghostify-sound';
-const LEVEL = 0.8;
+const LEVEL = 0.55;
 /* The bed's fade-in when sound starts (s). Effects are never faded in. */
 const BED_FADE = 2.4;
 
 /* One sound in a shot: when (s into the shot) and how to play it at an
    audio-clock time. */
 export type Cue = readonly [at: number, play: (t: number) => void];
-
-/* The bed under one shot: its level and brightness (0 to 1), and the notes the
-   three strings hold (Hz). */
-export type Mood = {
-  readonly level: number;
-  readonly open: number;
-  readonly pad: readonly [number, number, number];
-};
-
-/* A cut's voice: bands of air that sweep from one pitch to another as the
-   mask opens, each with its width and level, over a low body note. `pan` is
-   where it starts, crossing to the other side. */
-export type CutVoice = {
-  readonly air: ReadonlyArray<readonly [from: number, to: number, q: number, level: number]>;
-  readonly body: number;
-  readonly pan: number;
-  readonly tail: number;
-};
 
 type Ctx = AudioContext & { outputLatency?: number };
 
@@ -72,21 +51,13 @@ const BANDS = [
   [18, 44],
 ] as const;
 
-const cutoff = (open: number) => 260 + open * 2400;
-
 export class FilmSound {
   private ctx: Ctx | null = null;
   private master: GainNode | null = null;
   /* The bed fades in once when sound starts, and dips under a hit. */
   private bedFade: GainNode | null = null;
   private bedDuck: GainNode | null = null;
-  /* The bed's mood: overall level, the strings' brightness and their notes. */
-  private bedMood: GainNode | null = null;
   private filter: BiquadFilterNode | null = null;
-  private strings: OscillatorNode[] = [];
-  private mood: Mood = { level: 0.5, open: 0.1, pad: [220, 261.63, 329.63] };
-  /* The room every shot's sounds ring in. */
-  private room: ConvolverNode | null = null;
   private noise: AudioBuffer | null = null;
   private meter: AnalyserNode | null = null;
   private bins: Uint8Array<ArrayBuffer> | null = null;
@@ -116,14 +87,7 @@ export class FilmSound {
     };
     const master = ctx.createGain();
     master.gain.value = 0;
-    // Hits can pile up on a swell; a limiter keeps them from clipping.
-    const limit = ctx.createDynamicsCompressor();
-    limit.threshold.value = -9;
-    limit.knee.value = 6;
-    limit.ratio.value = 12;
-    limit.attack.value = 0.003;
-    limit.release.value = 0.18;
-    master.connect(limit).connect(ctx.destination);
+    master.connect(ctx.destination);
     const meter = ctx.createAnalyser();
     meter.fftSize = 256;
     meter.smoothingTimeConstant = 0.55;
@@ -135,105 +99,59 @@ export class FilmSound {
     bedFade.connect(master);
     const bedDuck = ctx.createGain();
     bedDuck.connect(bedFade);
-    const bedMood = ctx.createGain();
-    bedMood.gain.value = this.mood.level;
-    bedMood.connect(bedDuck);
 
-    // Drone: two octaves and a fifth, kept low and quiet.
-    const low = ctx.createBiquadFilter();
-    low.type = 'lowpass';
-    low.frequency.value = 260;
+    // Drone: four detuned voices through a slowly breathing low-pass.
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 320;
+    filter.Q.value = 0.7;
     const droneGain = ctx.createGain();
-    droneGain.gain.value = 0.075;
-    low.connect(droneGain).connect(bedMood);
+    droneGain.gain.value = 0.16;
+    filter.connect(droneGain).connect(bedDuck);
     [
-      [55, 'triangle', 0, 0.55],
-      [82.41, 'sine', 4, 0.5],
-      [110, 'triangle', -6, 0.5],
-    ].forEach(([freq, type, detune, level]) => {
+      [55, 'triangle', 0],
+      [82.41, 'sine', 4],
+      [110, 'triangle', -6],
+      [164.81, 'sine', 3],
+    ].forEach(([freq, type, detune]) => {
       const o = ctx.createOscillator();
       o.type = type as OscillatorType;
       o.frequency.value = freq as number;
       o.detune.value = detune as number;
       const g = ctx.createGain();
-      g.gain.value = level as number;
-      o.connect(g).connect(low);
+      g.gain.value = (freq as number) > 100 ? 0.35 : 0.6;
+      o.connect(g).connect(filter);
       o.start();
     });
-
-    // Strings: three notes, each a slightly detuned pair spread left and
-    // right, through a low-pass that opens and closes with the picture.
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = cutoff(this.mood.open);
-    filter.Q.value = 0.5;
-    const stringGain = ctx.createGain();
-    stringGain.gain.value = 0.03;
-    filter.connect(stringGain).connect(bedMood);
-    this.strings = this.mood.pad.flatMap((freq) =>
-      [-7, 7].map((detune) => {
-        const o = ctx.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.value = freq;
-        o.detune.value = detune;
-        if (ctx.createStereoPanner) {
-          const pan = ctx.createStereoPanner();
-          pan.pan.value = detune / 12;
-          o.connect(pan).connect(filter);
-        } else o.connect(filter);
-        o.start();
-        return o;
-      }),
-    );
-    // The whole chord breathes.
     const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.13;
+    lfo.frequency.value = 0.07;
     const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 0.009;
-    lfo.connect(lfoGain).connect(stringGain.gain);
+    lfoGain.gain.value = 90;
+    lfo.connect(lfoGain).connect(filter.frequency);
     lfo.start();
 
     // Room tone: very quiet filtered noise.
     const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
-    const air = ctx.createBufferSource();
-    air.buffer = noise;
-    air.loop = true;
-    const airFilter = ctx.createBiquadFilter();
-    airFilter.type = 'bandpass';
-    airFilter.frequency.value = 600;
-    airFilter.Q.value = 0.4;
-    const airGain = ctx.createGain();
-    airGain.gain.value = 0.012;
-    air.connect(airFilter).connect(airGain).connect(bedMood);
-    air.start();
-
-    // The room: two and a half seconds of noise dying away, darker as it goes.
-    const room = ctx.createConvolver();
-    const tail = ctx.createBuffer(2, ctx.sampleRate * 2.5, ctx.sampleRate);
-    for (let c = 0; c < 2; c += 1) {
-      const d = tail.getChannelData(c);
-      let held = 0;
-      for (let i = 0; i < d.length; i += 1) {
-        const p = i / d.length;
-        held += (Math.random() * 2 - 1 - held) * (0.5 - 0.44 * p);
-        d[i] = held * (1 - p) ** 3.2;
-      }
-    }
-    room.buffer = tail;
-    const roomLevel = ctx.createGain();
-    roomLevel.gain.value = 0.5;
-    room.connect(roomLevel).connect(master);
+    const room = ctx.createBufferSource();
+    room.buffer = noise;
+    room.loop = true;
+    const roomFilter = ctx.createBiquadFilter();
+    roomFilter.type = 'bandpass';
+    roomFilter.frequency.value = 600;
+    roomFilter.Q.value = 0.4;
+    const roomGain = ctx.createGain();
+    roomGain.gain.value = 0.012;
+    room.connect(roomFilter).connect(roomGain).connect(bedDuck);
+    room.start();
 
     this.ctx = ctx;
     this.master = master;
     this.meter = meter;
     this.bedFade = bedFade;
     this.bedDuck = bedDuck;
-    this.bedMood = bedMood;
     this.filter = filter;
-    this.room = room;
     this.noise = noise;
 
     // Duck while the tab is hidden; come back when it returns, if still on.
@@ -325,7 +243,7 @@ export class FilmSound {
     this.on = false;
   }
 
-  /* The page is going away: release the audio device. */
+  /* Release the audio for good, when the page goes. */
   dispose() {
     this.on = false;
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);
@@ -355,7 +273,6 @@ export class FilmSound {
     if (!this.cues.length) return;
     const bus = ctx.createGain();
     bus.connect(this.master);
-    if (this.room) bus.connect(this.room);
     this.bus = bus;
     const elapsed = (performance.now() - this.origin) / 1000;
     const lag = Math.max(0, (ctx.outputLatency ?? 0) + (ctx.baseLatency ?? 0) - 0.017);
@@ -386,17 +303,10 @@ export class FilmSound {
     }
   }
 
-  /* The bed glides to a shot's mood; before sound starts it waits there. */
-  setMood(mood: Mood) {
-    this.mood = mood;
-    const ctx = this.ctx;
-    if (!ctx || !this.bedMood || !this.filter) return;
-    const t = ctx.currentTime;
-    this.bedMood.gain.setTargetAtTime(mood.level, t, 0.45);
-    this.filter.frequency.setTargetAtTime(cutoff(mood.open), t, 0.5);
-    this.strings.forEach((o, i) => {
-      o.frequency.setTargetAtTime(mood.pad[Math.floor(i / 2)], t, 0.18);
-    });
+  /* 0 = far away, 1 = right up against the screen. */
+  setIntensity(x: number) {
+    if (!this.on || !this.ctx || !this.filter) return;
+    this.filter.frequency.setTargetAtTime(280 + x * 1500, this.ctx.currentTime, 0.4);
   }
 
   /* The level in four bands, low to high, 0 to 1, for the header meter. */
@@ -461,38 +371,28 @@ export class FilmSound {
   }
 
   /* The match cut. Air is drawn in while the ghost-shaped window holds, then
-     rushes out as it opens past the frame at `t + open`, over a low swell.
-     Each cut has its own voice (see CUTS in shots.ts). */
-  whoosh(t: number, open: number, voice: CutVoice) {
-    const ctx = this.ctx!;
+     rushes out as it opens past the frame at `t + open`, over a low swell. */
+  whoosh(t: number, open: number) {
     const burst = t + open;
-    let out: AudioNode = this.out;
-    if (ctx.createStereoPanner && voice.pan) {
-      const pan = ctx.createStereoPanner();
-      pan.pan.setValueAtTime(voice.pan, t);
-      pan.pan.linearRampToValueAtTime(-voice.pan, burst + 0.4);
-      pan.connect(this.out);
-      out = pan;
-    }
-    voice.air.forEach(([from, to, q, level], i) => {
-      const bp = this.pass('bandpass', from, q);
-      bp.frequency.setValueAtTime(from, t);
-      bp.frequency.exponentialRampToValueAtTime(to, burst);
-      bp.frequency.exponentialRampToValueAtTime(from * 1.4, burst + voice.tail);
-      const g = ctx.createGain();
-      g.gain.value = 0;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(level * 0.18, t + open * 0.5);
-      g.gain.exponentialRampToValueAtTime(level, burst);
-      g.gain.exponentialRampToValueAtTime(0.0001, burst + voice.tail);
-      this.hiss(t, open + voice.tail + 0.05, t * 3.1 + i * 0.6)
-        .connect(bp)
-        .connect(g)
-        .connect(out);
-    });
-    const swell = this.tone('sine', voice.body, burst - 0.25, 0.9);
-    swell.frequency.exponentialRampToValueAtTime(voice.body * 0.47, burst + 0.5);
-    swell.connect(this.env(burst - 0.25, 0.13, 0.27, 0.55)).connect(this.out);
+    const bp = this.pass('bandpass', 320, 1.1);
+    bp.frequency.setValueAtTime(320, t);
+    bp.frequency.exponentialRampToValueAtTime(900, t + open * 0.65);
+    bp.frequency.exponentialRampToValueAtTime(2600, burst);
+    bp.frequency.exponentialRampToValueAtTime(480, burst + 0.6);
+    const g = this.ctx!.createGain();
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.03, t + open * 0.5);
+    g.gain.exponentialRampToValueAtTime(0.2, burst);
+    g.gain.exponentialRampToValueAtTime(0.0001, burst + 0.65);
+    this.hiss(t, open + 0.7, t * 3.1)
+      .connect(bp)
+      .connect(g)
+      .connect(this.out);
+
+    const swell = this.tone('sine', 90, burst - 0.25, 0.9);
+    swell.frequency.exponentialRampToValueAtTime(42, burst + 0.5);
+    swell.connect(this.env(burst - 0.25, 0.1, 0.27, 0.55)).connect(this.out);
   }
 
   /* A screen sparking on. An electrical hum follows the screen's flicker
@@ -606,7 +506,7 @@ export class FilmSound {
     // The thud: a falling sine, with an octave above so small speakers carry it.
     (
       [
-        [140, 55, 0.4, 'sine'],
+        [140, 55, 0.5, 'sine'],
         [280, 110, 0.12, 'triangle'],
       ] as const
     ).forEach(([from, to, level, type]) => {
@@ -648,76 +548,33 @@ export class FilmSound {
     );
   }
 
-  /* The Seen coming apart: a scatter of tiny high notes falling and spreading
-     out, under a breath let go. */
-  dissolve(t: number, seconds: number) {
-    const ctx = this.ctx!;
-    const SCALE = [1760, 1567.98, 1318.51, 1174.66, 1046.5, 880];
-    for (let i = 0; i < 16; i += 1) {
-      const at = t + seconds * (i / 16) ** 1.3 + spread(i) * 0.04;
-      const f = SCALE[Math.min(5, Math.floor((i / 16) * 6))] * (spread(i + 20) > 0.6 ? 2 : 1);
-      const g = this.env(at, 0.022 * (1 - i / 22), 0.004, 0.35);
-      this.tone('sine', f, at, 0.4).connect(g);
-      if (ctx.createStereoPanner) {
-        const pan = ctx.createStereoPanner();
-        pan.pan.value = spread(i + 40) * 1.6 - 0.8;
-        g.connect(pan).connect(this.out);
-      } else g.connect(this.out);
-    }
-    const bp = this.pass('bandpass', 900, 3);
-    bp.frequency.setValueAtTime(900, t);
-    bp.frequency.exponentialRampToValueAtTime(380, t + seconds);
-    this.hiss(t, seconds + 0.3, 0.5)
-      .connect(bp)
-      .connect(this.env(t, 0.16, 0.25, seconds))
-      .connect(this.out);
-  }
-
-  /* A screen going dark: a switch, and a hum running down. Each is lower
-     than the last. */
-  dark(t: number, i: number) {
-    const f = [196, 164.81, 130.81][i] ?? 130.81;
-    this.hiss(t, 0.03, i * 0.4)
-      .connect(this.pass('bandpass', 1800, 1.2))
-      .connect(this.env(t, 0.16, 0.001, 0.025))
-      .connect(this.out);
-    const o = this.tone('triangle', f, t, 0.6);
-    o.frequency.exponentialRampToValueAtTime(f / 3, t + 0.45);
-    o.connect(this.env(t, 0.12, 0.006, 0.5)).connect(this.out);
-  }
-
   /* One key of a draft being typed (`erase`: taken back), each a touch
      different so a line never sounds like a loop. */
   key(t: number, i: number, erase = false) {
     const r = spread(i + (erase ? 50 : 0));
     const f = (erase ? 1700 : 2900) * (0.9 + r * 0.2);
-    const level = (erase ? 0.1 : 0.17) * (0.8 + spread(i + 7) * 0.4);
+    const level = (erase ? 0.05 : 0.085) * (0.8 + spread(i + 7) * 0.4);
     this.hiss(t, 0.05, r * 1.3)
       .connect(this.pass('bandpass', f, 1.3))
       .connect(this.env(t, level, 0.002, 0.035))
       .connect(this.out);
     this.tone('sine', (erase ? 250 : 330) * (0.95 + r * 0.1), t, 0.07)
-      .connect(this.env(t, 0.055, 0.003, 0.05))
+      .connect(this.env(t, 0.028, 0.003, 0.05))
       .connect(this.out);
   }
 
-  /* A soft, round note, with a little of its octave for small speakers. */
+  /* A soft, round note. */
   note(t: number, freq: number, level: number, attack = 0.04, release = 1.6) {
-    [
-      [1, 1.7],
-      [2, 0.3],
-    ].forEach(([times, share]) => {
-      this.tone('sine', freq * times, t, attack + release + 0.05)
-        .connect(this.env(t, level * share, attack, release / times))
-        .connect(this.out);
-    });
+    this.tone('sine', freq, t, attack + release + 0.05)
+      .connect(this.env(t, level, attack, release))
+      .connect(this.out);
   }
 
   /* A soft tick when a switch turns on. */
   tick(t: number) {
     const o = this.tone('sine', 1320, t, 0.15);
     o.frequency.exponentialRampToValueAtTime(880, t + 0.06);
-    o.connect(this.env(t, 0.12, 0.005, 0.11)).connect(this.out);
+    o.connect(this.env(t, 0.09, 0.005, 0.11)).connect(this.out);
   }
 
   /* The end card: a warm, open chord that swells as the ghost arrives and

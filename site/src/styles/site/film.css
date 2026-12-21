@@ -28,7 +28,7 @@
   position: relative;
   height: 100%;
   overflow: hidden;
-  background: #050506;
+  background: var(--bg);
 }
 
 /* While the film holds the screen, a swipe on it never pans the page. */
@@ -41,7 +41,7 @@
   inset: 0;
   overflow: hidden;
   /* Each shot is a full picture: in a cut, the one behind never shows through. */
-  background: #050506;
+  background: var(--bg);
 }
 
 .s1,
@@ -73,10 +73,7 @@
 
 .screen {
   display: block;
-  /* Real footage is a white app; held down a touch so it sits in the dark. */
-  filter: brightness(0.86);
   border-radius: calc(4 * var(--u));
-  box-shadow: 0 0 calc(80 * var(--u)) rgba(225, 220, 255, 0.24);
 }
 
 .clip {
@@ -99,45 +96,6 @@
   opacity: 1;
 }
 
-/* Light thrown by a screen: its own picture, tiny and soft, blown up. */
-.spill,
-.glow {
-  display: block;
-  aspect-ratio: 1;
-  height: auto;
-  border-radius: 50%;
-  /* Eased, so the light has no edge to see. */
-  --fall: radial-gradient(
-    closest-side,
-    #000,
-    rgba(0, 0, 0, 0.78) 25%,
-    rgba(0, 0, 0, 0.42) 48%,
-    rgba(0, 0, 0, 0.16) 68%,
-    rgba(0, 0, 0, 0.04) 85%,
-    transparent
-  );
-  -webkit-mask-image: var(--fall);
-  mask-image: var(--fall);
-  pointer-events: none;
-}
-
-.glow {
-  background-size: 100% 100%;
-  opacity: 0.4;
-}
-
-/* Subtitles sit on a dark scrim at the foot of the picture. */
-.scrim {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: var(--bar);
-  height: calc(210 * var(--u));
-  min-height: 120px;
-  background: linear-gradient(rgba(5, 5, 6, 0), rgba(5, 5, 6, 0.92));
-  pointer-events: none;
-}
-
 .sub {
   position: absolute;
   left: var(--edge);
@@ -150,7 +108,6 @@
   letter-spacing: -0.01em;
   line-height: 1.25;
   text-align: center;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
   text-wrap: balance;
 }
 
@@ -163,8 +120,8 @@
    above and at the sides so shadows and ascenders are never cut. */
 .rise {
   display: block;
-  margin-bottom: -0.14em;
-  padding-bottom: 0.14em;
+  margin-bottom: -0.24em;
+  padding-bottom: 0.24em;
   clip-path: inset(-1em -2em 0 -2em);
 }
 
@@ -174,10 +131,6 @@
 
 /* F0 · The wall */
 
-.s0 {
-  background: #070607;
-}
-
 .wall {
   position: absolute;
   inset: 0;
@@ -186,7 +139,7 @@
   justify-content: center;
   gap: calc(4 * var(--u));
   overflow: hidden;
-  color: rgba(244, 241, 234, 0.1);
+  color: #1b1a18;
   font-size: calc(104 * var(--u));
   font-weight: 800;
   letter-spacing: -0.05em;
@@ -200,63 +153,60 @@
   margin-left: calc(50% + (var(--o) - 780) * var(--u));
 }
 
-/* The pointer or finger wipes receipts away: one soft dark disc that
-   follows it, moved by transform only. */
+/* A second ghost, the colour of the dark, follows the pointer and wipes the
+   receipts away as it goes. Moved by transform only. */
 .wipe {
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(380 * var(--u));
-  height: calc(380 * var(--u));
-  margin: calc(-190 * var(--u)) 0 0 calc(-190 * var(--u));
-  border-radius: 50%;
-  background: radial-gradient(circle, #070607 34%, rgba(7, 6, 7, 0) 70%);
+  width: calc(260 * var(--u));
+  height: calc(325 * var(--u));
+  margin: calc(-150 * var(--u)) 0 0 calc(-130 * var(--u));
+  overflow: visible;
+  fill: var(--bg);
   transform: translate3d(-9999px, 0, 0);
   will-change: transform;
   pointer-events: none;
 }
 
-.clear {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, #070607 0%, #070607 42%, rgba(7, 6, 7, 0) 68%);
-  pointer-events: none;
+.wipe ellipse {
+  fill: #2c2a27;
 }
 
 .hero {
   position: absolute;
-  left: var(--edge);
-  right: var(--edge);
-  top: calc(50% + (300 - 360) * var(--u));
+  left: calc(50% - 576 * var(--u));
+  top: 68px;
+  bottom: 0;
   display: flex;
+  width: calc(620 * var(--u));
   flex-direction: column;
-  align-items: center;
-  gap: max(18px, calc(22 * var(--u)));
-  text-align: center;
+  justify-content: center;
+  gap: max(18px, calc(28 * var(--u)));
 }
 
 .hero-text {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: max(12px, calc(18 * var(--u)));
+  gap: max(20px, calc(40 * var(--u)));
 }
 
 .hero h1 {
-  font-size: max(34px, calc(72 * var(--u)));
+  font-size: max(34px, calc(98 * var(--u)));
   font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 0.95;
+  letter-spacing: -0.055em;
+  line-height: 0.9;
 }
 
 .hero p {
-  max-width: max(300px, calc(600 * var(--u)));
-  color: rgba(244, 241, 234, 0.7);
-  font-size: max(15px, calc(19 * var(--u)));
+  text-wrap: balance;
+  max-width: max(300px, calc(500 * var(--u)));
+  color: rgba(244, 241, 234, 0.8);
+  font-size: max(15px, calc(20 * var(--u)));
   line-height: 1.45;
 }
 
-.film .stores {
+.film .s6 .stores {
   justify-content: center;
 }
 
@@ -264,9 +214,9 @@
 .begin {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  margin-top: max(12px, calc(34 * var(--u)));
+  margin-top: max(4px, calc(12 * var(--u)));
 }
 
 .begin-press {
@@ -274,7 +224,7 @@
   min-height: 44px;
   align-items: center;
   gap: 12px;
-  padding: 0 8px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--fg);
@@ -288,7 +238,7 @@
 
 .begin-glyph {
   display: inline-flex;
-  color: #c9bcff;
+  color: var(--light);
 }
 
 @keyframes breathe {
@@ -321,7 +271,7 @@
 }
 
 .film .store:not(.is-primary) {
-  background: rgba(7, 6, 7, 0.6);
+  background: var(--bg);
 }
 
 /* F1 + F2 · Cold open, the receipt */
@@ -330,12 +280,20 @@
   will-change: opacity;
 }
 
-.reflect {
-  display: block;
-  opacity: 0.18;
-  transform: scaleY(-1);
-  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0) 62%, #000);
-  mask-image: linear-gradient(rgba(0, 0, 0, 0) 62%, #000);
+/* What a screen throws on the floor: one flat shape, hard at its edges. */
+.cast {
+  height: calc(var(--cast, 134) * var(--u));
+  background: #1d1c1a;
+  clip-path: polygon(17% 0, 83% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.chat .cast {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: -26%;
+  width: 152%;
+  height: 22%;
 }
 
 .step {
@@ -357,95 +315,28 @@
   aspect-ratio: 200 / 250;
 }
 
-.haze {
-  aspect-ratio: 2 / 1;
-  border-radius: 50%;
-  background: radial-gradient(ellipse closest-side, rgba(200, 195, 230, 0.1), rgba(5, 5, 6, 0));
-  pointer-events: none;
+/* The light the chat throws. Its edge starts at the ghost's back and runs
+   off the far side of the frame. */
+.flood {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 110%;
+  background: var(--light);
 }
 
 .seen {
   width: max-content;
   transform-origin: 0 0;
-  color: #f4f1ea;
-  font-size: calc(168 * var(--u));
+  /* The dark's own colour: it can only be read where there is light. */
+  color: var(--bg);
+  font-size: calc(176 * var(--u));
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 1;
   white-space: nowrap;
-  text-shadow: 0 0 calc(40 * var(--u)) rgba(220, 210, 255, 0.45);
   pointer-events: none;
-}
-
-.seen i {
-  position: relative;
-  display: inline-block;
-  font-style: normal;
-}
-
-.seen b {
-  display: block;
-  font-weight: inherit;
-}
-
-/* The same letter out of focus: only its shadow is drawn. */
-.seen em {
-  position: absolute;
-  inset: 0;
-  color: transparent;
-  font-style: normal;
-  text-shadow:
-    0 0 0.09em rgba(232, 225, 255, 0.75),
-    0 0 0.26em rgba(185, 168, 255, 0.7);
-  opacity: 0;
-}
-
-/* The ghost's light, drawn out behind it as it moves. */
-.trail {
-  position: absolute;
-  top: 14%;
-  right: 55%;
-  width: 130%;
-  height: 76%;
-  background: radial-gradient(
-    ellipse 100% 50% at 100% 50%,
-    rgba(185, 168, 255, 0.3),
-    rgba(185, 168, 255, 0.08) 50%,
-    transparent
-  );
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Mist that hangs under the dark ghosts and never quite settles. */
-.step::after,
-.lean::after {
-  content: '';
-  position: absolute;
-  left: -6%;
-  right: -6%;
-  bottom: -9%;
-  height: 34%;
-  background: radial-gradient(
-    ellipse closest-side,
-    rgba(185, 168, 255, 0.2),
-    rgba(185, 168, 255, 0.06) 60%,
-    transparent
-  );
-  animation: mist 6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes mist {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: translate(-3%, 0) scaleX(0.94);
-  }
-  50% {
-    opacity: 1;
-    transform: translate(4%, -6%) scaleX(1.06);
-  }
 }
 
 .title {
@@ -459,7 +350,6 @@
   letter-spacing: -0.04em;
   line-height: 1;
   text-align: center;
-  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.8);
 }
 
 /* F3 · Typing: a reply typed out in the dark and taken back */
@@ -479,7 +369,6 @@
   letter-spacing: -0.035em;
   line-height: 1;
   white-space: pre;
-  text-shadow: 0 0 calc(30 * var(--u)) rgba(220, 210, 255, 0.35);
   pointer-events: none;
 }
 
@@ -509,8 +398,7 @@
   margin-left: 0.04em;
   vertical-align: -0.1em;
   border-radius: 1px;
-  background: #c9bcff;
-  box-shadow: 0 0 calc(14 * var(--u)) rgba(185, 168, 255, 0.6);
+  background: var(--light);
   animation: caret 1.06s steps(1) infinite;
 }
 
@@ -530,29 +418,87 @@
 
 /* F4 · The story */
 
-.fb {
-  height: auto;
-  opacity: 0.5;
+/* Who saw the story, as plain type. Your name does not stay. */
+.viewers {
+  color: var(--bg);
+  font-size: calc(64 * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+}
+
+.viewers > :first-child {
+  margin-bottom: calc(10 * var(--u));
+  font-size: max(15px, calc(22 * var(--u)));
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .peek {
   transform-origin: 50% 90%;
 }
 
-.ig {
-  box-shadow: 0 0 calc(110 * var(--u)) rgba(190, 215, 255, 0.28);
+.s3,
+.s6 {
+  background: var(--light);
+}
+
+.s3 .sub,
+.s4 .copy,
+.s6 .end {
+  color: var(--bg);
+}
+
+/* The receipt's line stands in the dark the ghost brought back. */
+.s1 .sub {
+  right: auto;
+  bottom: auto;
+  left: calc(50% + (96 - 640) * var(--u));
+  top: 50%;
+  font-size: max(22px, calc(48 * var(--u)));
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-align: left;
+  transform: translateY(-50%);
+}
+
+.s1 .sub .whole {
+  display: block;
+}
+
+.s6 .store {
+  border-color: var(--bg);
+  background: none;
+  color: var(--bg);
+}
+
+.film .s6 .store:not(.is-primary) {
+  background: none;
+}
+
+.s6 .store:hover {
+  border-color: var(--bg);
+}
+
+.film .s6 .store.is-primary,
+.film .s6 .store.is-primary:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.site .s6 .store:focus-visible {
+  outline-color: var(--bg);
+}
+
+.s6 .store-note {
+  color: var(--bg);
 }
 
 /* F5 · The switches */
 
-.glow4 {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle closest-side,
-    rgba(136, 115, 207, 0.22),
-    rgba(136, 115, 207, 0)
-  );
+.s4 {
+  background: var(--fg);
 }
 
 .peek4 {
@@ -573,9 +519,6 @@
 .popup-in {
   overflow: hidden;
   border-radius: calc(16 * var(--u));
-  box-shadow:
-    0 calc(60 * var(--u)) calc(140 * var(--u)) rgba(0, 0, 0, 0.7),
-    0 0 calc(60 * var(--u)) rgba(185, 168, 255, 0.12);
 }
 
 .popup {
@@ -602,7 +545,7 @@
 .copy p {
   max-width: max(260px, calc(380 * var(--u)));
   margin-top: max(12px, calc(18 * var(--u)));
-  color: rgba(244, 241, 234, 0.7);
+  color: rgba(12, 11, 10, 0.78);
   font-size: max(15px, calc(20 * var(--u)));
   line-height: 1.45;
 }
@@ -616,8 +559,6 @@
   perspective: calc(1300 * var(--u));
 }
 
-/* Each screen carries a real mirrored copy as its floor reflection, so every
-   browser (Firefox included) shows the same picture. */
 .far > img {
   display: block;
   width: 100%;
@@ -625,43 +566,14 @@
   border-radius: calc(4 * var(--u));
 }
 
-.far > .far-reflect {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 3px);
-  opacity: 0.16;
-  transform: scaleY(-1);
-  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0) 62%, #000);
-  mask-image: linear-gradient(rgba(0, 0, 0, 0) 62%, #000);
-  pointer-events: none;
-}
-
 .w0 {
   transform: rotateY(26deg);
   transform-origin: right center;
 }
 
-.w1 {
-  box-shadow: 0 0 calc(60 * var(--u)) rgba(225, 220, 255, 0.2);
-}
-
 .w2 {
   transform: rotateY(-26deg);
   transform-origin: left center;
-}
-
-/* The floor fades out at both ends too, so pulled back the world has no
-   edge, only light falling off into the dark. */
-.floor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(50% + (380 - 360) * var(--u));
-  height: calc(160 * var(--u));
-  background: linear-gradient(rgba(5, 5, 6, 0), rgba(30, 28, 44, 0.35), rgba(5, 5, 6, 0));
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
-  pointer-events: none;
 }
 
 /* The platform marks, each centred under its own screen on the floor. */
@@ -694,7 +606,6 @@
   flex: none;
   width: clamp(28px, calc(36 * var(--u)), 44px);
   height: auto;
-  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6));
 }
 
 .mark-name {
@@ -703,7 +614,6 @@
   font-weight: 500;
   letter-spacing: 0.01em;
   white-space: nowrap;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
 }
 
 /* F6b · Privacy. The wide, pulled further back until the three screens are
@@ -741,7 +651,6 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.25;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
 }
 
 .local-line {
@@ -777,7 +686,6 @@
   font-size: max(14px, calc(16 * var(--u)));
   font-weight: 500;
   text-decoration: none;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
   visibility: hidden;
   opacity: 0;
 }
@@ -801,16 +709,6 @@
 
 /* F7 · End card */
 
-.s6 {
-  background: #070607;
-}
-
-.glow6 {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle closest-side, rgba(200, 190, 255, 0.14), rgba(7, 6, 7, 0));
-}
-
 .end {
   position: absolute;
   inset: 0;
@@ -818,8 +716,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: max(28px, calc(40 * var(--u)));
-  padding: calc(24 * var(--u)) var(--edge) 0;
+  gap: max(18px, calc(30 * var(--u)));
+  padding: max(var(--bar), 68px) var(--edge) max(var(--bar), 64px);
   text-align: center;
 }
 
@@ -832,11 +730,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: max(16px, calc(26 * var(--u)));
+  gap: max(12px, calc(18 * var(--u)));
 }
 
 .g6 {
-  width: max(88px, calc(176 * var(--u)));
+  width: max(88px, calc(156 * var(--u)));
 }
 
 .end h2 {
@@ -846,36 +744,7 @@
   line-height: 0.95;
 }
 
-/* Grain, letterbox, progress */
-
-.grain {
-  position: absolute;
-  inset: -50%;
-  z-index: 3;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>");
-  opacity: 0.09;
-  mix-blend-mode: overlay;
-  pointer-events: none;
-  animation: grain 700ms steps(4) infinite;
-}
-
-@keyframes grain {
-  0% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(-4%, 3%);
-  }
-  50% {
-    transform: translate(3%, -4%);
-  }
-  75% {
-    transform: translate(-2%, -5%);
-  }
-  100% {
-    transform: translate(5%, 3%);
-  }
-}
+/* Letterbox, progress */
 
 .bar-top,
 .bar-bottom {
@@ -884,7 +753,7 @@
   right: 0;
   z-index: 4;
   height: var(--bar);
-  background: #000;
+  background: var(--bg);
 }
 
 .bar-top {
@@ -928,7 +797,7 @@
 
 .cut-rim path {
   fill: none;
-  stroke: #c9bcff;
+  stroke: var(--light);
   stroke-width: 2.5;
   vector-effect: non-scaling-stroke;
 }
@@ -1062,7 +931,6 @@
   color: rgba(244, 241, 234, 0.85);
   font-size: 13px;
   line-height: 1.2;
-  text-shadow: 0 1px 10px #000;
   white-space: nowrap;
   opacity: 0;
   transform: translate(-50%, 4px);
@@ -1105,12 +973,6 @@
 
 /* Phones: one line, on the first shot only, gone after the first swipe. */
 .swipe-hint {
-  display: none;
-}
-
-/* The vertical cut darkens the top for the header and the foot of a
-   full-height screen, so titles never sit on bright footage. */
-.fade {
   display: none;
 }
 

@@ -54,7 +54,6 @@
   width: min(100%, 340px);
   height: auto;
   border-radius: 8px;
-  box-shadow: 0 0 60px rgba(225, 220, 255, 0.16);
 }
 
 .stills-popup {

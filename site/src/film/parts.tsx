@@ -32,16 +32,9 @@ export function Speaker() {
   );
 }
 
-/* Light thrown by a screen: a tiny still of it, stretched and masked soft.
-   Painted as a background so the browser never treats it as a picture. */
-export function Glow({ at: key, src }: { at: Key; src: string }) {
-  return (
-    <div
-      className="glow at"
-      style={at(key, { backgroundImage: `url(${src})` })}
-      aria-hidden="true"
-    />
-  );
+/* A screen's light on the floor: one flat shape with a hard edge. */
+function Cast({ at: key }: { at: Key }) {
+  return <div className="cast at" style={at(key)} aria-hidden="true" />;
 }
 
 /* The wide: three real screens on a floor. `decor` is the second take used
@@ -50,18 +43,16 @@ export function World({ decor = false }: { decor?: boolean }) {
   const far = (key: 'w0' | 'w1' | 'w2', f: Footage, name: string) => (
     <div className={`far ${key} at`} style={at(key)}>
       <img src={f.still} alt={decor ? '' : name} loading="lazy" />
-      <img className="far-reflect" src={f.still} alt="" aria-hidden="true" loading="lazy" />
     </div>
   );
   return (
     <div className="world" aria-hidden={decor || undefined}>
-      <Glow at="wGlow0" src={FOOTAGE.instagram.glow} />
-      <Glow at="wGlow1" src={FOOTAGE.messenger.glow} />
-      <Glow at="wGlow2" src={FOOTAGE.facebook.glow} />
+      <Cast at="wCast0" />
+      <Cast at="wCast1" />
+      <Cast at="wCast2" />
       {far('w0', FOOTAGE.instagram, 'Instagram')}
       {far('w1', FOOTAGE.messenger, 'Messenger')}
       {far('w2', FOOTAGE.facebook, 'Facebook')}
-      <div className="floor" aria-hidden="true" />
       <div className="w-ghost at" style={at('wGhost')}>
         <GhostSilhouette rim="left" look="front" />
       </div>

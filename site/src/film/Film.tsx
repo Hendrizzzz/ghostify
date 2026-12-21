@@ -4,17 +4,16 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { formatStatusDate, getStatusCredit } from '../app/statusData';
-import { Clip, FOOTAGE, primeClip, runClip, type Footage } from './Clip';
+import { Clip, FOOTAGE, primeClip, runClip } from './Clip';
 import { Ghost, GhostSilhouette } from '../components/Ghost';
 import { RealPopup, type RealPopupHandle } from '../components/RealPopup';
 import { StoreButtons } from '../components/StoreButtons';
 import { GITHUB_URL, type Store } from '../lib/links';
-import { soundPreferred, type Cue, type CutVoice, type FilmSound } from './sound';
+import { soundPreferred, type Cue, type FilmSound } from './sound';
 import { Stills } from './Stills';
 import { AT, MARKS, MAX_U, SHORT, TALL, at, type Key } from './layout';
 import {
   CONTINUOUS,
-  CUTS,
   DARK,
   COOLDOWN,
   DRAFT,
@@ -25,9 +24,9 @@ import {
   HIT,
   HOLD,
   LAST,
+  LEVEL,
   LIFT,
   MARK_NOTES,
-  MOODS,
   PASS,
   PULL,
   REWIND,
@@ -39,7 +38,7 @@ import {
   shotFromHash,
 } from './shots';
 import { OUTLINE, ghostPath } from './ghostPath';
-import { Glow, Line, Speaker, World } from './parts';
+import { Line, Speaker, World } from './parts';
 
 gsap.registerPlugin(ScrollTrigger, Observer);
 
@@ -62,7 +61,7 @@ type Props = { stores: Store[]; sound: FilmSound; base: string };
 /* Reduced motion, or a window too small to hold the opener (a high zoom, a
    tiny screen), gets the still frames, which scroll like any page. */
 export const STILL_QUERY =
-  '(prefers-reduced-motion: reduce), (max-aspect-ratio: 1/1) and (max-height: 499px), (max-height: 319px)';
+  '(prefers-reduced-motion: reduce), (max-aspect-ratio: 1/1) and (max-height: 559px), (max-height: 319px)';
 
 export function Film(props: Props) {
   const [still, setStill] = useState(() => matchMedia(STILL_QUERY).matches);
@@ -91,8 +90,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
   const popup = useRef<RealPopupHandle>(null);
   const chatVideo = useRef<HTMLVideoElement>(null);
   const igVideo = useRef<HTMLVideoElement>(null);
-  const spill1 = useRef<HTMLCanvasElement>(null);
-  const spill3 = useRef<HTMLCanvasElement>(null);
   /* Set by the effect: lets the controls drive the director. */
   const api = useRef<{ start: () => void; jump: (i: number) => void; skip: () => void }>(null);
 
@@ -139,13 +136,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         y: qy * U + (py - qy) * blend + extra,
         w: qw * U + (pw - qw) * blend,
       };
-    };
-
-    // Start each light spill from a still of its footage.
-    const seed = (c: HTMLCanvasElement | null, src: string) => {
-      const img = new Image();
-      img.onload = () => c?.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
-      img.src = src;
     };
 
     /* The pointer: wipes receipts off the wall, leans the popup, and the
@@ -209,7 +199,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     const rise = (tl: TL, sel: string, at: number, stagger = 0.1) =>
       tl.fromTo(
         q(sel),
-        { yPercent: 118, autoAlpha: 1 },
+        { yPercent: 130, autoAlpha: 1 },
         { yPercent: 0, duration: 0.9, ease: 'power4.out', stagger },
         at,
       );
@@ -224,7 +214,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         0,
       );
     const subtitle = (tl: TL, layer: string, at = 0.45) => {
-      tl.fromTo(q(`${layer} .scrim`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, at - 0.2);
       rise(tl, `${layer} .sub .rise > span`, at);
     };
     /* Something the picture does at a moment of the shot. */
@@ -246,7 +235,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     /* The wide's platform names rise from `at`, each on its own note, and a
        fourth note resolves the phrase. */
     const marksUp = (tl: TL, at: number) => {
-      tl.fromTo(q('.s5 .scrim'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, at - 0.2);
       rise(tl, '.s5 .mark .rise > span', at, 0.3);
       MARK_NOTES.forEach((f, i) => {
         sfx(at + i * 0.3, (t) => sound.note(t, f, 0.045, 0.03, 1.8));
@@ -304,11 +292,10 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         gsap.set(q('.s1 .chat'), from('chat', 'chatFar'));
         gsap.set(q('.s1 .ghost-rig'), from('ghost', 'ghostFar'));
         gsap.set(q('.seen'), { autoAlpha: 0 });
-        gsap.set(q('.seen b'), { opacity: 1 });
-        gsap.set(q('.seen em'), { opacity: 0 });
-        gsap.set(q('.s1 .step'), { x: 0, y: 0, opacity: 1 });
-        gsap.set(q('.s1 .sub .rise > span'), { yPercent: 118 });
-        gsap.set(q('.s1 .scrim'), { autoAlpha: 0 });
+        gsap.set(q('.flood'), { x: W });
+        gsap.set(q('.s1 .cast'), { opacity: 1 });
+        gsap.set(q('.s1 .step'), { x: 0, rotation: 0 });
+        gsap.set(q('.s1 .sub .rise > span'), { yPercent: 130 });
         const spark = 0.55;
         tl.fromTo(
           q('.s1 .chat-glow'),
@@ -317,26 +304,13 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           spark,
         );
         sfx(spark, (t) => sound.flicker(t, FLICKER_TIME, FLICKER));
-        tl.fromTo(q('.s1 .reflect'), { opacity: 0 }, { opacity: 0.18, duration: 1.2 }, spark + 0.4);
-        tl.fromTo(
-          q('.s1 .spill'),
-          { opacity: 0, scale: 0.7 },
-          { opacity: 0.2, scale: 0.8, duration: 1.6 },
-          spark + 0.2,
-        );
         tl.fromTo(
           q('.s1 .ghost-in'),
           { autoAlpha: 0, y: px(40) },
           { autoAlpha: 1, y: 0, duration: 1.2, ease: 'power3.out' },
           0.75,
         );
-        tl.fromTo(
-          q('.s1 .haze'),
-          { autoAlpha: 0, x: 0 },
-          { autoAlpha: 1, x: px(tall ? 24 : 56), duration: 2.4, ease: 'power1.out' },
-          0,
-        );
-        // Three planes drift at three speeds: haze, ghost, screen.
+        // The ghost and the screen drift at two speeds.
         tl.fromTo(
           q('.s1 .drift-ghost'),
           { x: 0 },
@@ -352,16 +326,15 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         rise(tl, '.s1 .title .rise > span', 0.95);
       },
 
-      /* The receipt. The camera pushes in and Seen lifts out of the chat,
-         whole and readable. It holds; the ghost glides through it, and each
-         letter it passes comes apart like smoke. Nothing is delivered. */
+      /* The receipt. Light is being seen; the dark is the ghost's. As the
+         camera pushes in, the chat's light floods the frame up to the ghost
+         and Seen lifts out into it, huge. The ghost lunges, pushing the light
+         back, and Seen goes with it: it is set in the dark's own colour, so
+         where the light leaves there is nothing to read. */
       (tl) => {
         bars(tl, false);
         gsap.set(q('.s1 .chat-glow'), { opacity: 1 });
         gsap.set(q('.s1 .ghost-in'), { autoAlpha: 1, y: 0 });
-        gsap.set(q('.s1 .haze'), { autoAlpha: 1 });
-        gsap.set(q('.seen b'), { opacity: 1 });
-        gsap.set(q('.seen em'), { opacity: 0 });
         // From visible, stated outright, so the way back brings the title in.
         tl.fromTo(
           q('.s1 .title .rise > span'),
@@ -381,111 +354,41 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           { x: 0, y: 0, scale: 1, duration: 1.6, ease: 'power2.inOut' },
           0,
         );
-        tl.fromTo(q('.s1 .reflect'), { opacity: 0.18 }, { opacity: 0, duration: 0.8 }, 0);
-        tl.fromTo(
-          q('.s1 .spill'),
-          { opacity: 0.2, scale: 0.8 },
-          { opacity: 0.3, scale: 1.05, duration: 1.6 },
-          0,
-        );
-        tl.fromTo(
-          q('.s1 .haze'),
-          { x: px(tall ? 24 : 56) },
-          { x: px(tall ? 40 : 90), duration: 2.2, ease: 'power1.out' },
-          0,
-        );
-        const driftFrom = px(tall ? 6 : 14);
-        const driftTo = px(tall ? 10 : 24);
+        tl.fromTo(q('.s1 .cast'), { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'none' }, 0);
         tl.fromTo(
           q('.s1 .drift-ghost'),
-          { x: driftFrom },
-          { x: driftTo, duration: 2.2, ease: 'power1.out' },
+          { x: px(tall ? 6 : 14) },
+          { x: px(tall ? 10 : 24), duration: 2.2, ease: 'power1.out' },
           0,
         );
-        subtitle(tl, '.s1', 0.2);
-        // Seen lifts out of the chat and settles, whole, while a tone climbs
-        // under it.
-        const lift = LIFT;
-        const hit = HIT;
+        // Measured from the layout, so the light's edge is always behind the
+        // ghost's back, on any screen.
+        const g = place('ghost');
+        const edge = g.x + g.w / 2;
+        const travel = place('ghostEnd').x - g.x;
+        // It waits off the far side, so the way back needs nothing hidden.
+        tl.fromTo(q('.flood'), { x: W }, { x: edge, duration: 0.7, ease: 'expo.out' }, LIFT);
         tl.fromTo(
           q('.seen'),
           { ...from('seen', 'seenFrom'), autoAlpha: 0 },
           { x: 0, y: 0, scale: 1, autoAlpha: 1, duration: 0.95, ease: 'power3.out' },
-          lift,
+          LIFT,
         );
-        sfx(lift, (t) => sound.rise(t, t + hit - lift));
-        // The ghost glides through it in one move, meeting the word's near edge
-        // on the hit, where the rising tone is cut. Everything is measured from
-        // the layout, so it holds on any screen: from the left in the
-        // widescreen cut, from the right in the vertical one.
-        const seenEl = q('.seen')[0] as HTMLElement | undefined;
-        const g = place('ghost');
-        const s = place('seen');
-        const dir = tall ? -1 : 1;
-        const travel = px(tall ? -150 : 392);
-        // The silhouette's body spans 10% to 90% of its box.
-        const front = g.x + (tall ? 0.1 : 0.9) * g.w + (driftFrom + driftTo) / 2;
-        const ease = gsap.parseEase('sine.inOut');
-        /* How far through the move (0 to 1) its front edge reaches `x`. */
-        const reach = (x: number) => {
-          for (let p = 0; p < 1; p += 0.01) {
-            if ((front + travel * ease(p) - x) * dir >= 0) return p;
-          }
-          return 1;
-        };
-        const near = tall ? s.x + (seenEl?.offsetWidth ?? 0) : s.x;
-        const leave = Math.max(lift + 0.4, hit - reach(near) * PASS);
+        sfx(LIFT, (t) => sound.rise(t, t + HIT - LIFT));
+        // It gathers itself, then goes on the hit.
+        const lunge = { duration: PASS, ease: 'expo.out' };
         tl.fromTo(
           q('.s1 .step'),
-          { x: 0 },
-          { x: travel, duration: PASS, ease: 'sine.inOut' },
-          leave,
+          { rotation: 0 },
+          { rotation: -7, duration: 0.3, ease: 'power2.out' },
+          HIT - 0.3,
         );
-        tl.fromTo(
-          q('.s1 .step'),
-          { y: 0 },
-          { y: px(-10), duration: PASS / 2, ease: 'sine.inOut', yoyo: true, repeat: 1 },
-          leave,
-        );
-        // It thins as it passes through, and its light trails behind it.
-        tl.fromTo(
-          q('.s1 .step'),
-          { opacity: 1 },
-          { opacity: 0.78, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1 },
-          hit,
-        );
-        tl.fromTo(
-          q('.s1 .trail'),
-          { opacity: 0 },
-          { opacity: 1, duration: PASS / 2, ease: 'sine.inOut', yoyo: true, repeat: 1 },
-          leave,
-        );
-        sfx(hit, (t) => sound.impact(t));
-        sfx(hit + 0.05, (t) => sound.dissolve(t, 1.2));
-        // Each letter loses its edge as the ghost reaches its middle, then
-        // drifts up and away as a blur of light. The blur is a second, already
-        // soft copy: only opacity and transforms move.
-        (q('.seen i') as HTMLElement[]).forEach((letter, i) => {
-          const at = leave + reach(s.x + letter.offsetLeft + letter.offsetWidth / 2) * PASS;
-          const crisp = letter.querySelector('b');
-          const smoke = letter.querySelector('em');
-          tl.fromTo(crisp, { opacity: 1 }, { opacity: 0, duration: 0.24, ease: 'power1.in' }, at);
-          tl.fromTo(smoke, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none' }, at);
-          tl.fromTo(
-            smoke,
-            { x: 0, y: 0, rotation: 0, scale: 1 },
-            {
-              x: px(dir * (14 + i * 5)),
-              y: px(-46 - (i % 2) * 22),
-              rotation: i % 2 ? 9 : -7,
-              scale: 1.3,
-              duration: 1.15,
-              ease: 'power1.out',
-            },
-            at,
-          );
-          tl.to(smoke, { opacity: 0, duration: 0.9, ease: 'power1.in' }, at + 0.25);
-        });
+        tl.fromTo(q('.s1 .step'), { x: 0 }, { x: travel, ...lunge }, HIT);
+        tl.to(q('.flood'), { x: edge + travel, ...lunge }, HIT);
+        tl.to(q('.s1 .step'), { rotation: 9, duration: 0.14, ease: 'power2.out' }, HIT);
+        tl.to(q('.s1 .step'), { rotation: 0, duration: 0.9, ease: 'power3.out' }, HIT + 0.14);
+        sfx(HIT, (t) => sound.impact(t));
+        subtitle(tl, '.s1', HIT + 0.45);
       },
 
       /* Typing. A reply is typed out in the dark, key by key, then taken
@@ -537,8 +440,14 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           { scale: 1, duration: 2.4, ease: 'power2.out' },
           0,
         );
-        tl.fromTo(q('.s3 .fb'), { x: px(30) }, { x: px(-10), duration: 2.4, ease: 'none' }, 0);
-        tl.fromTo(q('.s3 .spill'), { opacity: 0 }, { opacity: 1, duration: 0.8 }, 0);
+        // The list fills in; your name comes up last, and goes as the ghost
+        // looks.
+        rise(tl, '.s3 .viewers .rise > span', 0.15, 0.09);
+        tl.to(
+          q('.s3 .viewers .rise:last-child > span'),
+          { yPercent: 130, duration: 0.45, ease: 'power3.in' },
+          1.45,
+        );
         // The ghost peeks in, with two soft notes as it looks.
         tl.fromTo(
           q('.s3 .peek'),
@@ -551,10 +460,10 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         subtitle(tl, '.s3', 0.5);
       },
 
-      /* The switches. The bars open; the popup takes the light; each switch
-         turns on with a tick. */
+      /* The switches. The popup on plain paper; each switch turns on with a
+         tick. */
       (tl) => {
-        bars(tl, true);
+        bars(tl, false);
         popup.current?.setSwitches(Array(SWITCH_COUNT).fill(false));
         popup.current?.focusRow(-1);
         // On a narrow phone the copy can run longer than composed: the popup
@@ -566,15 +475,14 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           const push = tall && copy ? copy.bottom + 14 - slot.getBoundingClientRect().top : 0;
           if (push > 0) slot.style.marginTop = `${push}px`;
           // The shipped popup grows from version to version: it is made to fit
-          // above the ticks, whatever its height, with room for its tilt.
+          // above the bottom band, whatever its height, with room for its tilt.
           slot.style.transform = '';
           const box = slot.getBoundingClientRect();
-          const floor = q('.ticks')[0]?.getBoundingClientRect();
-          const room = floor ? floor.top + floor.height / 2 - 14 - box.top : Infinity;
+          const floor = q('.bar-bottom')[0] as HTMLElement | undefined;
+          const room = floor ? H - floor.offsetHeight - px(14) - box.top : Infinity;
           const fit = Math.min(1, room / (box.height * 1.03));
           if (fit < 1) slot.style.transform = `scale(${fit.toFixed(3)})`;
         }
-        tl.fromTo(q('.s4 .glow4'), { opacity: 0 }, { opacity: 1, duration: 1 }, 0);
         tl.fromTo(
           q('.s4 .popup-in'),
           { autoAlpha: 0, y: px(60), rotationY: -26 },
@@ -656,7 +564,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           { scale: 1, x: 0, y: 0 },
           // As the lights go it drifts to the middle, the last thing seen.
           {
-            scale: 2.6,
+            scale: 4.4,
             x: W / 2 - ghostAt.x - ghostAt.w / 2,
             y: px(tall ? -24 : -20),
             duration: 1.3,
@@ -665,28 +573,26 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           DARK[0],
         );
         tl.fromTo(
-          q('.s7 .floor, .s7 .w-ghost .ghost-silhouette'),
+          q('.s7 .w-ghost .ghost-silhouette'),
           { opacity: 1 },
-          { opacity: 0.45, duration: 0.8, ease: 'none' },
-          DARK[0],
+          { opacity: 0, duration: 0.5, ease: 'none' },
+          DARK[2],
         );
-        tl.fromTo(q('.s7 .scrim'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, 0.5);
         const NOTES = [659.25, 783.99, 987.77];
         q('.s7 .local-line').forEach((line, i) => {
           const at = DARK[i];
           tl.fromTo(
             q('.s7 .far')[i],
             { opacity: 1 },
-            { keyframes: { opacity: [1, 0.3, 0.6, 0.07] }, duration: 0.34, ease: 'none' },
+            { keyframes: { opacity: [1, 0.3, 0.6, 0] }, duration: 0.34, ease: 'none' },
             at,
           );
           tl.fromTo(
-            q('.s7 .glow')[i],
-            { opacity: 0.4 },
-            { keyframes: { opacity: [0.4, 0.12, 0.24, 0] }, duration: 0.34, ease: 'none' },
+            q('.s7 .cast')[i],
+            { opacity: 1 },
+            { keyframes: { opacity: [1, 0.3, 0.6, 0] }, duration: 0.34, ease: 'none' },
             at,
           );
-          sfx(at + 0.2, (t) => sound.dark(t, i));
           tl.fromTo(
             line,
             { autoAlpha: 0, y: px(8) },
@@ -704,10 +610,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         sfx(2.15, (t) => sound.tick(t));
       },
 
-      /* End card. The bars open on the ghost, smiling. */
+      /* End card. Into the light, when you are ready: the ghost, smiling. */
       (tl) => {
-        bars(tl, true);
-        tl.fromTo(q('.s6 .glow6'), { opacity: 0 }, { opacity: 1, duration: 1.2 }, 0);
+        bars(tl, false);
         tl.fromTo(
           q('.s6 .g6'),
           { scale: 0.8, y: px(30), rotation: -4 },
@@ -728,13 +633,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     /* ---------- The ghost match cut ----------
        The outgoing shot holds; the ghost silhouette grows into a mask with
        the next shot already playing inside it, then opens past the frame. */
-    const matchCut = (
-      tl: TL,
-      out: HTMLElement,
-      into: HTMLElement,
-      anchor: string,
-      voice: CutVoice,
-    ) => {
+    const matchCut = (tl: TL, out: HTMLElement, into: HTMLElement, anchor: string) => {
       const W = stage.clientWidth;
       const H = stage.clientHeight;
       const sr = stage.getBoundingClientRect();
@@ -779,7 +678,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         },
         0.4,
       );
-      tl.fromTo(out, { opacity: 1 }, { opacity: 0.32, duration: 0.35, ease: 'power1.out' }, 0);
       tl.fromTo(rim, { opacity: 0 }, { opacity: 0.85, duration: 0.15 }, 0);
       tl.to(rim, { opacity: 0, duration: 0.2 }, 0.45);
       call(
@@ -792,7 +690,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         0.76,
       );
       // The rush peaks as the mask's edge passes the frame's.
-      sfx(0, (t) => sound.whoosh(t, 0.68, voice));
+      sfx(0, (t) => sound.whoosh(t, 0.68));
     };
 
     /* ---------- The way back ----------
@@ -829,8 +727,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         // Air gathers as the camera pushes in and stops as it lands; then
         // the wide takes over and its names rise, each on its note.
         sfx(at(PULL), (t) => sound.swell(t, PULL / REWIND));
-        gsap.set(q('.s5 .mark .rise > span'), { yPercent: 118 });
-        gsap.set(q('.s5 .scrim'), { autoAlpha: 0 });
+        gsap.set(q('.s5 .mark .rise > span'), { yPercent: 130 });
         call(
           tl,
           () => {
@@ -934,7 +831,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           gsap.set(into, { autoAlpha: 1, zIndex: '' });
           if (out && out !== into) gsap.set(out, { autoAlpha: 0 });
         } else {
-          matchCut(tl, out, into, SHOTS[was].ghost, CUTS[to]);
+          matchCut(tl, out, into, SHOTS[was].ghost);
         }
         const shotTl = gsap.timeline();
         SHOT[to](shotTl);
@@ -953,8 +850,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       }
 
       media(to, !continuous && !reverse);
-      if (!raf) raf = requestAnimationFrame(loop);
-      sound.setMood(MOODS[to]);
+      sound.setIntensity(LEVEL[to]);
       if (opts.instant) {
         // A shot laid out at its hold frame has no sounds.
         sound.scene([]);
@@ -1198,25 +1094,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       jump(i < 0 ? 0 : i, false);
     };
 
-    // Footage plays only in its shot; the light follows it, and rests with it.
-    let raf = 0;
-    let frame = 0;
-    const loop = () => {
-      raf = 0;
-      if (shot !== 1 && shot !== 2 && shot !== 4) return;
-      raf = requestAnimationFrame(loop);
-      frame += 1;
-      if (frame % 3) return;
-      const paint = (v: HTMLVideoElement | null, c: HTMLCanvasElement | null, f: Footage) => {
-        if (!v || !c || v.readyState < 2 || v.paused) return;
-        const k = v.videoWidth / f.size[0];
-        const [x, y, w, h] = f.crop;
-        c.getContext('2d')?.drawImage(v, x * k, y * k, w * k, h * k, 0, 0, c.width, c.height);
-      };
-      if (shot === 4) paint(igVideo.current, spill3.current, FOOTAGE.instagram);
-      else paint(chatVideo.current, spill1.current, FOOTAGE.messenger);
-    };
-
     /* Resizing or rotating re-lays the shot on screen at its hold frame;
        a shot still playing is re-laid once it has played. A phone's browser
        bars coming and going leave the stage (100svh) as it was, so nothing
@@ -1241,8 +1118,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     let st: ScrollTrigger | null = null;
     try {
       measure();
-      seed(spill1.current, FOOTAGE.messenger.glow);
-      seed(spill3.current, FOOTAGE.instagram.glow);
       el.classList.add('is-live');
 
       const linked = shotFromHash();
@@ -1290,7 +1165,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       current?.kill();
       st?.kill();
       obs.kill();
-      cancelAnimationFrame(raf);
       cancelAnimationFrame(praf);
       window.clearTimeout(resizeTimer);
       INTENT.forEach((t) => removeEventListener(t, intent, true));
@@ -1349,8 +1223,11 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
               </div>
             ))}
           </div>
-          <div className="wipe" aria-hidden="true" />
-          <div className="clear at" style={at('clear')} aria-hidden="true" />
+          <svg className="wipe" viewBox="0 0 200 250" aria-hidden="true">
+            <path d={OUTLINE} />
+            <ellipse cx="78" cy="104" rx="10.5" ry="15" />
+            <ellipse cx="122" cy="104" rx="10.5" ry="15" />
+          </svg>
           <div className="g0 at" style={at('g0')}>
             <Ghost label="The Ghostify ghost" />
           </div>
@@ -1384,22 +1261,10 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
 
         {/* Cold open, and the receipt that never arrives. */}
         <div className="layer s1">
-          <canvas
-            className="spill at"
-            style={at('spill1')}
-            ref={spill1}
-            width={6}
-            height={6}
-            aria-hidden="true"
-          />
+          <div className="drift-ghost" aria-hidden="true">
+            <div className="flood" />
+          </div>
           <div className="drift-screen">
-            <img
-              className="reflect at"
-              style={at('reflect')}
-              src={FOOTAGE.messenger.still}
-              alt=""
-              aria-hidden="true"
-            />
             <div className="chat mover at" style={at('chat')}>
               <div className="chat-glow">
                 <Clip
@@ -1409,33 +1274,25 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
                   className="screen"
                   label="A real Messenger chat, read with Ghostify on"
                 />
+                <div className="cast" aria-hidden="true" />
               </div>
             </div>
           </div>
-          <div className="fade" aria-hidden="true" />
           <div className="seen at" style={at('seen')} aria-hidden="true">
-            {Array.from('Seen', (c, i) => (
-              <i key={i}>
-                <b>{c}</b>
-                <em>{c}</em>
-              </i>
-            ))}
+            Seen
           </div>
           <div className="drift-ghost">
             <div className="ghost-rig mover at" style={at('ghost')}>
               <div className="ghost-in">
                 <div className="step">
-                  <div className="trail" />
                   <GhostSilhouette />
                 </div>
               </div>
             </div>
           </div>
-          <div className="haze at" style={at('haze')} aria-hidden="true" />
           <p className="title" aria-hidden="true">
             <Line>You just want to read it.</Line>
           </p>
-          <div className="scrim" aria-hidden="true" />
           <p className="sub">
             <Line>
               You read it. <span className="whole">The Seen stays with you.</span>
@@ -1445,7 +1302,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
 
         {/* The dots. */}
         <div className="layer s2">
-          <Glow at="glow2" src="/media/messenger-typing-glow.webp" />
           <img
             className="typing screen at"
             style={at('typing')}
@@ -1463,7 +1319,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           <div className="lean at" style={at('lean')}>
             <GhostSilhouette rim="left" />
           </div>
-          <div className="scrim" aria-hidden="true" />
           <p className="sub">
             <Line>Type, delete, rethink. No dots.</Line>
           </p>
@@ -1471,23 +1326,14 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
 
         {/* The story. */}
         <div className="layer s3">
-          <canvas
-            className="spill at"
-            style={at('glow3')}
-            ref={spill3}
-            width={12}
-            height={12}
-            aria-hidden="true"
-          />
-          <img
-            className="fb screen at"
-            style={at('fb')}
-            src="/media/facebook-story-soft.webp"
-            alt="A real Facebook story, further back"
-            loading="lazy"
-          />
+          <div className="viewers at" style={at('viewers')} aria-hidden="true">
+            <Line>Viewed by</Line>
+            {['Mia', 'Theo', 'Noor', 'You'].map((name) => (
+              <Line key={name}>{name}</Line>
+            ))}
+          </div>
           <div className="peek at" style={at('peek')}>
-            <Ghost eyes="right" light="cool" />
+            <Ghost eyes="right" tone="ink" />
           </div>
           <Clip
             ref={igVideo}
@@ -1497,8 +1343,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
             style={at('ig')}
             label="A real Instagram story, watched with Ghostify on"
           />
-          <div className="fade" aria-hidden="true" />
-          <div className="scrim" aria-hidden="true" />
           <p className="sub">
             <Line>Watch the story. Your name stays off the list.</Line>
           </p>
@@ -1506,9 +1350,8 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
 
         {/* The switches. */}
         <div className="layer s4">
-          <div className="glow4 at" style={at('glow4')} aria-hidden="true" />
           <div className="peek4 at" style={at('peek4')}>
-            <Ghost eyes="left" />
+            <Ghost eyes="left" tone="ink" />
           </div>
           <div className="popup-slot at" style={at('popup')}>
             <div className="tilt">
@@ -1528,7 +1371,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         {/* The wide. */}
         <div className="layer s5">
           <World />
-          <div className="scrim" aria-hidden="true" />
           <ul className="marks" aria-label="Works on">
             {MARKS.map(([platform, name, x, px]) => (
               <li
@@ -1554,7 +1396,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
               <World decor />
             </div>
           </div>
-          <div className="scrim" aria-hidden="true" />
           <div className="local">
             <p className="local-lines">
               <span className="local-line">No account.</span>{' '}
@@ -1577,7 +1418,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
 
         {/* End card. */}
         <div className="layer s6" id="install">
-          <div className="glow6 at" style={at('glow6')} aria-hidden="true" />
           <div className="end" tabIndex={-1}>
             <div className="end-text">
               <div className="g6">
@@ -1595,7 +1435,6 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         <svg className="cut-rim" viewBox="0 0 200 250" aria-hidden="true">
           <path d={OUTLINE} />
         </svg>
-        <div className="grain" aria-hidden="true" />
         <div className="bar-top" aria-hidden="true" />
         <div className="bar-bottom" aria-hidden="true" />
         <p className="swipe-hint" aria-hidden="true">

@@ -13,10 +13,40 @@
   animation: ghost-float 5s ease-in-out infinite;
 }
 
-.ghost-floor {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ghost-floor 5s ease-in-out infinite;
+/* Flat paper: one fill for the skin, one for the eyes, one for the glint. */
+.ghost {
+  --skin: var(--fg);
+  --eye: var(--bg);
+}
+
+.ghost.is-ink {
+  --skin: var(--bg);
+  --eye: var(--fg);
+}
+
+.ghost-skin,
+.ghost-eye circle {
+  fill: var(--skin);
+}
+
+.ghost-eye ellipse {
+  fill: var(--eye);
+}
+
+.ghost-smile {
+  stroke: var(--eye);
+}
+
+.ghost-silhouette .lit {
+  fill: var(--light);
+}
+
+.ghost-silhouette .dark {
+  fill: var(--bg);
+}
+
+.lit-eyes ellipse {
+  fill: var(--fg);
 }
 
 .ghost-eyes {
@@ -37,13 +67,6 @@
 @keyframes ghost-float {
   50% {
     transform: translateY(-7px);
-  }
-}
-
-@keyframes ghost-floor {
-  50% {
-    transform: scale(0.84);
-    opacity: 0.65;
   }
 }
 
