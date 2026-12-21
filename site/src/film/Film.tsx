@@ -9,11 +9,12 @@ import { Ghost, GhostSilhouette } from '../components/Ghost';
 import { RealPopup, type RealPopupHandle } from '../components/RealPopup';
 import { StoreButtons } from '../components/StoreButtons';
 import { GITHUB_URL, type Store } from '../lib/links';
-import { soundPreferred, type Cue, type FilmSound } from './sound';
+import { soundPreferred, type Cue, type CutVoice, type FilmSound } from './sound';
 import { Stills } from './Stills';
 import { AT, MARKS, MAX_U, SHORT, TALL, at, type Key } from './layout';
 import {
   CONTINUOUS,
+  CUTS,
   COOLDOWN,
   DRAFT,
   EARLY,
@@ -25,6 +26,7 @@ import {
   LAST,
   LIFT,
   MARK_NOTES,
+  MOODS,
   PULL,
   REWIND,
   SHOTS,
@@ -652,15 +654,16 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       },
     ];
 
-    /* How loud and how open the score is in each shot: the wall is quiet,
-       the receipt lands, the typing is near silent, the story breathes, the
-       wide swells, the end card resolves. */
-    const LEVEL = [0.1, 0.25, 0.9, 0.12, 0.45, 0.35, 0.8, 0.35, 0.25];
-
     /* ---------- The ghost match cut ----------
        The outgoing shot holds; the ghost silhouette grows into a mask with
        the next shot already playing inside it, then opens past the frame. */
-    const matchCut = (tl: TL, out: HTMLElement, into: HTMLElement, anchor: string) => {
+    const matchCut = (
+      tl: TL,
+      out: HTMLElement,
+      into: HTMLElement,
+      anchor: string,
+      voice: CutVoice,
+    ) => {
       const W = stage.clientWidth;
       const H = stage.clientHeight;
       const sr = stage.getBoundingClientRect();
@@ -718,7 +721,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         0.76,
       );
       // The rush peaks as the mask's edge passes the frame's.
-      sfx(0, (t) => sound.whoosh(t, 0.68));
+      sfx(0, (t) => sound.whoosh(t, 0.68, voice));
     };
 
     /* ---------- The way back ----------
@@ -860,7 +863,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           gsap.set(into, { autoAlpha: 1, zIndex: '' });
           if (out && out !== into) gsap.set(out, { autoAlpha: 0 });
         } else {
-          matchCut(tl, out, into, SHOTS[was].ghost);
+          matchCut(tl, out, into, SHOTS[was].ghost, CUTS[to]);
         }
         const shotTl = gsap.timeline();
         SHOT[to](shotTl);
@@ -880,7 +883,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
 
       media(to, !continuous && !reverse);
       if (!raf) raf = requestAnimationFrame(loop);
-      sound.setIntensity(LEVEL[to]);
+      sound.setMood(MOODS[to]);
       if (opts.instant) {
         // A shot laid out at its hold frame has no sounds.
         sound.scene([]);
