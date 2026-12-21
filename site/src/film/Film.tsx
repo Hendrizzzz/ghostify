@@ -1,7 +1,14 @@
 import { gsap } from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type RefObject,
+} from 'react';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { formatStatusDate, getStatusCredit } from '../app/statusData';
 import { Clip, FOOTAGE, primeClip, runClip } from './Clip';
@@ -39,7 +46,7 @@ import {
   shotFromHash,
 } from './shots';
 import { OUTLINE, ghostPath } from './ghostPath';
-import { Line, Speaker, Strike, World } from './parts';
+import { Line, Strike, World } from './parts';
 
 gsap.registerPlugin(ScrollTrigger, Observer);
 
@@ -57,7 +64,13 @@ gsap.registerPlugin(ScrollTrigger, Observer);
 
 const STATUS_CREDIT = getStatusCredit();
 
-type Props = { stores: Store[]; sound: FilmSound; base: string };
+type Props = {
+  stores: Store[];
+  sound: FilmSound;
+  base: string;
+  /* Filled in while the film is on screen: lets the header play it. */
+  play: RefObject<(() => void) | null>;
+};
 
 /* Reduced motion, or a window too small to hold the opener (a high zoom, a
    tiny screen), gets the still frames, which scroll like any page. */
@@ -83,7 +96,7 @@ export function Film(props: Props) {
   );
 }
 
-function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void }) {
+function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => void }) {
   const root = useRef<HTMLElement>(null);
   const said = useRef<HTMLParagraphElement>(null);
   const fail = useRef(onStill);
@@ -986,8 +999,10 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     };
 
     api.current = {
+      // Asked for by name, so it plays with sound even if it was muted before.
       start: () => {
-        ensureSound();
+        soundAsked = true;
+        sound.enable();
         start();
       },
       jump: (i) => {
@@ -998,6 +1013,10 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         ensureSound();
         skip();
       },
+    };
+
+    play.current = () => {
+      if (locked && scrollY < 4) start();
     };
 
     const isWheel = (e: Event | undefined) => e?.type === 'wheel';
@@ -1067,6 +1086,12 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
     };
     const onPointerUp = (e: PointerEvent) => {
       if (e.pointerType === 'touch') press(e);
+    };
+
+    /* Some browsers unlock audio only once the click completes, after the press
+       that began the film: ask again then. */
+    const onClick = (e: globalThis.MouseEvent) => {
+      if (started && !excluded(e.target)) ensureSound();
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -1178,6 +1203,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       addEventListener('pointerdown', onPointerDown, true);
       addEventListener('pointerup', onPointerUp, true);
       addEventListener('touchend', press, true);
+      addEventListener('click', onClick, true);
       addEventListener('keydown', onKey);
       addEventListener('scroll', onScroll, { passive: true });
       addEventListener('focusin', onFocusIn);
@@ -1199,6 +1225,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       removeEventListener('pointerdown', onPointerDown, true);
       removeEventListener('pointerup', onPointerUp, true);
       removeEventListener('touchend', press, true);
+      removeEventListener('click', onClick, true);
       removeEventListener('keydown', onKey);
       removeEventListener('scroll', onScroll);
       removeEventListener('focusin', onFocusIn);
@@ -1208,8 +1235,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
       runClip(igVideo.current, false);
       el.classList.remove('is-live', 'is-locked', 'is-started');
       api.current = null;
+      play.current = null;
     };
-  }, [sound]);
+  }, [sound, play]);
 
   const onTick = (i: number) => (e: MouseEvent<HTMLAnchorElement>) => {
     if (!api.current) return;
@@ -1267,17 +1295,11 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
             </div>
             <StoreButtons stores={stores} />
             <div className="begin">
-              <button
-                type="button"
-                className="begin-press"
-                aria-label="Begin the film, with sound"
-                onClick={() => api.current?.start()}
-              >
-                <span className="begin-glyph">
-                  <Speaker />
-                </span>
-                <span className="on-mouse">Press anywhere to begin</span>
-                <span className="on-touch">Tap anywhere to begin</span>
+              <button type="button" className="begin-press" onClick={() => api.current?.start()}>
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M2 0.8 13 7 2 13.2Z" fill="currentColor" />
+                </svg>
+                Play with sound
               </button>
             </div>
           </div>

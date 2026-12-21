@@ -129,7 +129,7 @@ links, and `styles/` the stylesheets.
   list and its timings are in `film/shots.ts`, canvas positions in
   `film/layout.ts`, the match cut's ghost outline in `film/ghostPath.ts`, and
   the small pieces the shots share in `film/parts.tsx`.
-- Shot order: opener ("Press anywhere to begin") → cold open → receipt →
+- Shot order: opener ("Play with sound") → cold open → receipt →
   typing (a reply typed in the dark and erased, then "They see nothing.") → story → switches → wide
   (official platform marks) → privacy (the screens go dark
   one by one) → end card.
@@ -139,7 +139,8 @@ links, and `styles/` the stylesheets.
 - `film/sound.ts` — procedural Web Audio score, no audio files. On by default,
   but only starts on a real user activation (press, key, tap); it never claims
   to be on before the context is running. Muting is remembered in
-  localStorage. Every effect is a cue on its shot's timeline (`sfx(at, …)` in
+  localStorage. The header's button shows only what can be heard, so one press
+  always does what it looks like; on the opener it also plays the film. Every effect is a cue on its shot's timeline (`sfx(at, …)` in
   `film/Film.tsx`); the shot's cues are scheduled on the audio clock when it
   starts, so a sound lands on the frame it belongs to. A shot cut short drops
   its sounds; one that played out lets its tail ring under the next cut.

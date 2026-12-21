@@ -217,43 +217,28 @@
 
 .begin-press {
   display: inline-flex;
-  min-height: 44px;
+  min-height: max(48px, calc(52 * var(--u)));
   align-items: center;
   gap: 12px;
-  padding: 0;
+  padding: 0 24px 0 20px;
   border: 0;
-  background: none;
+  border-radius: 999px;
+  background: var(--light);
   color: var(--bg);
   font: inherit;
-  font-size: 17px;
-  font-weight: 500;
+  font-size: max(16px, calc(17 * var(--u)));
+  font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
-  animation: breathe 3.2s ease-in-out infinite;
+  transition: background-color 150ms ease;
 }
 
-.begin-glyph {
-  display: inline-flex;
+.begin-press:hover {
+  background: #b9a8ff;
 }
 
-@keyframes breathe {
-  50% {
-    opacity: 0.75;
-  }
-}
-
-.on-touch {
-  display: none;
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .on-mouse {
-    display: none !important;
-  }
-
-  .on-touch {
-    display: inline;
-  }
+.site .begin-press:focus-visible {
+  outline-color: var(--bg);
 }
 
 .film.is-started .begin {

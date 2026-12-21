@@ -140,7 +140,11 @@
   }
 
   .hero {
-    gap: 5px;
+    gap: 3px;
+  }
+
+  .begin-press {
+    min-height: 44px;
   }
 }
 
