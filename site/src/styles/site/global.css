@@ -11,7 +11,7 @@
   --line: rgba(244, 241, 234, 0.12);
   --violet: #aa98ee;
   /* The film's one colour: the light that gives you away. Always flat. */
-  --light: #ffd83d;
+  --light: var(--violet);
   --ok: #4fb487;
   --review: #e0a63a;
   --issue: #e2725b;

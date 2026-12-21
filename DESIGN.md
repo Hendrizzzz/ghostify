@@ -9,8 +9,8 @@ update it deliberately when replacing parts.
 
 - **Identity:** a quiet ghost — privacy that recedes. Friendly, calm, honest.
 - **Palette:** both surfaces are dark-first. Site ink `#050506` / `#070607`,
-  text `#f4f1ea`, popup violet `#aa98ee` / `#b9a8ff` / `#8873cf`. The film adds
-  one flat colour, the light `#ffd83d`. Status ok
+  text `#f4f1ea`, violet `#aa98ee` / `#b9a8ff` / `#8873cf`. The film uses
+  the first, flat, as its one colour (`--light`). Status ok
   `#4fb487`, review `#e0a63a`, issue `#e2725b` are reserved for verification
   semantics; never decorative.
 - **Type:** the system UI stack only (`-apple-system`, Segoe UI Variable,
@@ -168,8 +168,12 @@ links, and `styles/` the stylesheets.
 - Colour carries the story. The light `--light` is being seen; the dark is the
   ghost's. In the receipt the light floods the frame, Seen is set in the dark's
   own colour so it reads only where there is light, and the ghost's lunge takes
-  both away. The story and the end card sit in the light, the switches on
-  paper, everything else in the dark. Do not add a second accent.
+  both away. The story and the end card sit in the light, the opener and the
+  switches on paper, everything else in the dark. Do not add a second accent.
+- Drawn like manga ink: on paper and in the light the ghost is solid black with
+  white eyes. The opener's ink ghost grows into the dark of the cold open, and
+  the hit holds one impact frame (strokes on paper) before the lunge. That
+  frame is the film's only flash; keep it to one.
 - The header and the foot of the frame are solid bands of dark, so the controls
   never sit on a bright shot.
 - No dots or boxes in the film: no keycap hints, chips, cards, dot separators,

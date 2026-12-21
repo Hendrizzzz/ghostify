@@ -107,6 +107,8 @@ export const FLICKER_TIME = 1;
 export const LIFT = 0.55;
 export const HIT = 1.8;
 export const PASS = 0.95;
+/* How long the impact frame holds before the lunge (s). */
+export const STOP = 0.12;
 /* Privacy: how long the camera takes to pull back from the wide (s). */
 export const PULL = 1.4;
 /* Privacy: when each screen goes dark, a line rising as it does (s). */

@@ -31,6 +31,7 @@ import {
   PULL,
   REWIND,
   SHOTS,
+  STOP,
   SWITCH_COUNT,
   TYPED,
   WALL_OFFSETS,
@@ -38,7 +39,7 @@ import {
   shotFromHash,
 } from './shots';
 import { OUTLINE, ghostPath } from './ghostPath';
-import { Line, Speaker, World } from './parts';
+import { Line, Speaker, Strike, World } from './parts';
 
 gsap.registerPlugin(ScrollTrigger, Observer);
 
@@ -293,8 +294,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
         gsap.set(q('.s1 .ghost-rig'), from('ghost', 'ghostFar'));
         gsap.set(q('.seen'), { autoAlpha: 0 });
         gsap.set(q('.flood'), { x: W });
+        gsap.set(q('.strike'), { autoAlpha: 0 });
         gsap.set(q('.s1 .cast'), { opacity: 1 });
-        gsap.set(q('.s1 .step'), { x: 0, rotation: 0 });
+        gsap.set(q('.s1 .step'), { x: 0, rotation: 0, scaleX: 1 });
         gsap.set(q('.s1 .sub .rise > span'), { yPercent: 130 });
         const spark = 0.55;
         tl.fromTo(
@@ -383,10 +385,22 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           { rotation: -7, duration: 0.3, ease: 'power2.out' },
           HIT - 0.3,
         );
-        tl.fromTo(q('.s1 .step'), { x: 0 }, { x: travel, ...lunge }, HIT);
-        tl.to(q('.flood'), { x: edge + travel, ...lunge }, HIT);
-        tl.to(q('.s1 .step'), { rotation: 9, duration: 0.14, ease: 'power2.out' }, HIT);
-        tl.to(q('.s1 .step'), { rotation: 0, duration: 0.9, ease: 'power3.out' }, HIT + 0.14);
+        // The hit lands on one frozen impact frame; then it is already gone,
+        // stretched along its own path.
+        const go = HIT + STOP;
+        tl.fromTo(q('.strike'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001 }, HIT);
+        tl.to(q('.strike'), { autoAlpha: 0, duration: 0.001 }, go);
+        tl.fromTo(q('.s1 .step'), { x: 0 }, { x: travel, ...lunge }, go);
+        tl.to(q('.flood'), { x: edge + travel, ...lunge }, go);
+        tl.fromTo(
+          q('.s1 .step'),
+          { scaleX: 1 },
+          { scaleX: 1.3, duration: 0.09, ease: 'power2.out' },
+          go,
+        );
+        tl.to(q('.s1 .step'), { scaleX: 1, duration: 0.5, ease: 'power3.out' }, go + 0.09);
+        tl.to(q('.s1 .step'), { rotation: 9, duration: 0.14, ease: 'power2.out' }, go);
+        tl.to(q('.s1 .step'), { rotation: 0, duration: 0.9, ease: 'power3.out' }, go + 0.14);
         sfx(HIT, (t) => sound.impact(t));
         subtitle(tl, '.s1', HIT + 0.45);
       },
@@ -832,6 +846,9 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
           if (out && out !== into) gsap.set(out, { autoAlpha: 0 });
         } else {
           matchCut(tl, out, into, SHOTS[was].ghost);
+          // The opener's ink ghost is itself what grows into the dark: its
+          // place is taken by the cut from the first frame.
+          if (was === 0) gsap.set(q('.g0'), { autoAlpha: 0 });
         }
         const shotTl = gsap.timeline();
         SHOT[to](shotTl);
@@ -1229,7 +1246,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
             <ellipse cx="122" cy="104" rx="10.5" ry="15" />
           </svg>
           <div className="g0 at" style={at('g0')}>
-            <Ghost label="The Ghostify ghost" />
+            <Ghost tone="ink" label="The Ghostify ghost" />
           </div>
           <div className="hero">
             <div className="hero-text">
@@ -1278,6 +1295,7 @@ function Reel({ stores, sound, base, onStill }: Props & { onStill: () => void })
               </div>
             </div>
           </div>
+          <Strike />
           <div className="seen at" style={at('seen')} aria-hidden="true">
             Seen
           </div>
