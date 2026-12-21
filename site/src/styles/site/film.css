@@ -206,9 +206,9 @@
   justify-content: center;
 }
 
-/* The ghost is the way in: press it and it takes you into the dark. The word
-   sits where its mouth would be. Under the pointer it leans in, wide-eyed,
-   with the light catching its edge. */
+/* The ghost is the way in: press it and it takes you into the dark. Nothing is
+   written on it. Every few seconds light slips past its edge and its eyes
+   widen; under the pointer it leans in and stays that way. */
 .enter {
   display: block;
   width: 100%;
@@ -221,33 +221,59 @@
   transition: transform 500ms var(--ease);
 }
 
-.enter-word,
-.enter-note {
-  fill: var(--fg);
-  font-family: var(--sys);
-  text-anchor: middle;
-}
-
-.enter-word {
-  font-size: 27px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  transition: fill 200ms ease;
-}
-
-.enter-note {
-  fill: var(--light);
-  font-size: 9.5px;
-  font-weight: 600;
-}
-
 .enter .ghost-lit {
   fill: var(--light);
   transition: transform 400ms var(--ease);
+  animation: beckon-light 6s var(--ease) 2.4s infinite;
 }
 
 .enter .ghost-eye ellipse {
   transition: ry 300ms var(--ease);
+  animation: beckon-eyes 6s var(--ease) 2.4s infinite;
+}
+
+.is-found .enter .ghost-lit,
+.is-found .enter .ghost-eye ellipse,
+.enter:focus-visible .ghost-lit {
+  animation: none;
+}
+
+@keyframes beckon-light {
+  0%,
+  30%,
+  100% {
+    transform: none;
+  }
+  10%,
+  20% {
+    transform: translate(6px, -3px);
+  }
+}
+
+@keyframes beckon-eyes {
+  0%,
+  30%,
+  100% {
+    ry: 15px;
+  }
+  10%,
+  20% {
+    ry: 18px;
+  }
+}
+
+/* One quiet line, away from the ghost, until the pointer first finds it. */
+.hint {
+  margin-top: max(2px, calc(6 * var(--u)));
+  transition: opacity 500ms ease;
+}
+
+.hint p {
+  font-size: max(14px, calc(15 * var(--u)));
+}
+
+.is-found .hint {
+  opacity: 0;
 }
 
 .enter:focus-visible .ghost-lit {
@@ -270,10 +296,6 @@
 
   .enter:hover .ghost-eye ellipse {
     ry: 18px;
-  }
-
-  .enter:hover .enter-word {
-    fill: var(--light);
   }
 }
 

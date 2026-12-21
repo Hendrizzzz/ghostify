@@ -139,6 +139,13 @@
   }
 }
 
+/* The shortest phones have no room for the hint; the ghost still beckons. */
+@media (max-height: 599px) and (max-aspect-ratio: 1/1) {
+  .hint {
+    display: none;
+  }
+}
+
 /* Large, high screens (a 27" 1440p, 4K) see the same picture as a 1080p one,
    only larger: the header and the film's controls grow with it. */
 @media (min-width: 2400px) and (min-height: 1300px) and (min-aspect-ratio: 1/1) {

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 
 /* The Ghostify mascot as vector art, built on the brand mark's proportions.
    Vector edges stay exact at any size, and the motion (hem ripple, float,
@@ -38,11 +38,9 @@ type Props = {
      happy: eyes closed in two soft arcs. */
   eyes?: 'follow' | 'left' | 'right' | 'happy';
   label?: string;
-  /* Drawn on the body, in its 200 × 250 box, and floating with it. */
-  children?: ReactNode;
 };
 
-export function Ghost({ className, still, eyes = 'follow', label, children }: Props) {
+export function Ghost({ className, still, eyes = 'follow', label }: Props) {
   const ripple = !still && (
     <animate
       attributeName="d"
@@ -83,7 +81,6 @@ export function Ghost({ className, still, eyes = 'follow', label, children }: Pr
             ))}
           </g>
         )}
-        {children}
       </g>
     </svg>
   );

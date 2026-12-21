@@ -1296,16 +1296,13 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
               type="button"
               className="enter"
               aria-label="Enter the film, with sound"
+              // Found: the hint and the beckoning have done their job.
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') root.current?.classList.add('is-found');
+              }}
               onClick={() => api.current?.start()}
             >
-              <Ghost>
-                <text className="enter-word" x="100" y="163">
-                  Enter
-                </text>
-                <text className="enter-note" x="100" y="180">
-                  with sound
-                </text>
-              </Ghost>
+              <Ghost />
             </button>
           </div>
           <div className="hero">
@@ -1319,6 +1316,9 @@ function Reel({ stores, sound, base, play, onStill }: Props & { onStill: () => v
               </p>
             </div>
             <StoreButtons stores={stores} />
+            <div className="hint" aria-hidden="true">
+              <p>Press the ghost to go in. Sound on.</p>
+            </div>
           </div>
         </div>
 
