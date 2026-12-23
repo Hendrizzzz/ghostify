@@ -4162,6 +4162,25 @@
     markGhostifyHook("xhr.hooked", { ok: true });
   }
 
+  // src/platforms/focus-signals.js
+  function emitNativeFocusSignals() {
+    dispatchEventSafe(window, "focus");
+    dispatchEventSafe(document, "visibilitychange");
+    dispatchEventSafe(document, "webkitvisibilitychange");
+    dispatchEventSafe(document, "focusin");
+  }
+  function dispatchEventSafe(target, type) {
+    try {
+      if (!target || typeof target.dispatchEvent !== "function") return;
+      const event = typeof Event === "function" ? new Event(type, {
+        bubbles: type === "focusin",
+        cancelable: false
+      }) : { type, target };
+      target.dispatchEvent(event);
+    } catch (e) {
+    }
+  }
+
   // src/platforms/facebook.js
   var REQUEST_NATIVE_GRACE_MS = 15e3;
   var ROOT_NATIVE_GRACE_MS = 15e3;
@@ -4237,23 +4256,6 @@
   }
   function hasRecentPopoverLoadIntent() {
     return Number(window.__GHOSTIFY_FACEBOOK_POPOVER_LOAD_UNTIL__ || 0) > Date.now();
-  }
-  function emitNativeFocusSignals() {
-    dispatchEventSafe(window, "focus");
-    dispatchEventSafe(document, "visibilitychange");
-    dispatchEventSafe(document, "webkitvisibilitychange");
-    dispatchEventSafe(document, "focusin");
-  }
-  function dispatchEventSafe(target, type) {
-    try {
-      if (!target || typeof target.dispatchEvent !== "function") return;
-      const event = typeof Event === "function" ? new Event(type, {
-        bubbles: type === "focusin",
-        cancelable: false
-      }) : { type, target };
-      target.dispatchEvent(event);
-    } catch (e) {
-    }
   }
   function isFacebookMessageRequestNavigationTarget(target) {
     const element = getClosestRequestElement(target);
@@ -4433,30 +4435,13 @@
   function activateRequestNativeGrace2(until) {
     window.__GHOSTIFY_MESSAGE_REQUEST_FOCUS_UNTIL__ = until;
     window.__GHOSTIFY_MESSAGE_REQUEST_NATIVE_UNTIL__ = until;
-    emitNativeFocusSignals2();
+    emitNativeFocusSignals();
   }
   function hasRecentMessageRequestIntent2() {
     return Math.max(
       Number(window.__GHOSTIFY_MESSAGE_REQUEST_FOCUS_UNTIL__ || 0),
       Number(window.__GHOSTIFY_MESSAGE_REQUEST_NATIVE_UNTIL__ || 0)
     ) > Date.now();
-  }
-  function emitNativeFocusSignals2() {
-    dispatchEventSafe2(window, "focus");
-    dispatchEventSafe2(document, "visibilitychange");
-    dispatchEventSafe2(document, "webkitvisibilitychange");
-    dispatchEventSafe2(document, "focusin");
-  }
-  function dispatchEventSafe2(target, type) {
-    try {
-      if (!target || typeof target.dispatchEvent !== "function") return;
-      const event = typeof Event === "function" ? new Event(type, {
-        bubbles: type === "focusin",
-        cancelable: false
-      }) : { type, target };
-      target.dispatchEvent(event);
-    } catch (e) {
-    }
   }
   function isMessageRequestNavigationTarget(target) {
     const element = getClosestRequestElement2(target);
@@ -4506,6 +4491,7 @@
     "focusin",
     "focusout"
   ];
+  var nativeHasFocus = () => false;
   function shouldSpoofVisibility() {
     if (isMessengerDotCom || isFacebookMessengerProxy) {
       const state = getMessengerSpoofState();
@@ -4525,6 +4511,7 @@
     if (window.__GHOSTIFY_VISIBILITY_HOOKED__) return;
     window.__GHOSTIFY_VISIBILITY_HOOKED__ = true;
     const originalHasFocus = document.hasFocus.bind(document);
+    nativeHasFocus = originalHasFocus;
     const originalVisibilityState = getPropertyDescriptor("visibilityState");
     const originalHidden = getPropertyDescriptor("hidden");
     const originalAddEventListener = EventTarget.prototype.addEventListener;
@@ -4571,6 +4558,12 @@
         options
       );
     };
+  }
+  function applyAndReleaseFocus(applyChange) {
+    const wasSpoofed = Boolean(shouldSpoofVisibility());
+    applyChange();
+    if (!wasSpoofed || shouldSpoofVisibility() || !nativeHasFocus()) return;
+    emitNativeFocusSignals();
   }
   function getPropertyDescriptor(prop) {
     let proto = Document.prototype;
@@ -4647,15 +4640,15 @@
       if (event.data.type === "GHOSTIFY_CONFIG_UPDATE") {
         const CONFIG = event.data.config;
         updatePatterns(CONFIG == null ? void 0 : CONFIG.patterns);
-        updateKillSwitch(CONFIG == null ? void 0 : CONFIG.killSwitch);
+        applyAndReleaseFocus(() => updateKillSwitch(CONFIG == null ? void 0 : CONFIG.killSwitch));
       }
       if (event.data.type === "GHOSTIFY_RUNTIME_STATE") {
-        applyRuntimeState(event.data);
+        applyAndReleaseFocus(() => applyRuntimeState(event.data));
       }
       if (event.data.type === "GHOSTIFY_SETTINGS_UPDATE") {
         const settings = normalizeSettings(event.data.settings);
         if (settings) {
-          Object.assign(SETTINGS, settings);
+          applyAndReleaseFocus(() => Object.assign(SETTINGS, settings));
           markSettingsReady();
           traceMessengerHealth("settings.update", {
             msgSeen: SETTINGS.msgSeen,

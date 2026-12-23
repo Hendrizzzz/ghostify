@@ -4,6 +4,7 @@ import {
     isMessengerDotCom,
     isKilled,
 } from "../config.js";
+import { emitNativeFocusSignals } from "./focus-signals.js";
 
 const REQUEST_NATIVE_GRACE_MS = 15000;
 
@@ -56,27 +57,6 @@ function hasRecentMessageRequestIntent() {
             Number(window.__GHOSTIFY_MESSAGE_REQUEST_NATIVE_UNTIL__ || 0),
         ) > Date.now()
     );
-}
-
-function emitNativeFocusSignals() {
-    dispatchEventSafe(window, "focus");
-    dispatchEventSafe(document, "visibilitychange");
-    dispatchEventSafe(document, "webkitvisibilitychange");
-    dispatchEventSafe(document, "focusin");
-}
-
-function dispatchEventSafe(target, type) {
-    try {
-        if (!target || typeof target.dispatchEvent !== "function") return;
-        const event =
-            typeof Event === "function"
-                ? new Event(type, {
-                      bubbles: type === "focusin",
-                      cancelable: false,
-                  })
-                : { type, target };
-        target.dispatchEvent(event);
-    } catch (e) {}
 }
 
 function isMessageRequestNavigationTarget(target) {

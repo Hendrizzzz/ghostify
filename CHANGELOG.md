@@ -49,6 +49,8 @@ grouped by version, with the most recent changes first.
   temporarily fails to restore privacy rules.
 - Improved handling of messages sent with attachments and bundled read
   receipts. Ghostify preserves more of the site's request settings.
+- Fixed Seen and Story Views sometimes staying hidden after you pause Ghostify
+  or turn a switch off, until you left the tab and came back.
 
 ### Known limitations
 
