@@ -1061,12 +1061,12 @@ withFixture((fixtureRoot) => {
     const { manifest } = readManifest(fixtureRoot);
     assert.deepStrictEqual(
         [...manifest.permissions].sort(),
-        ["alarms", "contextMenus", "declarativeNetRequest", "storage"],
-        "the 2.3.0 permission set is exactly these four",
+        ["contextMenus", "declarativeNetRequest", "storage"],
+        "the 2.3.0 permission set is exactly these three",
     );
 });
 
-for (const permission of ["alarms", "contextMenus"]) {
+for (const permission of ["contextMenus"]) {
     withFixture((fixtureRoot) => {
         const { manifestPath, manifest } = readManifest(fixtureRoot);
         manifest.permissions = manifest.permissions.filter(

@@ -19,10 +19,6 @@ import { syncDynamicPrivacyRules } from "./rules.js";
 export const PAUSE_BADGE_TEXT = "II";
 export const PAUSE_BADGE_COLOR = "#6b7280";
 
-// Earlier builds ended timed pauses with this alarm. It is cleared once so an
-// old alarm cannot linger after an update.
-const LEGACY_PAUSE_ALARM_NAME = "ghostify-pause-end";
-
 export function createPauseController(options = {}) {
     const now = options.now || (() => Date.now());
     let chain = Promise.resolve();
@@ -39,11 +35,6 @@ export function createPauseController(options = {}) {
                 }),
             );
         }
-    }
-
-    function clearLegacyAlarm() {
-        if (!chrome.alarms || !chrome.alarms.clear) return;
-        safe(() => chrome.alarms.clear(LEGACY_PAUSE_ALARM_NAME));
     }
 
     // Reads the key again and removes it only if it is still not a valid
@@ -86,7 +77,6 @@ export function createPauseController(options = {}) {
         }
         try {
             syncBadge(pause);
-            clearLegacyAlarm();
         } catch (e) {}
         return pause;
     }

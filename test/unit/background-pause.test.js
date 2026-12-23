@@ -7,7 +7,6 @@ const { createPauseController, PAUSE_BADGE_COLOR, PAUSE_BADGE_TEXT } =
     loadSrcModule("src/background/pause.js");
 
 const HOUR = 60 * 60 * 1000;
-const LEGACY_ALARM = "ghostify-pause-end";
 const PAUSE_KEY = "ghostifyPause";
 const VALID_PAUSE = { v: 2, paused: true, startedAt: 1, source: "popup" };
 const LEGACY_TIMED_PAUSE = {
@@ -111,7 +110,6 @@ async function testLegacyTimedPauseIsNotPausedAndIsRemoved() {
     const chrome = makeChrome({
         storage: { [PAUSE_KEY]: LEGACY_TIMED_PAUSE },
     });
-    chrome.log.alarms.set(LEGACY_ALARM, { when: LEGACY_TIMED_PAUSE.until });
     install(chrome);
     startCoreBackground({});
     await settle();
@@ -129,11 +127,6 @@ async function testLegacyTimedPauseIsNotPausedAndIsRemoved() {
         "legacy key is removed",
     );
     assert.strictEqual(chrome.log.badge.text, "");
-    assert.strictEqual(
-        chrome.log.alarms.has(LEGACY_ALARM),
-        false,
-        "the old pause-end alarm is cleared",
-    );
     assert.deepStrictEqual(alarmsCreated(chrome), []);
 
     // The same through install (an update) and the browser's startup event.
@@ -389,9 +382,6 @@ async function testMissingOptionalApisAreTolerated() {
 async function testFailingApisDoNotBlockTheRest() {
     const chrome = makeChrome({});
     chrome.declarativeNetRequest.fail = true;
-    chrome.alarms.clear = () => {
-        throw new Error("alarms exploded");
-    };
     chrome.action.setBadgeText = () => Promise.reject(new Error("badge"));
     install(chrome);
     startCoreBackground({});

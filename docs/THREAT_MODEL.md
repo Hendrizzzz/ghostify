@@ -26,9 +26,9 @@ as secret from the page that already owns and renders that content.
 
 The background service worker, popup, isolated content script, extension
 storage, and `declarativeNetRequest` API are privileged extension surfaces.
-Only `storage`, `declarativeNetRequest`, `alarms`, and `contextMenus`
-permissions are declared. `alarms` is used only by the store edition of Pro
-and `contextMenus` adds the toolbar pause menu; neither reads page content. Host access is limited to
+Only `storage`, `declarativeNetRequest`, and `contextMenus` permissions are
+declared. `contextMenus` adds the toolbar pause menu and reads no page content.
+The store edition of Pro adds its own permissions. Host access is limited to
 the supported Meta domains, the Messenger proxy host, and the Ghostify status
 host.
 

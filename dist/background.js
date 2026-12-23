@@ -211,7 +211,6 @@
   // src/background/pause.js
   var PAUSE_BADGE_TEXT = "II";
   var PAUSE_BADGE_COLOR = "#6b7280";
-  var LEGACY_PAUSE_ALARM_NAME = "ghostify-pause-end";
   function createPauseController(options = {}) {
     const now = options.now || (() => Date.now());
     let chain = Promise.resolve();
@@ -227,10 +226,6 @@
           })
         );
       }
-    }
-    function clearLegacyAlarm() {
-      if (!chrome.alarms || !chrome.alarms.clear) return;
-      safe(() => chrome.alarms.clear(LEGACY_PAUSE_ALARM_NAME));
     }
     async function removeIfStillStale() {
       const again = await storageGet([PAUSE_STORAGE_KEY]);
@@ -264,7 +259,6 @@
       }
       try {
         syncBadge(pause);
-        clearLegacyAlarm();
       } catch (e) {
       }
       return pause;
