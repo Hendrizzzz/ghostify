@@ -41,7 +41,7 @@ Controls include:
 • Hide typing indicators
 • Hide supported story-view signals
 
-The popup includes automatic seasonal looks, an optional quiet sound toggle that is off by default, and a Help & feedback menu with GitHub and copyable email options. The opening seasonal animation plays at most once per local day and respects reduced motion.
+The popup includes a pause that lasts until you resume, automatic seasonal colors, an optional quiet sound toggle that is off by default, and a Help & feedback menu with GitHub and copyable email options.
 
 Ghostify runs inside Firefox and stores preferences locally. It does not require a Ghostify account or ask for your social-media passwords. Privacy patterns ship with the extension; no remote code or remote blocking configuration is loaded.
 
@@ -75,8 +75,6 @@ content, identifiers, or interaction analytics.
 storage: Saves Ghostify privacy-control preferences and bundled configuration locally in Firefox.
 
 declarativeNetRequest: Registers local dynamic rules that block supported privacy-signal requests. Rules and decisions remain in Firefox.
-
-alarms: Not used by this free edition at run time. It is declared for the store edition of Ghostify Pro, which schedules its license and fix feed checks with it. Alarms hold only timing information.
 
 contextMenus: Adds the Ghostify toolbar-button menu (pause and resume). Nothing is added to web pages.
 
@@ -116,9 +114,9 @@ Third-party build library:
 Source: https://github.com/evanw/esbuild
 npm package: https://www.npmjs.com/package/esbuild
 
-Version 2.1.0 fixes Facebook group-chat sends getting stuck while Hide Seen is enabled by suppressing read-receipt tasks before they enter the local send queue. It also adds date-driven popup themes, an opening animation limited to once per local day, optional synthesized Web Audio sound (off by default), and a Help & feedback menu with a copyable email address. These popup features use local preferences and add no permissions, remote code, analytics, or downloaded audio.
+Version 2.3.0 redesigns the popup, adds a pause that lasts until the user resumes it (popup button, toolbar menu, and Alt+Shift+G where the browser supports them), and adds Spanish, Brazilian Portuguese, and Indonesian text. It also improves read-receipt filtering for batched and multipart requests and stops the popup from saving over settings it could not read. The contextMenus permission is new and only adds the toolbar pause menu. After the user has opened the popup at least 5 times over at least 7 days, it may ask once whether Ghostify is working well and link to the store page. That count stays on the device. This version adds no remote code, analytics, or downloaded audio.
 
-The extension requests storage, declarativeNetRequest, alarms, contextMenus, host access for supported Instagram, Facebook, Messenger, and Facebook Messenger proxy surfaces, and ghostify-extension.vercel.app access for the display-only public status JSON. Privacy matching and settings remain local. The privileged status request uses no credentials, custom headers, query parameters, or body and sends no extension settings, tab URLs, messages, or social-media activity. It does not load remote code or remote privacy configuration. External status, homepage, and GitHub links open only after a user activates them.
+The extension requests storage, declarativeNetRequest, contextMenus, host access for supported Instagram, Facebook, Messenger, and Facebook Messenger proxy surfaces, and ghostify-extension.vercel.app access for the display-only public status JSON. Privacy matching and settings remain local. The privileged status request uses no credentials, custom headers, query parameters, or body and sends no extension settings, tab URLs, messages, or social-media activity. It does not load remote code or remote privacy configuration. External status, homepage, and GitHub links open only after a user activates them.
 
 Functional test outline:
 1. Install on Firefox desktop 140 or later, or Firefox for Android 142 or later.

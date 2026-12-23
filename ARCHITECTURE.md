@@ -70,8 +70,8 @@ Firefox manifests are never maintained by hand.
 Important manifest properties:
 
 - `manifest_version: 3`
-- Permissions: `storage`, `declarativeNetRequest`, `alarms`, and
-  `contextMenus` (the last two serve the pause timer and the toolbar menu),
+- Permissions: `storage`, `declarativeNetRequest`, and `contextMenus` (the
+  toolbar pause menu),
   plus one `commands` entry, `toggle-pause` (`Alt+Shift+G`)
 - Host permissions for Instagram, Messenger, Facebook, and `www.fbsbx.com`.
   The `www.fbsbx.com` match is broader than the MAW proxy path, so runtime

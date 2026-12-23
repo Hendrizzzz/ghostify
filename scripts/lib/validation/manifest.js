@@ -12,12 +12,11 @@ const {
     stableJson,
 } = require("./assertions");
 
-// `alarms` and `contextMenus` show no install warning in Chromium browsers;
-// the pause timer and the toolbar menu use them.
+// `contextMenus` adds the toolbar pause menu and shows no install warning in
+// Chromium browsers. The Pro build adds its own permissions, such as `alarms`.
 const ALLOWED_PERMISSIONS = [
     "storage",
     "declarativeNetRequest",
-    "alarms",
     "contextMenus",
 ];
 

@@ -37,10 +37,9 @@ grouped by version, with the most recent changes first.
   Instagram in one column and Facebook and Messenger in the other.
 - The Christmas, New Year, Valentine's, and Halloween looks are now just a
   change of colors. The falling snow, confetti, and other decorations are gone.
-- Ghostify now asks the browser for two more permissions, alarms and context
-  menus. Browsers show no warning for them, and existing users stay enabled.
-  Context menus add the toolbar pause menu. The free edition schedules no
-  alarms; the permission is there for the store edition of Ghostify Pro.
+- Ghostify now asks the browser for one more permission, context menus. It adds
+  the toolbar pause menu. Browsers show no warning for it, and existing users
+  stay enabled.
 
 ### Fixed
 

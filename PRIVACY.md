@@ -23,7 +23,6 @@ To function correctly, the Extension requires specific permissions:
 *   **Ghostify status host permission (`https://ghostify-extension.vercel.app/*`):** Used only by the Chrome, Edge, and Firefox popup to fetch the display-only public status JSON. It does not grant Ghostify access to other tabs or send extension settings, tab URLs, messages, or social media activity.
 *   **Storage permission (`storage`):** Used to save your preferences (e.g., "Hide Seen: ON") and the optional popup sound setting locally in your browser's `chrome.storage.local`.
 *   **Declarative Net Request permission (`declarativeNetRequest`):** Used to register local browser rules that block supported privacy signals without sending your data to a Ghostify server.
-*   **Alarms permission (`alarms`):** The free edition schedules no alarms. The permission is declared for the store edition of Pro, which uses it for its license check and fix feed check (see section 3). Alarms hold only timing information and read no page.
 *   **Context menus permission (`contextMenus`):** Used only to add Ghostify's right-click menu on the toolbar button (pause and resume). It does not add anything to web pages.
 
 ### 2.2. Chrome Web Store Limited Use
@@ -77,8 +76,8 @@ works differently and is optional.
 *   **Store edition permissions:** The store edition of Pro also uses the
     `scripting` permission. It shows no extra warning. It lets Pro modules run
     only on the sites you have turned on.
-*   **Alarms:** In the store edition, the `alarms` permission also runs the
-    license check and the fix feed check. Alarms hold only timing information
+*   **Alarms:** The store edition of Pro also uses the `alarms` permission to run
+    the license check and the fix feed check. Alarms hold only timing information
     and read no page.
 *   **Your control:** You can export or delete all Pro data from the Pro hub. You
     can also release a device from your license.
