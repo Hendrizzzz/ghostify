@@ -306,6 +306,13 @@ async function testProxyFrameFollowsPushedState() {
     assert.strictEqual(await typing(), "allowed", "paused releases typing");
     resume(window);
     assert.notStrictEqual(await seen(), "allowed", "resumed holds again");
+    pause(window);
+    window.dispatchEvent({ type: "pageshow", persisted: true });
+    assert.notStrictEqual(
+        await seen(),
+        "allowed",
+        "a page restored from the cache starts protected",
+    );
 }
 
 // ---- hooks: policy provider, taps, no new globals ----

@@ -43,23 +43,94 @@ export function hookFetch() {
         traceMessengerObservation("fetch", url, inspectBody, blockType);
         emitRequestTaps("fetch", blockType, inspectBody, url, method);
         if (blockType) {
+            const signal =
+                init?.signal !== undefined ? init.signal : input?.signal;
+            if (signal?.aborted) throw signal.reason;
             return createBlockedFetchResponse(blockType, url, inspectBody);
         }
 
-        if (sanitized.changed) {
-            if (init && init.body !== undefined) {
-                return originalFetch.call(this, input, {
-                    ...init,
-                    body: sanitized.data,
-                });
+        if (
+            sanitized.changed &&
+            init?.body == null &&
+            typeof FormData !== "undefined" &&
+            sanitized.data instanceof FormData
+        ) {
+            // The original boundary belongs to the old encoded body. Let
+            // fetch generate a matching one for the sanitized form.
+            const headers = new Headers(init?.headers ?? input.headers);
+            headers.delete("content-type");
+            headers.delete("content-length");
+            const options = { ...init, body: sanitized.data, headers };
+            if (init == null) {
+                options.referrer = input.referrer;
+                options.referrerPolicy = input.referrerPolicy;
+                return originalFetch.call(this, input, options);
             }
+            return originalFetch.call(
+                this,
+                input,
+                new Proxy(options, {
+                    get(target, key) {
+                        return key in target ? target[key] : init[key];
+                    },
+                    has(target, key) {
+                        return key in target || key in init;
+                    },
+                }),
+            );
+        }
 
-            if (typeof Request !== "undefined" && input instanceof Request) {
-                return originalFetch.call(
-                    this,
-                    cloneRequestWithBody(input, sanitized.data),
-                );
+        if (sanitized.changed) {
+            let replacement = sanitized.data;
+            if (
+                init?.body == null &&
+                typeof Request !== "undefined" &&
+                input instanceof Request
+            ) {
+                // Text decoding loses the original body type. Bytes preserve
+                // the absence of Content-Type on a binary Request.
+                if (
+                    typeof replacement === "string" &&
+                    input.headers?.has &&
+                    !input.headers.has("content-type")
+                ) {
+                    replacement = new TextEncoder().encode(replacement);
+                }
+                const copy = cloneRequestWithBody(input, replacement);
+                if (copy) return originalFetch.call(this, copy, init);
+                // If reconstruction failed, still override the original body.
+            } else if (
+                typeof Blob !== "undefined" &&
+                init?.body instanceof Blob
+            ) {
+                replacement = new Blob([replacement], { type: init.body.type });
             }
+            // Preserve enumerable options for other fetch wrappers. Native
+            // RequestInit also reads inherited and non-enumerable fields.
+            // Read those on the original receiver for class accessors.
+            if (init == null)
+                return originalFetch.call(this, input, {
+                    body: replacement,
+                    referrer: input.referrer,
+                    referrerPolicy: input.referrerPolicy,
+                });
+            const options = new Proxy(
+                { ...init, body: replacement },
+                {
+                    get(target, key) {
+                        return Object.prototype.hasOwnProperty.call(
+                            target,
+                            key,
+                        ) || !(key in init)
+                            ? target[key]
+                            : init[key];
+                    },
+                    has(target, key) {
+                        return key in target || key in init;
+                    },
+                },
+            );
+            return originalFetch.call(this, input, options);
         }
 
         return originalFetch.apply(this, arguments);
@@ -132,7 +203,21 @@ async function getFetchBody(input, init) {
 
     if (typeof Request !== "undefined" && input instanceof Request) {
         try {
-            return await input.clone().text();
+            const copy = input.clone();
+            if (
+                /^multipart\/form-data\s*;/i.test(
+                    input.headers?.get?.("content-type") || "",
+                ) &&
+                typeof copy.formData === "function"
+            ) {
+                try {
+                    return await copy.formData();
+                } catch (e) {
+                    // Preserve text inspection when the declared boundary is invalid.
+                    return await input.clone().text();
+                }
+            }
+            return await copy.text();
         } catch (e) {
             return "";
         }
@@ -155,7 +240,11 @@ async function readBody(body) {
 
 function cloneRequestWithBody(request, body) {
     try {
-        return new Request(request, { body });
+        return new Request(request, {
+            body,
+            referrer: request.referrer,
+            referrerPolicy: request.referrerPolicy,
+        });
     } catch (e) {
         try {
             return new Request(request.url, {
@@ -167,11 +256,13 @@ function cloneRequestWithBody(request, body) {
                 cache: request.cache,
                 redirect: request.redirect,
                 referrer: request.referrer,
+                referrerPolicy: request.referrerPolicy,
+                signal: request.signal,
                 integrity: request.integrity,
                 keepalive: request.keepalive,
             });
         } catch (err) {
-            return request;
+            return null;
         }
     }
 }

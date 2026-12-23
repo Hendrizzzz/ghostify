@@ -218,6 +218,7 @@
     }
   };
   function startCoreContent({ hooks } = {}) {
+    if (window.location.origin === "null") return;
     (async function init() {
       syncUserSettings();
       const config = await fetchLocalConfig() || FALLBACK_CONFIG;
@@ -305,6 +306,9 @@
     loadAndSend();
     setTimeout(loadAndSend, 500);
     setTimeout(loadAndSend, 1500);
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) loadAndSend();
+    });
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local") return;
       if (changes[GHOSTIFY_SETTINGS_STORAGE_KEY]) {

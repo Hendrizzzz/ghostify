@@ -501,6 +501,15 @@
     };
   }
   var runtimeState = createRuntimeState();
+  if (typeof window !== "undefined") {
+    window.addEventListener(
+      "pageshow",
+      (event) => {
+        if (event.persisted) runtimeState.reset();
+      },
+      true
+    );
+  }
   function applyRuntimeState(data) {
     return runtimeState.apply(data);
   }

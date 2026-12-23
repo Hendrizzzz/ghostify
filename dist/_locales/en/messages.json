@@ -246,5 +246,9 @@
     "reviewNotNow": {
         "message": "Not now",
         "description": "Short button that dismisses the one-time question. Keep it very short."
+    },
+    "settingsUnavailable": {
+        "message": "Settings unavailable. Reopen the popup to retry.",
+        "description": "Notice shown after repeated failures to load the privacy switches."
     }
 }

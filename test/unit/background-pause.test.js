@@ -280,6 +280,70 @@ async function testControllerStartResumeToggle() {
     assert.deepStrictEqual(alarmsCreated(chrome), []);
 }
 
+async function testOverlappingShortcuts() {
+    const chrome = makeChrome({});
+    install(chrome);
+    const controller = createPauseController();
+    const [first, second] = await Promise.all([
+        controller.toggle("command"),
+        controller.toggle("command"),
+    ]);
+    assert(first, "the first shortcut pauses");
+    assert.strictEqual(second, null, "the second shortcut must resume");
+    assert.strictEqual(await controller.current(), null);
+    assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
+    assert.strictEqual(chrome.log.badge.text, "");
+
+    await controller.start("menu");
+    await Promise.all([
+        controller.toggle("command"),
+        controller.toggle("command"),
+    ]);
+    assert(await controller.current(), "resumed, then paused again");
+    assert.strictEqual(chrome.log.rules.length, 0);
+}
+
+async function testTransientRuleFailure() {
+    const chrome = makeChrome({});
+    install(chrome);
+    const controller = createPauseController();
+    await controller.start("menu");
+    const dnr = chrome.declarativeNetRequest;
+    const update = dnr.updateDynamicRules;
+    let attempts = 0;
+    dnr.updateDynamicRules = (change) => {
+        if (++attempts === 1) return Promise.reject(new Error("temporary"));
+        return update(change);
+    };
+    await controller.resume();
+    assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
+    assert.strictEqual(attempts, 2);
+
+    // A pause requested during recovery must win over a stale restore.
+    attempts = 0;
+    dnr.updateDynamicRules = (change) => {
+        if (++attempts === 1) {
+            chrome.storage.local.set({
+                [PAUSE_KEY]: { ...VALID_PAUSE, startedAt: Date.now() },
+            });
+            return Promise.reject(new Error("temporary"));
+        }
+        return update(change);
+    };
+    await controller.reconcile();
+    assert.strictEqual(chrome.log.rules.length, 0);
+    assert.strictEqual(chrome.log.badge.text, PAUSE_BADGE_TEXT);
+
+    attempts = 0;
+    dnr.updateDynamicRules = () => {
+        attempts++;
+        return Promise.reject(new Error("persistent"));
+    };
+    await controller.resume();
+    assert.strictEqual(attempts, 2, "persistent errors must not loop");
+    assert.strictEqual(chrome.log.badge.text, "");
+}
+
 async function testMissingOptionalApisAreTolerated() {
     const chrome = makeChrome({
         alarms: false,
@@ -412,6 +476,8 @@ async function testBackgroundWiringStaysCompatible() {
     await testStaleKeyCleanupNeverDeletesANewPause();
     await testMalformedValuesNeverPause();
     await testControllerStartResumeToggle();
+    await testOverlappingShortcuts();
+    await testTransientRuleFailure();
     await testMissingOptionalApisAreTolerated();
     await testFailingApisDoNotBlockTheRest();
     await testBackgroundWiringStaysCompatible();

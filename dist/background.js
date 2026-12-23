@@ -238,7 +238,7 @@
         await storageRemove(PAUSE_STORAGE_KEY);
       }
     }
-    async function run() {
+    async function run(canRetry) {
       let pause = null;
       let settings = normalizePrivacySettings(void 0);
       try {
@@ -260,6 +260,7 @@
       try {
         await syncDynamicPrivacyRules(settings, pause !== null);
       } catch (e) {
+        if (canRetry) return run(false);
       }
       try {
         syncBadge(pause);
@@ -269,7 +270,8 @@
       return pause;
     }
     function reconcile() {
-      chain = chain.then(run, run);
+      const sync = () => run(true);
+      chain = chain.then(sync, sync);
       return chain;
     }
     async function start(source) {
@@ -286,7 +288,13 @@
       const result = await storageGet([PAUSE_STORAGE_KEY]);
       return normalizePause(result[PAUSE_STORAGE_KEY]);
     }
-    async function toggle(source) {
+    let toggles = Promise.resolve();
+    function toggle(source) {
+      const apply = () => applyToggle(source);
+      toggles = toggles.then(apply, apply);
+      return toggles;
+    }
+    async function applyToggle(source) {
       if (await current()) {
         await resume();
         return null;

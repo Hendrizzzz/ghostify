@@ -191,5 +191,9 @@
     },
     "reviewNotNow": {
         "message": "Nanti saja"
+    },
+    "settingsUnavailable": {
+        "message": "Pengaturan tidak tersedia. Buka kembali popup untuk mencoba lagi.",
+        "description": "Notice shown after repeated failures to load the privacy switches."
     }
 }

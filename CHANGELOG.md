@@ -42,6 +42,15 @@ grouped by version, with the most recent changes first.
   Context menus add the toolbar pause menu. The free edition schedules no
   alarms; the permission is there for the store edition of Ghostify Pro.
 
+### Fixed
+
+- Fixed a problem where opening the popup could change other switches after
+  a settings read failed. The popup now retries before enabling the switches.
+- Fixed overlapping keyboard shortcuts and added a retry when the browser
+  temporarily fails to restore privacy rules.
+- Improved handling of messages sent with attachments and bundled read
+  receipts. Ghostify preserves more of the site's request settings.
+
 ### Known limitations
 
 - Replying to a chat may still show Seen to the other person.

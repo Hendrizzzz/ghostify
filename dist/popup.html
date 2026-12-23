@@ -15,7 +15,7 @@
                 <svg class="header-icon" viewBox="24 14 80 99" aria-hidden="true"><path d="M24 108V54c0-23.2 16.8-40 40-40s40 16.8 40 40v54c0 4.8-5.5 7.5-9.4 4.6l-9.1-6.8-9.1 6.8a7 7 0 0 1-8.4 0l-4-3-4 3a7 7 0 0 1-8.4 0l-9.1-6.8-9.1 6.8c-3.9 2.9-9.4.2-9.4-4.6Z" /><path class="header-icon-eyes" d="M44 60c0-8.8 4.1-15 10-15s10 6.2 10 15-4.1 15-10 15-10-6.2-10-15Zm30 0c0-8.8 4.1-15 10-15s10 6.2 10 15-4.1 15-10 15-10-6.2-10-15Z" /></svg>
                 <h1>Ghostify</h1>
             </a>
-            <a class="header-verification" id="public-status-link" href="https://ghostify-extension.vercel.app/status" target="_blank" rel="noopener noreferrer" aria-label="Open Ghostify status page. Verification needs review." data-i18n-aria="statusAriaDefault" aria-describedby="public-status-tooltip" data-status="review">
+            <a class="header-verification" id="public-status-link" href="https://ghostify-extension.vercel.app/status" target="_blank" rel="noopener noreferrer" aria-label="Open Ghostify status page. Verification needs review." data-i18n-aria="statusAriaDefault" aria-describedby="public-status-tooltip" data-status="review" aria-busy="true">
                 <span class="status-icon" aria-hidden="true"></span>
                 <span class="status-verb" data-i18n="statusChecked">Checked</span>
                 <span class="verification-summary" id="public-status-summary" aria-live="polite" data-i18n="statusSummaryReview">Review</span>
@@ -86,6 +86,7 @@
                     </label>
                 </div>
             </section>
+            <p class="settings-notice" id="settings-unavailable" role="status" data-i18n="settingsUnavailable" hidden>Settings unavailable. Reopen the popup to retry.</p>
             <div class="review-ask" id="review-ask" role="group" hidden>
                 <span class="review-question" data-i18n="reviewQuestion">Is Ghostify working well for you?</span>
                 <span class="review-actions">

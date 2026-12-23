@@ -925,15 +925,37 @@ function getPlatformInputs(platform) {
         .filter(input => SETTING_INPUT_ID_SET.has(input.id));
 }
 
-function loadSettings() {
-    chrome.storage.local.get(['ghostifySettings'], (result) => {
-        const settings = result.ghostifySettings || DEFAULT_SETTINGS;
+let settingsRevision = 0;
+let confirmedRevision = 0;
+let confirmedSettings = DEFAULT_SETTINGS;
 
+function loadSettings(retries = 2) {
+    const revision = settingsRevision;
+    if (!settingsLoaded) getSettingInputs().forEach(input => { input.disabled = true; });
+    storageGet(['ghostifySettings'], (result) => {
+        if (revision !== settingsRevision) return;
+        // An unreadable record is different from a new install. Never save
+        // defaults over switches we have not loaded. Reopening retries too.
+        if (!result && !settingsLoaded) {
+            if (retries > 0) setTimeout(() => loadSettings(retries - 1), 250);
+            else {
+                const notice = document.getElementById('settings-unavailable');
+                if (notice) notice.hidden = false;
+            }
+            return;
+        }
+        // Match normalizePrivacySettings in src/settings/storage.js. A missing
+        // key must not silently become false on the next full settings save.
+        const raw = result ? result.ghostifySettings : confirmedSettings;
+        const settings = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+        if (result) confirmedRevision = revision;
+        confirmedSettings = settings;
         Object.entries(SETTING_INPUT_IDS).forEach(([settingKey, elementId]) => {
             const element = document.getElementById(elementId);
-            if (element) {
-                element.checked = settings[settingKey];
-            }
+            const value = settings[settingKey];
+            if (!element) return;
+            element.checked = typeof value === 'boolean' ? value : DEFAULT_SETTINGS[settingKey];
+            element.disabled = false;
         });
         settingsLoaded = true;
         // The saved state appears at once; only later changes animate.
@@ -997,13 +1019,22 @@ function attachEventListeners() {
 }
 
 function saveSettings() {
+    if (!settingsLoaded) return;
     const settings = {};
 
     Object.entries(SETTING_INPUT_IDS).forEach(([settingKey, elementId]) => {
         settings[settingKey] = document.getElementById(elementId)?.checked ?? DEFAULT_SETTINGS[settingKey];
     });
 
-    chrome.storage.local.set({ ghostifySettings: settings });
+    const revision = ++settingsRevision;
+    storageSet({ ghostifySettings: settings }, (ok) => {
+        if (ok) {
+            if (revision > confirmedRevision) {
+                confirmedRevision = revision;
+                confirmedSettings = settings;
+            }
+        } else if (revision === settingsRevision) loadSettings();
+    });
 }
 
 // ── Public status pill ───────────────────────────────────────────────────
@@ -1024,6 +1055,7 @@ function renderStatusPill() {
         summaryElement.textContent = t('pausedLabel', 'Paused');
         if (linkElement) {
             linkElement.classList.remove('is-fallback');
+            linkElement.setAttribute('aria-busy', 'false');
             linkElement.dataset.status = 'paused';
             linkElement.setAttribute('aria-label', t('statusAriaPaused', 'Open Ghostify status page. Ghostify is paused.'));
         }
@@ -1036,6 +1068,7 @@ function renderStatusPill() {
             pillShowsPaused = false;
             summaryElement.textContent = t('statusSummaryReview', 'Review');
             if (linkElement) {
+                linkElement.setAttribute('aria-busy', 'true');
                 linkElement.dataset.status = 'review';
                 linkElement.setAttribute('aria-label', t('statusAriaDefault', 'Open Ghostify status page. Verification needs review.'));
             }
@@ -1050,6 +1083,7 @@ function renderStatusPill() {
     if (linkElement) {
         if (publicStatusView.fallback) linkElement.classList.add('is-fallback');
         else linkElement.classList.remove('is-fallback');
+        linkElement.setAttribute('aria-busy', 'false');
         linkElement.dataset.status = tone;
         linkElement.setAttribute('aria-label', publicStatusView.ariaLabel);
     }

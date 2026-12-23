@@ -191,5 +191,9 @@
     },
     "reviewNotNow": {
         "message": "Ahora no"
+    },
+    "settingsUnavailable": {
+        "message": "No se pudieron cargar los ajustes. Vuelve a abrir el panel.",
+        "description": "Notice shown after repeated failures to load the privacy switches."
     }
 }

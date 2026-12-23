@@ -196,6 +196,16 @@ a {
     box-shadow: inset 0 0 0 1.5px var(--ghost-muted);
 }
 
+/* Feed not answered yet: a neutral dot alone, not "Review". */
+.header-verification[aria-busy="true"] .verification-summary,
+.header-verification[aria-busy="true"] .status-chevron {
+    visibility: hidden;
+}
+
+.header-verification[aria-busy="true"] .status-icon {
+    background: var(--ghost-off);
+}
+
 /* "Checked" belongs to a verified date only, never to a review or a report. */
 .header-verification:not([data-status="verified"]) .status-verb {
     display: none;
@@ -377,6 +387,15 @@ input:checked + .track::before {
 input:focus-visible + .track {
     outline: 2px solid var(--ghost-text);
     outline-offset: 3px;
+}
+
+/* Disabled only while the saved value is unread: neither on nor off. */
+input:disabled + .track {
+    opacity: 0.4;
+}
+
+input:disabled + .track::before {
+    transform: translateX(7px);
 }
 
 /* Opening the popup shows the saved state at once, without a sweep from off. */
@@ -794,6 +813,18 @@ html[data-paused="true"] .platform {
 .review-dismiss:focus-visible {
     outline: 2px solid var(--ghost-text);
     outline-offset: 2px;
+}
+
+.settings-notice {
+    grid-column: 1 / -1;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--ghost-line);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.settings-notice[hidden] {
+    display: none;
 }
 
 .review-ask {

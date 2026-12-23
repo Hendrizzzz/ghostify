@@ -1183,6 +1183,62 @@ function testFacebookQueueOnlyGroupSendWithSeenMetadataIsAllowedOnRealtimeWebSoc
         assert.strictEqual(payload.last_read_watermark_ts, SAFE_READ_WATERMARK);
     }
 
+    // Reuse the same page and socket across route and clock changes. A
+    // replacement socket must also preserve the first send after an idle gap.
+    const timedSource =
+        "window.clock = 1800000000000; Date.now = () => window.clock;\n" +
+        require("fs").readFileSync(
+            require("path").join(
+                process.env.GHOSTIFY_DIST_DIR || "dist",
+                "js/ghost.js",
+            ),
+            "utf8",
+        );
+    for (const { page, url, prefix } of cases) {
+        const window = makeGhostPage({
+            ...page,
+            ghostSource: timedSource,
+        });
+        let socket = new window.WebSocket(url);
+        for (let n = 0; n < 48; n++) {
+            window.clock += n > 0 && n % 8 === 0 ? 8 * 3600000 : 2000;
+            if (n === 24) socket = new window.WebSocket(url);
+            if (page.hostname === "www.facebook.com") {
+                window.location.pathname = [
+                    "/",
+                    "/messages/t/111",
+                    "/messages/e2ee/t/222",
+                ][n % 3];
+                window.location.href =
+                    "https://www.facebook.com" + window.location.pathname;
+                if (n === 0 || n === 9)
+                    assert.strictEqual(window.document.hasFocus(), n === 0);
+            }
+            const id = "synthetic-" + n;
+            const task = makeSendTask(
+                { offline_threading_id: id },
+                { task_id: n + 1 },
+            );
+            const before = socket.sent.length;
+            assert.strictEqual(socket.send(makeFrame(prefix, [task])), "sent");
+            assert.strictEqual(socket.sent.length, before + 1);
+            const { inner } = decodeFacebookFramedTasks(
+                socket.sent.at(-1),
+                prefix,
+            );
+            assert.strictEqual(inner.tasks.length, 1);
+            assert.strictEqual(inner.tasks[0].task_id, n + 1);
+            const payload = JSON.parse(inner.tasks[0].payload);
+            assert.strictEqual(payload.offline_threading_id, id);
+            assert.strictEqual(payload.message.text, "group message");
+            assert.strictEqual(payload.should_send_read_receipt, false);
+            assert.strictEqual(
+                payload.last_read_watermark_ts,
+                SAFE_READ_WATERMARK,
+            );
+        }
+    }
+
     const privacyLikeUserText =
         '{"should_send_read_receipt":true,"last_read_watermark_ts":1779530000000}';
     const userTextWindow = makeGhostPage({

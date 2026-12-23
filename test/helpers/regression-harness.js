@@ -374,13 +374,14 @@ function makeGhostPage(page = {}, settings = {}) {
         beaconCalls,
         localStorage: { ghostifyDebug: "0", ghostifyMessengerObserve: "0" },
         Response: FakeResponse,
-        Request: FakeRequest,
+        Request: page.Request || FakeRequest,
+        Blob: page.Blob,
         TextDecoder,
         TextEncoder,
         ArrayBuffer,
         URL,
         URLSearchParams,
-        FormData: class {},
+        FormData: page.FormData || class {},
     });
     window.window = window;
 
@@ -391,7 +392,8 @@ function makeGhostPage(page = {}, settings = {}) {
         navigator: window.navigator,
         location: window.location,
         Response: FakeResponse,
-        Request: FakeRequest,
+        Request: page.Request || FakeRequest,
+        Blob: page.Blob,
         WebSocket: PageFakeWebSocket,
         XMLHttpRequest: PageFakeXHR,
         EventTarget: FakeEventTarget,
@@ -401,6 +403,7 @@ function makeGhostPage(page = {}, settings = {}) {
         URL,
         URLSearchParams,
         FormData: window.FormData,
+        Headers,
         localStorage: window.localStorage,
         console: {
             debug() {},

@@ -131,6 +131,9 @@ const FALLBACK_CONFIG = {
 // `hooks` is reserved for Ghostify Pro; the free build ignores it.
 // eslint-disable-next-line no-unused-vars
 export function startCoreContent({ hooks } = {}) {
+    // Fallback injection may reach about:blank and srcdoc. Both main-world
+    // entries exit early there and "null" is not a postMessage target origin.
+    if (window.location.origin === "null") return;
     (async function init() {
         syncUserSettings();
         const config = (await fetchLocalConfig()) || FALLBACK_CONFIG;
@@ -229,6 +232,12 @@ function syncUserSettings() {
 
     setTimeout(loadAndSend, 500);
     setTimeout(loadAndSend, 1500);
+
+    // The page drops its pause state when it returns from the back/forward
+    // cache, so send the saved state again.
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) loadAndSend();
+    });
 
     chrome.storage.onChanged.addListener((changes, areaName) => {
         if (areaName !== "local") return;

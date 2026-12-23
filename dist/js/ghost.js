@@ -50,6 +50,15 @@
     };
   }
   var runtimeState = createRuntimeState();
+  if (typeof window !== "undefined") {
+    window.addEventListener(
+      "pageshow",
+      (event) => {
+        if (event.persisted) runtimeState.reset();
+      },
+      true
+    );
+  }
   function applyRuntimeState(data) {
     return runtimeState.apply(data);
   }
@@ -793,7 +802,9 @@
     if (!Array.isArray(patterns)) return [];
     return patterns.filter((pattern) => typeof pattern === "string").map((pattern) => pattern.trim().toLowerCase()).filter((pattern) => pattern && pattern.length <= MAX_PATTERN_LENGTH).filter((pattern) => !/[|^$()[\]{}+?\\]/.test(pattern)).slice(0, MAX_PATTERNS_PER_FEATURE);
   }
-  function decode(data, limit = 15e3) {
+  var DEFAULT_DECODE_LIMIT = 15e3;
+  var TASK_INSPECT_LIMIT = 1024 * 1024;
+  function decode(data, limit = DEFAULT_DECODE_LIMIT) {
     if (!data) return "";
     try {
       if (typeof data === "string") return withDecodedText(data, limit);
@@ -1841,6 +1852,9 @@
     if (typeof URLSearchParams !== "undefined" && data instanceof URLSearchParams) {
       return sanitizeMessengerUrlSearchParams(data, urlString, options);
     }
+    if (typeof FormData !== "undefined" && data instanceof FormData) {
+      return sanitizeMessengerMultipart(data, urlString, options);
+    }
     if (typeof data !== "string") return { data, changed: false };
     const trimmed = data.trim();
     if (!trimmed) {
@@ -1880,10 +1894,22 @@
       return { data, changed: false };
     }
   }
+  function sanitizeMessengerMultipart(data, urlString, options) {
+    try {
+      if (!data.has("payload")) return { data, changed: false };
+      const copy = new FormData();
+      for (const [key, value] of data.entries()) copy.append(key, value);
+      if (sanitizeMessengerFieldsInPlace(copy, urlString, options, true)) {
+        return { data: copy, changed: true };
+      }
+    } catch (e) {
+    }
+    return { data, changed: false };
+  }
   function sanitizeMessengerUrlSearchParams(params, urlString, options = {}) {
     try {
       const next = new URLSearchParams(params.toString());
-      const changed = sanitizeMessengerUrlSearchParamsInPlace(
+      const changed = sanitizeMessengerFieldsInPlace(
         next,
         urlString,
         options
@@ -1897,7 +1923,7 @@
     if (typeof URLSearchParams === "undefined") return { data, changed: false };
     try {
       const params = new URLSearchParams(data);
-      const changed = sanitizeMessengerUrlSearchParamsInPlace(
+      const changed = sanitizeMessengerFieldsInPlace(
         params,
         urlString,
         options
@@ -1908,12 +1934,16 @@
       return { data, changed: false };
     }
   }
-  function sanitizeMessengerUrlSearchParamsInPlace(params, urlString, options = {}) {
+  function sanitizeMessengerFieldsInPlace(params, urlString, options = {}, multipart = false) {
     let changed = false;
     let removedPrivacyOnlyEntry = false;
     const entries = [...params.entries()];
     const nextEntries = [];
     for (const [key, value] of entries) {
+      if (multipart && (key !== "payload" || typeof value !== "string")) {
+        nextEntries.push([key, value]);
+        continue;
+      }
       const trimmedValue = String(value || "").trim();
       if (!trimmedValue || trimmedValue[0] !== "{" && trimmedValue[0] !== "[") {
         nextEntries.push([key, value]);
@@ -1958,7 +1988,9 @@
       }
     }
     if (removedPrivacyOnlyEntry) {
-      const retainedText = nextEntries.map(([, value]) => decode(value)).join(" ").toLowerCase();
+      const retainedText = nextEntries.filter(
+        ([key, value]) => !multipart || key === "payload" && typeof value === "string"
+      ).map(([, value]) => decode(value, TASK_INSPECT_LIMIT)).join(" ").toLowerCase();
       const hasSafeRetainedTask = isMessengerNormalThreadListPaginationTask(retainedText) || isMessageRequestHydrationRequest(retainedText, urlString, "");
       if (!hasMessengerMessageSendIntent(retainedText) && !hasMessengerDeliveryAckIntent(retainedText) && !hasSafeRetainedTask) {
         return false;
@@ -2047,7 +2079,10 @@
           changed = true;
           continue;
         }
-        const itemText = decode(sanitizedItem.value).toLowerCase();
+        const itemText = decode(
+          sanitizedItem.value,
+          TASK_INSPECT_LIMIT
+        ).toLowerCase();
         if (privacyOnlyPredicate(itemText, urlString, options)) {
           changed = true;
           continue;
@@ -2064,7 +2099,7 @@
     if (typeof value === "object") {
       const queueRoutedSend = sanitizeQueueRoutedMessengerSendTask(value);
       if (queueRoutedSend.changed) return queueRoutedSend;
-      const ownText = decode(value).toLowerCase();
+      const ownText = decode(value, TASK_INSPECT_LIMIT).toLowerCase();
       if (isMessengerNormalThreadListPaginationTask(ownText)) {
         return { value, changed: false, blockedAll: false };
       }
@@ -2863,15 +2898,74 @@
       "cursor"
     ]);
   }
+  function getTaskBatchSource(data) {
+    let params = null;
+    if (typeof data === "string") {
+      if (data.trimStart()[0] === "{") return data;
+      params = new URLSearchParams(data);
+    } else if (typeof URLSearchParams !== "undefined" && data instanceof URLSearchParams) {
+      params = data;
+    } else if (typeof FormData !== "undefined" && data instanceof FormData) {
+      for (const [, value] of data.entries()) {
+        if (typeof value !== "string") return "";
+      }
+      params = data;
+    }
+    const payloads = params ? params.getAll("payload") : [];
+    return payloads.length === 1 ? String(payloads[0]) : "";
+  }
+  function classifyLargeTaskBatch(data, urlString, options) {
+    try {
+      const source = getTaskBatchSource(data);
+      if (source.length < DEFAULT_DECODE_LIMIT || source.length > TASK_INSPECT_LIMIT)
+        return null;
+      const batch = JSON.parse(source);
+      if (!hasMessengerStructuredBatch(batch)) return null;
+      const whole = decode(data, TASK_INSPECT_LIMIT).toLowerCase();
+      if (hasMessengerMessageSendIntent(whole) || hasMessengerDeliveryAckIntent(whole))
+        return null;
+      const judge = (predicate) => sanitizeMessengerNetworkValue(
+        batch,
+        urlString,
+        options,
+        0,
+        predicate
+      );
+      if (!judge(isMessengerPrivacyOnlyNetworkWrite).blockedAll) return null;
+      return judge(isMessengerReadReceiptOnlyNetworkWrite).changed ? "MSG_SEEN" : "MSG_TYPING";
+    } catch (e) {
+      return null;
+    }
+  }
   function classifyBlock(data, url = "", options = {}) {
+    var _a;
     const urlString = String(url || "");
     const method = String(options.method || "").toUpperCase();
     if (isStaticAsset(urlString, method)) return null;
     if (shouldBypassNativeMessageRequestTransport(data, urlString, { method }))
       return null;
-    const decodedBody = decode(data).toLowerCase();
+    let decodedBody = decode(data).toLowerCase();
+    if (isMessenger && decodedBody.length >= DEFAULT_DECODE_LIMIT && typeof FormData !== "undefined" && data instanceof FormData) {
+      const payloads = data.getAll("payload");
+      const payload = payloads[0];
+      if (payloads.length === 1 && typeof payload === "string" && payload.length <= DEFAULT_DECODE_LIMIT) {
+        try {
+          if (Array.isArray((_a = JSON.parse(payload)) == null ? void 0 : _a.tasks))
+            decodedBody += " " + payload.toLowerCase();
+        } catch (e) {
+        }
+      }
+    }
     const str = `${decodedBody} ${urlString}`.toLowerCase();
     const isFacebookPage = isFacebookDotCom && !isMessengerDotCom;
+    if (isMessenger && decodedBody.length >= DEFAULT_DECODE_LIMIT) {
+      const large = classifyLargeTaskBatch(
+        data,
+        urlString.toLowerCase(),
+        options
+      );
+      if (large) return large;
+    }
     if (isFacebookPage) {
       if (isMessageRequestHydrationRequest(str, urlString, method))
         return null;
@@ -3808,6 +3902,7 @@
       hasFetch: typeof originalFetch === "function"
     });
     window.fetch = async function(input, init) {
+      var _a;
       const url = getFetchUrl(input);
       const method = getFetchMethod(input, init);
       const earlyBody = init && init.body !== void 0 ? init.body : "";
@@ -3826,21 +3921,65 @@
       traceMessengerObservation("fetch", url, inspectBody, blockType);
       emitRequestTaps("fetch", blockType, inspectBody, url, method);
       if (blockType) {
+        const signal = (init == null ? void 0 : init.signal) !== void 0 ? init.signal : input == null ? void 0 : input.signal;
+        if (signal == null ? void 0 : signal.aborted) throw signal.reason;
         return createBlockedFetchResponse(blockType, url, inspectBody);
       }
+      if (sanitized.changed && (init == null ? void 0 : init.body) == null && typeof FormData !== "undefined" && sanitized.data instanceof FormData) {
+        const headers = new Headers((init == null ? void 0 : init.headers) ?? input.headers);
+        headers.delete("content-type");
+        headers.delete("content-length");
+        const options = { ...init, body: sanitized.data, headers };
+        if (init == null) {
+          options.referrer = input.referrer;
+          options.referrerPolicy = input.referrerPolicy;
+          return originalFetch.call(this, input, options);
+        }
+        return originalFetch.call(
+          this,
+          input,
+          new Proxy(options, {
+            get(target, key) {
+              return key in target ? target[key] : init[key];
+            },
+            has(target, key) {
+              return key in target || key in init;
+            }
+          })
+        );
+      }
       if (sanitized.changed) {
-        if (init && init.body !== void 0) {
+        let replacement = sanitized.data;
+        if ((init == null ? void 0 : init.body) == null && typeof Request !== "undefined" && input instanceof Request) {
+          if (typeof replacement === "string" && ((_a = input.headers) == null ? void 0 : _a.has) && !input.headers.has("content-type")) {
+            replacement = new TextEncoder().encode(replacement);
+          }
+          const copy = cloneRequestWithBody(input, replacement);
+          if (copy) return originalFetch.call(this, copy, init);
+        } else if (typeof Blob !== "undefined" && (init == null ? void 0 : init.body) instanceof Blob) {
+          replacement = new Blob([replacement], { type: init.body.type });
+        }
+        if (init == null)
           return originalFetch.call(this, input, {
-            ...init,
-            body: sanitized.data
+            body: replacement,
+            referrer: input.referrer,
+            referrerPolicy: input.referrerPolicy
           });
-        }
-        if (typeof Request !== "undefined" && input instanceof Request) {
-          return originalFetch.call(
-            this,
-            cloneRequestWithBody(input, sanitized.data)
-          );
-        }
+        const options = new Proxy(
+          { ...init, body: replacement },
+          {
+            get(target, key) {
+              return Object.prototype.hasOwnProperty.call(
+                target,
+                key
+              ) || !(key in init) ? target[key] : init[key];
+            },
+            has(target, key) {
+              return key in target || key in init;
+            }
+          }
+        );
+        return originalFetch.call(this, input, options);
       }
       return originalFetch.apply(this, arguments);
     };
@@ -3894,12 +4033,23 @@
     return String(input || "");
   }
   async function getFetchBody(input, init) {
+    var _a, _b;
     if (init && init.body !== void 0 && init.body !== null) {
       return readBody(init.body);
     }
     if (typeof Request !== "undefined" && input instanceof Request) {
       try {
-        return await input.clone().text();
+        const copy = input.clone();
+        if (/^multipart\/form-data\s*;/i.test(
+          ((_b = (_a = input.headers) == null ? void 0 : _a.get) == null ? void 0 : _b.call(_a, "content-type")) || ""
+        ) && typeof copy.formData === "function") {
+          try {
+            return await copy.formData();
+          } catch (e) {
+            return await input.clone().text();
+          }
+        }
+        return await copy.text();
       } catch (e) {
         return "";
       }
@@ -3918,7 +4068,11 @@
   }
   function cloneRequestWithBody(request, body) {
     try {
-      return new Request(request, { body });
+      return new Request(request, {
+        body,
+        referrer: request.referrer,
+        referrerPolicy: request.referrerPolicy
+      });
     } catch (e) {
       try {
         return new Request(request.url, {
@@ -3930,11 +4084,13 @@
           cache: request.cache,
           redirect: request.redirect,
           referrer: request.referrer,
+          referrerPolicy: request.referrerPolicy,
+          signal: request.signal,
           integrity: request.integrity,
           keepalive: request.keepalive
         });
       } catch (err) {
-        return request;
+        return null;
       }
     }
   }

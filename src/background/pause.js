@@ -55,7 +55,7 @@ export function createPauseController(options = {}) {
         }
     }
 
-    async function run() {
+    async function run(canRetry) {
         let pause = null;
         let settings = normalizePrivacySettings(undefined);
         try {
@@ -79,7 +79,11 @@ export function createPauseController(options = {}) {
         // rules from coming back.
         try {
             await syncDynamicPrivacyRules(settings, pause !== null);
-        } catch (e) {}
+        } catch (e) {
+            // Retry once with fresh storage. A concurrent pause or settings
+            // change must supersede the failed request.
+            if (canRetry) return run(false);
+        }
         try {
             syncBadge(pause);
             clearLegacyAlarm();
@@ -88,7 +92,8 @@ export function createPauseController(options = {}) {
     }
 
     function reconcile() {
-        chain = chain.then(run, run);
+        const sync = () => run(true);
+        chain = chain.then(sync, sync);
         return chain;
     }
 
@@ -110,7 +115,16 @@ export function createPauseController(options = {}) {
     }
 
     // The keyboard command: paused -> resume, otherwise pause.
-    async function toggle(source) {
+    // Serialize the read and write together. Two shortcuts can arrive before
+    // the first storage read finishes. Reconciliation has its own queue.
+    let toggles = Promise.resolve();
+    function toggle(source) {
+        const apply = () => applyToggle(source);
+        toggles = toggles.then(apply, apply);
+        return toggles;
+    }
+
+    async function applyToggle(source) {
         if (await current()) {
             await resume();
             return null;

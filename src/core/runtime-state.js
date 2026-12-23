@@ -42,6 +42,18 @@ export function createRuntimeState() {
 
 export const runtimeState = createRuntimeState();
 
+// The isolated script refreshes storage asynchronously after a cache restore.
+// Drop the previous document state before host pageshow handlers run.
+if (typeof window !== "undefined") {
+    window.addEventListener(
+        "pageshow",
+        (event) => {
+            if (event.persisted) runtimeState.reset();
+        },
+        true,
+    );
+}
+
 export function applyRuntimeState(data) {
     return runtimeState.apply(data);
 }

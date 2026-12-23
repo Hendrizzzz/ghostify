@@ -474,7 +474,7 @@ async function testFailedWriteRevertsTheStrip() {
 }
 
 async function testSixSwitchesWorkWhenPauseApisFail() {
-    const popup = createPopup({ failGet: true });
+    const popup = createPopup({ failPauseGet: true });
     await popup.open();
     popup.$("ig-typing").click();
     await popup.flush();
