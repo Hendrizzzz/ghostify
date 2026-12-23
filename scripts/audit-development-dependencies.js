@@ -11,6 +11,45 @@ function advisoryId(via) {
     return match ? match[0].toUpperCase() : null;
 }
 
+// An exception covers one package, reached by one `dependencyPath` or by every
+// route listed in `dependencyPaths`.
+function exceptionPaths(exception) {
+    return (
+        exception.dependencyPaths ||
+        (exception.dependencyPath ? [exception.dependencyPath] : [])
+    );
+}
+
+function invalidPathReason(exception, dependencyPath, packages) {
+    if (
+        dependencyPath.length < 2 ||
+        dependencyPath.at(-1) !== exception.package
+    ) {
+        return `${exception.id}: dependencyPath must end at ${exception.package}`;
+    }
+
+    const root = packages[""] || {};
+    if (!Object.hasOwn(root.devDependencies || {}, dependencyPath[0])) {
+        return `${exception.id}: ${dependencyPath[0]} is not a direct development dependency`;
+    }
+    if (Object.hasOwn(root.dependencies || {}, dependencyPath[0])) {
+        return `${exception.id}: ${dependencyPath[0]} is also a runtime dependency`;
+    }
+
+    for (let index = 0; index < dependencyPath.length; index += 1) {
+        const name = dependencyPath[index];
+        const node = packages[`node_modules/${name}`];
+        if (!node || node.dev !== true) {
+            return `${exception.id}: ${name} is missing or is not development-only`;
+        }
+        const next = dependencyPath[index + 1];
+        if (next && !Object.hasOwn(node.dependencies || {}, next)) {
+            return `${exception.id}: ${name} does not depend on ${next}`;
+        }
+    }
+    return null;
+}
+
 function validateExceptionContext(exception, lockfile, now = new Date()) {
     if (exception.scope !== "development-only") {
         return {
@@ -32,48 +71,17 @@ function validateExceptionContext(exception, lockfile, now = new Date()) {
         };
     }
 
-    const dependencyPath = exception.dependencyPath || [];
-    if (
-        dependencyPath.length < 2 ||
-        dependencyPath.at(-1) !== exception.package
-    ) {
+    const paths = exceptionPaths(exception);
+    if (paths.length === 0) {
         return {
             valid: false,
-            reason: `${exception.id}: dependencyPath must end at ${exception.package}`,
+            reason: `${exception.id}: at least one dependency path is required`,
         };
     }
-
     const packages = lockfile.packages || {};
-    const root = packages[""] || {};
-    if (!Object.hasOwn(root.devDependencies || {}, dependencyPath[0])) {
-        return {
-            valid: false,
-            reason: `${exception.id}: ${dependencyPath[0]} is not a direct development dependency`,
-        };
-    }
-    if (Object.hasOwn(root.dependencies || {}, dependencyPath[0])) {
-        return {
-            valid: false,
-            reason: `${exception.id}: ${dependencyPath[0]} is also a runtime dependency`,
-        };
-    }
-
-    for (let index = 0; index < dependencyPath.length; index += 1) {
-        const name = dependencyPath[index];
-        const node = packages[`node_modules/${name}`];
-        if (!node || node.dev !== true) {
-            return {
-                valid: false,
-                reason: `${exception.id}: ${name} is missing or is not development-only`,
-            };
-        }
-        const next = dependencyPath[index + 1];
-        if (next && !Object.hasOwn(node.dependencies || {}, next)) {
-            return {
-                valid: false,
-                reason: `${exception.id}: ${name} does not depend on ${next}`,
-            };
-        }
+    for (const dependencyPath of paths) {
+        const reason = invalidPathReason(exception, dependencyPath, packages);
+        if (reason) return { valid: false, reason };
     }
 
     const target = packages[exception.node];
@@ -91,47 +99,68 @@ function validateExceptionContext(exception, lockfile, now = new Date()) {
     return { valid: true };
 }
 
-function exceptionAllows(
+// Returns the exceptions that together explain a finding, or null when any part
+// of it was not reviewed. Every hop must be a reviewed step of some path, and
+// every advisory on the final package must be listed by its exception.
+function matchExceptions(
     name,
     vulnerabilities,
-    exception,
+    exceptions,
     visiting = new Set(),
 ) {
-    const pathIndex = exception.dependencyPath.indexOf(name);
-    if (pathIndex === -1 || visiting.has(name)) return false;
+    if (visiting.has(name)) return null;
     const vulnerability = vulnerabilities[name];
     if (
         !vulnerability ||
         !Array.isArray(vulnerability.via) ||
         vulnerability.via.length === 0
     )
-        return false;
+        return null;
 
     const expectedNode = `node_modules/${name}`;
     if (
         !Array.isArray(vulnerability.nodes) ||
         vulnerability.nodes.some((node) => node !== expectedNode)
     )
-        return false;
+        return null;
 
     const nextVisiting = new Set(visiting).add(name);
-    const allowedAdvisories = new Set(
-        exception.advisories.map((value) => value.toUpperCase()),
-    );
-    return vulnerability.via.every((via) => {
+    const matched = new Set();
+    for (const via of vulnerability.via) {
         if (typeof via === "string") {
-            const expectedNext = exception.dependencyPath[pathIndex + 1];
-            return (
-                via === expectedNext &&
-                exceptionAllows(via, vulnerabilities, exception, nextVisiting)
+            // A lower-severity dependency would not block on its own either.
+            const severity = vulnerabilities[via]?.severity;
+            if (severity && !BLOCKING_SEVERITIES.has(severity)) continue;
+
+            const reviewed = exceptions.some((exception) =>
+                exceptionPaths(exception).some((dependencyPath) =>
+                    dependencyPath.some(
+                        (step, index) =>
+                            step === name && dependencyPath[index + 1] === via,
+                    ),
+                ),
             );
+            const deeper =
+                reviewed &&
+                matchExceptions(via, vulnerabilities, exceptions, nextVisiting);
+            if (!deeper) return null;
+            for (const exception of deeper) matched.add(exception);
+            continue;
         }
+
         const id = advisoryId(via);
-        const isTarget =
-            pathIndex === exception.dependencyPath.length - 1 &&
-            name === exception.package;
-        return isTarget && id !== null && allowedAdvisories.has(id);
-    });
+        const exception = exceptions.find(
+            (candidate) =>
+                candidate.package === name &&
+                id !== null &&
+                candidate.advisories.some(
+                    (advisory) => advisory.toUpperCase() === id,
+                ),
+        );
+        if (!exception) return null;
+        matched.add(exception);
+    }
+    return matched.size > 0 ? [...matched] : null;
 }
 
 function evaluateAudit(report, policy, lockfile, now = new Date()) {
@@ -160,20 +189,27 @@ function evaluateAudit(report, policy, lockfile, now = new Date()) {
         exception,
         context: validateExceptionContext(exception, lockfile, now),
     }));
+    const validExceptions = contexts
+        .filter(({ context }) => context.valid)
+        .map(({ exception }) => exception);
     const allowed = [];
     const blocked = [];
 
     for (const name of blocking) {
-        const match = contexts.find(
-            ({ exception, context }) =>
-                context.valid &&
-                exceptionAllows(name, report.vulnerabilities, exception),
+        const matches = matchExceptions(
+            name,
+            report.vulnerabilities,
+            validExceptions,
         );
-        if (match) {
-            allowed.push({ name, exception: match.exception });
+        if (matches) {
+            for (const exception of matches) allowed.push({ name, exception });
         } else {
-            const relevantInvalid = contexts.find(({ exception }) =>
-                exception.dependencyPath?.includes(name),
+            const relevantInvalid = contexts.find(
+                ({ exception, context }) =>
+                    !context.valid &&
+                    exceptionPaths(exception).some((dependencyPath) =>
+                        dependencyPath.includes(name),
+                    ),
             );
             blocked.push(
                 relevantInvalid?.context.reason ||
@@ -246,7 +282,9 @@ function runAudit(rootDir = path.resolve(__dirname, "..")) {
     for (const exception of exceptions) {
         console.warn(
             `- ${exception.package}@${exception.version}: ${exception.advisories.join(", ")} ` +
-                `(path ${exception.dependencyPath.join(" > ")}, expires ${exception.expiresOn})`,
+                `(${exceptionPaths(exception)
+                    .map((dependencyPath) => dependencyPath.join(" > "))
+                    .join("; ")}; expires ${exception.expiresOn})`,
         );
     }
     console.warn(
@@ -262,6 +300,5 @@ if (require.main === module) {
 module.exports = {
     advisoryId,
     evaluateAudit,
-    exceptionAllows,
     validateExceptionContext,
 };
