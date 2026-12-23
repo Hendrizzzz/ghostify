@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Film } from '../film/Film';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
 import { orderedStores } from '../lib/links';
-import { FilmSound, soundPreferred } from '../film/sound';
+import { FilmSound } from '../film/sound';
 
 const FAQ = [
   {
@@ -24,44 +24,27 @@ const FAQ = [
   },
 ];
 
-const GLYPH = {
-  wave: (
-    <>
-      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
-    </>
-  ),
-  muted: (
-    <>
-      <path d="m16 9 5 6" />
-      <path d="m21 9-5 6" />
-    </>
-  ),
-};
+/* Plays the film if the visitor is still on its opener; set by the film. */
+type Play = RefObject<(() => void) | null>;
 
 /* How much each meter band is lifted: the drone fills the lowest band on its
    own, the higher ones only move on a hit. */
 const METER_GAIN = [1.1, 2.5, 2.6, 3.5];
 
-/* Always in the header. A live meter of the actual sound while it plays, a
-   speaker while it waits for the press that begins the film, a crossed
-   speaker when the visitor has muted it (remembered for next time). */
-function SoundToggle({ sound }: { sound: FilmSound }) {
-  // Still frames never start sound on their own: off until asked for.
-  const [wanted, setWanted] = useState(
-    () => soundPreferred() && !matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
-  const [running, setRunning] = useState(false);
+/* Always in the header, and it only ever shows what can be heard: a live meter
+   while sound plays, a crossed speaker while it does not, whatever the reason.
+   So one press always does what it looks like. On the opener, turning sound on
+   also plays the film, since there is nothing to hear before it. */
+function SoundToggle({ sound, play }: { sound: FilmSound; play: Play }) {
+  const [live, setLive] = useState(false);
   const meter = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    sound.onChange = setRunning;
+    sound.onChange = (running) => setLive(running && sound.on);
     return () => {
       sound.onChange = undefined;
     };
   }, [sound]);
-
-  const live = wanted && running;
 
   // The bars follow what is playing, frame by frame; still under reduced motion.
   useEffect(() => {
@@ -86,13 +69,14 @@ function SoundToggle({ sound }: { sound: FilmSound }) {
   }, [live, sound]);
 
   const toggle = () => {
-    if (wanted) {
+    if (live) {
       sound.disable();
-      setWanted(false);
+      setLive(false);
     } else {
       // This press is itself the gesture that unlocks audio.
       sound.enable();
-      setWanted(true);
+      setLive(sound.running);
+      play.current?.();
     }
   };
 
@@ -100,14 +84,8 @@ function SoundToggle({ sound }: { sound: FilmSound }) {
     <button
       type="button"
       className={`sound${live ? ' is-on' : ''}`}
-      aria-pressed={wanted}
-      aria-label={
-        !wanted
-          ? 'Sound is off. Press to turn it on'
-          : live
-            ? 'Sound is on. Press to mute'
-            : 'The film plays with sound. Press to mute'
-      }
+      aria-pressed={live}
+      aria-label={live ? 'Sound is on. Press to mute' : 'Sound is off. Press to turn it on'}
       onClick={toggle}
     >
       {live ? (
@@ -131,7 +109,8 @@ function SoundToggle({ sound }: { sound: FilmSound }) {
           strokeLinejoin="round"
         >
           <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-          {wanted ? GLYPH.wave : GLYPH.muted}
+          <path d="m16 9 5 6" />
+          <path d="m21 9-5 6" />
         </svg>
       )}
       <span className="sound-word">Sound</span>
@@ -142,8 +121,9 @@ function SoundToggle({ sound }: { sound: FilmSound }) {
 export default function Landing({ base }: { base: string }) {
   const [stores] = useState(orderedStores);
   const [sound] = useState(() => new FilmSound());
+  const play: Play = useRef(null);
 
-  useEffect(() => () => sound.stop(), [sound]);
+  useEffect(() => () => sound.dispose(), [sound]);
 
   // The film moves one shot per gesture, so a scrollbar only jumps around.
   useEffect(() => {
@@ -153,9 +133,9 @@ export default function Landing({ base }: { base: string }) {
 
   return (
     <>
-      <Header store={stores[0]} base={base} extra={<SoundToggle sound={sound} />} />
+      <Header base={base} extra={<SoundToggle sound={sound} play={play} />} />
       <main id="main-content">
-        <Film stores={stores} sound={sound} base={base} />
+        <Film stores={stores} sound={sound} base={base} play={play} />
 
         <section className="credits" aria-labelledby="credits-title">
           <h2 id="credits-title">Questions</h2>

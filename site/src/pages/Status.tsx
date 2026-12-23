@@ -3,12 +3,14 @@ import {
   STATUS_DATA,
   formatStatusDate,
   getLastVerifiedAt,
+  getPublicReleaseStatus,
+  getStatusCredit,
   type PublicVerificationStatus,
   type VerificationEntry,
 } from '../app/statusData';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
-import { GITHUB_URL, orderedStores } from '../lib/links';
+import { GITHUB_URL } from '../lib/links';
 
 type Tone = 'ok' | 'review' | 'issue' | 'none';
 type HistoryEvent = (typeof STATUS_DATA.history)[number];
@@ -250,16 +252,19 @@ function Events({
 }
 
 export default function Status({ base, view }: { base: string; view: 'current' | 'history' }) {
-  const [stores] = useState(orderedStores);
-  const overall = worst(entries.map((e) => tone(e.publicStatus)));
-  const headline = STATUS_DATA.summary.label;
+  // A store version newer than the checked one is never shown as all clear.
+  const overall = worst([
+    ...entries.map((e) => tone(e.publicStatus)),
+    tone(getPublicReleaseStatus()),
+  ]);
+  const headline = getStatusCredit().label;
   const lastChecked = formatStatusDate(getLastVerifiedAt());
   const release = STATUS_DATA.release;
   const notable = history.filter((e) => e.eventType !== 'verification').slice(0, 8);
 
   return (
     <>
-      <Header store={stores[0]} base={base} />
+      <Header base={base} />
       <main id="main-content" className="st">
         {view === 'history' ? (
           <>

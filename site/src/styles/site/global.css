@@ -10,6 +10,8 @@
   --soft: rgba(244, 241, 234, 0.56);
   --line: rgba(244, 241, 234, 0.12);
   --violet: #aa98ee;
+  /* The film's one colour: the light that gives you away. Always flat. */
+  --light: var(--violet);
   --ok: #4fb487;
   --review: #e0a63a;
   --issue: #e2725b;
@@ -70,6 +72,26 @@ html.is-film-page::-webkit-scrollbar {
   outline: 2px solid var(--violet);
   outline-offset: 3px;
   border-radius: 6px;
+}
+
+/* Shown only once it has the keyboard's focus, like the skip link. */
+.as-page {
+  position: fixed;
+  left: 16px;
+  top: 12px;
+  z-index: 1000;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+  transform: translateY(-160%);
+}
+
+.as-page:focus {
+  transform: none;
 }
 
 .site .sr-only {

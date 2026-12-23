@@ -76,25 +76,21 @@
     height: max(var(--bar), 48px);
   }
 
-  /* The opener packs into the space under the slim header: the ghost, the
-     line, the stores on one row, the invitation. */
+  /* The opener packs into the space under the slim header. */
   .hero {
-    top: 112px;
-    bottom: 8px;
-    justify-content: center;
+    top: 52px;
     gap: 10px;
   }
 
   .hero-text {
-    gap: 6px;
+    gap: 14px;
   }
 
   .hero h1 {
-    font-size: max(28px, calc(72 * var(--u)));
+    font-size: max(30px, calc(84 * var(--u)));
   }
 
   .hero p {
-    max-width: 560px;
     font-size: max(14px, calc(19 * var(--u)));
     line-height: 1.4;
   }
@@ -102,7 +98,6 @@
   .film .stores {
     display: flex;
     width: auto;
-    flex-wrap: nowrap;
   }
 
   .film .store {
@@ -111,17 +106,6 @@
     padding: 0 16px 0 12px;
     font-size: 15px;
     white-space: nowrap;
-  }
-
-  .begin {
-    flex-direction: row;
-    margin-top: 0;
-  }
-
-  .g0 {
-    top: 56px;
-    left: calc(50% - 22px);
-    width: 44px;
   }
 
   /* The end card sits between the header and the controls. */
@@ -143,12 +127,30 @@
   }
 }
 
+/* A phone on its side with its browser bars showing: the line and the stores
+   say it. */
+@media (max-height: 379px) and (min-aspect-ratio: 1/1) {
+  .hero p {
+    display: none;
+  }
+
+  .hero {
+    gap: 3px;
+  }
+}
+
+/* The shortest phones have no room for the hint; the ghost still beckons. */
+@media (max-height: 599px) and (max-aspect-ratio: 1/1) {
+  .hint {
+    display: none;
+  }
+}
+
 /* Large, high screens (a 27" 1440p, 4K) see the same picture as a 1080p one,
    only larger: the header and the film's controls grow with it. */
 @media (min-width: 2400px) and (min-height: 1300px) and (min-aspect-ratio: 1/1) {
   .is-film-page .bar,
   .film-ui > *,
-  .begin,
   .credits,
   .foot.is-credits {
     zoom: 1.3333;
@@ -158,7 +160,6 @@
 @media (min-width: 3200px) and (min-height: 1800px) and (min-aspect-ratio: 1/1) {
   .is-film-page .bar,
   .film-ui > *,
-  .begin,
   .credits,
   .foot.is-credits {
     zoom: 1.6667;

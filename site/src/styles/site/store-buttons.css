@@ -36,6 +36,31 @@
   background: #fff;
 }
 
+button.store {
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+button.store.is-primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* Where Ghostify works, for a visitor who cannot install it here. */
+.store-note {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.store.is-wide {
+  grid-column: 1 / -1;
+}
+
 .store img {
   width: 22px;
   height: 22px;

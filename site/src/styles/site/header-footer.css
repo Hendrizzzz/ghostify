@@ -9,7 +9,7 @@
   justify-content: space-between;
   height: 68px;
   padding: 0 var(--edge);
-  background: linear-gradient(rgba(12, 11, 10, 0.94) 55%, rgba(12, 11, 10, 0));
+  background: var(--bg);
 }
 
 .wordmark {
