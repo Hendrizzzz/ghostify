@@ -317,6 +317,12 @@ in `src/messenger_patch.js` ask it, and the engine registers one policy
 provider so Pro sees the pause as an ordinary provider. The popup owns the
 `ghostifySettings` key and its six fields; pausing never edits it.
 
+While Hide Seen or Hide Story Views spoofs an unfocused page, the page's focus
+events are withheld. `applyAndReleaseFocus()` in
+`src/core/interceptors/focus.js` sends one when a pause, settings change, or
+kill switch ends the spoof on a page that really has focus. Without it the site
+keeps withholding Seen by itself until the next real focus change.
+
 ## Platform-Change Risks
 
 Ghostify depends on behavior from third-party web apps that can change without

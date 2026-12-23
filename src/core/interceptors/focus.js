@@ -5,6 +5,7 @@ import {
     isInstagram,
 } from "../../config.js";
 import { getFacebookSpoofState } from "../../platforms/facebook.js";
+import { emitNativeFocusSignals } from "../../platforms/focus-signals.js";
 import { getInstagramSpoofState } from "../../platforms/instagram.js";
 import { getMessengerSpoofState } from "../../platforms/messenger.js";
 
@@ -16,6 +17,8 @@ const FOCUS_EVENTS = [
     "focusin",
     "focusout",
 ];
+
+let nativeHasFocus = () => false;
 
 function shouldSpoofVisibility() {
     if (isMessengerDotCom || isFacebookMessengerProxy) {
@@ -41,6 +44,7 @@ export function hookVisibility() {
     window.__GHOSTIFY_VISIBILITY_HOOKED__ = true;
 
     const originalHasFocus = document.hasFocus.bind(document);
+    nativeHasFocus = originalHasFocus;
     const originalVisibilityState = getPropertyDescriptor("visibilityState");
     const originalHidden = getPropertyDescriptor("hidden");
     const originalAddEventListener = EventTarget.prototype.addEventListener;
@@ -112,6 +116,16 @@ export function hookVisibility() {
             options,
         );
     };
+}
+
+// Applies a pause or settings change. The page missed every real focus event
+// while it was spoofed, and it remembers "unfocused" until the next one. If the
+// change ends the spoof on a page the user is looking at, send that event now.
+export function applyAndReleaseFocus(applyChange) {
+    const wasSpoofed = Boolean(shouldSpoofVisibility());
+    applyChange();
+    if (!wasSpoofed || shouldSpoofVisibility() || !nativeHasFocus()) return;
+    emitNativeFocusSignals();
 }
 
 function getPropertyDescriptor(prop) {

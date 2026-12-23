@@ -237,6 +237,55 @@ async function testPauseCoversFocusAndVisibilitySpoof() {
     }
 }
 
+// A page remembers "unfocused" until its next focus event, so ending the spoof
+// has to send one or the site keeps withholding Seen by itself.
+async function testPauseTellsAFocusedPageItIsFocused() {
+    const countFocus = (window) => {
+        const seen = { count: 0 };
+        window.addEventListener("focus", () => {
+            // The page reacts right here, so the release must already apply.
+            assert.strictEqual(window.document.hasFocus(), true);
+            seen.count += 1;
+        });
+        return seen;
+    };
+    for (const pageKey of ["messenger", "facebook", "instagramStory"]) {
+        const window = makePage(PAGES[pageKey], {});
+        const focus = countFocus(window);
+        pause(window);
+        assert.strictEqual(focus.count, 1, `${pageKey} told once`);
+        pause(window);
+        assert.strictEqual(focus.count, 1, `${pageKey} repeat is quiet`);
+        resume(window);
+        assert.strictEqual(focus.count, 1, `${pageKey} resume is quiet`);
+    }
+
+    // A page the user is not looking at gets its real event later.
+    const background = makePage(
+        { ...PAGES.messenger, nativeHasFocus: false },
+        {},
+    );
+    const backgroundFocus = countFocus(background);
+    pause(background);
+    assert.strictEqual(backgroundFocus.count, 0, "background tab is quiet");
+
+    // Nothing was spoofed on Instagram chats, so nothing is sent.
+    const direct = makePage(PAGES.instagram, {});
+    const directFocus = countFocus(direct);
+    pause(direct);
+    assert.strictEqual(directFocus.count, 0, "instagram chat is quiet");
+
+    // Turning Hide Seen off ends the spoof the same way.
+    const switched = makePage(PAGES.messenger, {});
+    const switchedFocus = countFocus(switched);
+    switched.postMessage({
+        type: "GHOSTIFY_SETTINGS_UPDATE",
+        source: "GHOSTIFY_EXTENSION",
+        settings: { msgSeen: false },
+    });
+    assert.strictEqual(switchedFocus.count, 1, "Hide Seen off tells the page");
+}
+
 async function testPauseDoesNotTouchSettingsOrEnableDisabledSignals() {
     // A signal the user turned off stays released after the pause too.
     const window = makePage(PAGES.messenger, { msgTyping: false });
@@ -549,6 +598,7 @@ async function testMessengerPatchGates() {
     await testPauseReleasesEverySignalOnEveryPlatformUntilResumed();
     await testPauseCoversWebSocketsAndTheBatchSanitizer();
     await testPauseCoversFocusAndVisibilitySpoof();
+    await testPauseTellsAFocusedPageItIsFocused();
     await testPauseDoesNotTouchSettingsOrEnableDisabledSignals();
     await testBadPauseValuesNeverPause();
     await testProxyFrameFollowsPushedState();
