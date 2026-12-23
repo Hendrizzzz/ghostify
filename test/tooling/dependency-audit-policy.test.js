@@ -120,4 +120,105 @@ assert.strictEqual(
     "the exception must fail closed after its review deadline",
 );
 
+// One package reached by several routes, next to a lower-severity finding.
+const graph = (names) =>
+    Object.fromEntries(
+        Object.entries(names).map(([name, dependencies]) => [
+            `node_modules/${name}`,
+            {
+                version: "1.0.0",
+                dev: true,
+                dependencies: Object.fromEntries(
+                    dependencies.map((dependency) => [dependency, "1.0.0"]),
+                ),
+            },
+        ]),
+    );
+const finding = (name, severity, via) => ({
+    severity,
+    nodes: [`node_modules/${name}`],
+    via,
+});
+const routesLockfile = {
+    packages: {
+        "": { devDependencies: { "web-ext": "1.0.0" } },
+        ...graph({
+            "web-ext": ["cheerio"],
+            cheerio: ["parser", "adapter", "selector"],
+            adapter: ["parser"],
+            selector: [],
+            parser: [],
+        }),
+    },
+};
+const routesPolicy = {
+    schemaVersion: 1,
+    exceptions: [
+        {
+            id: "parser-routes",
+            package: "parser",
+            version: "1.0.0",
+            node: "node_modules/parser",
+            advisories: ["GHSA-w3rx-r6r6-pgpr"],
+            dependencyPaths: [
+                ["web-ext", "cheerio", "parser"],
+                ["web-ext", "cheerio", "adapter", "parser"],
+            ],
+            scope: "development-only",
+            expiresOn: "2026-10-09",
+        },
+    ],
+};
+const routesAudit = {
+    auditReportVersion: 2,
+    vulnerabilities: {
+        "web-ext": finding("web-ext", "high", ["cheerio"]),
+        cheerio: finding("cheerio", "high", ["parser", "adapter", "selector"]),
+        adapter: finding("adapter", "high", ["parser"]),
+        parser: finding("parser", "high", [
+            { url: "https://github.com/advisories/GHSA-w3rx-r6r6-pgpr" },
+        ]),
+        selector: finding("selector", "moderate", [
+            { url: "https://github.com/advisories/GHSA-2345-6789-cfgh" },
+        ]),
+    },
+};
+const routesBlocked = (report, policyValue = routesPolicy) =>
+    evaluateAudit(report, policyValue, routesLockfile, reviewDate).blocked;
+
+assert.deepStrictEqual(
+    routesBlocked(routesAudit),
+    [],
+    "every reviewed route passes, and a moderate finding does not block",
+);
+
+const missingRoute = structuredClone(routesPolicy);
+missingRoute.exceptions[0].dependencyPaths.pop();
+assert(
+    routesBlocked(routesAudit, missingRoute).some((reason) =>
+        reason.startsWith("adapter:"),
+    ),
+    "a route that was not reviewed must remain blocking",
+);
+
+const raisedSeverity = structuredClone(routesAudit);
+raisedSeverity.vulnerabilities.selector.severity = "high";
+assert.deepStrictEqual(
+    routesBlocked(raisedSeverity).map((reason) => reason.split(":")[0]),
+    ["web-ext", "cheerio", "selector"],
+    "a finding that becomes high must block, and block what depends on it",
+);
+
+const staleRoute = structuredClone(routesPolicy);
+staleRoute.exceptions[0].dependencyPaths.push([
+    "web-ext",
+    "cheerio",
+    "selector",
+    "parser",
+]);
+assert(
+    routesBlocked(routesAudit, staleRoute).length > 0,
+    "one outdated route must invalidate the whole exception",
+);
+
 console.log("Dependency audit exception policy tests passed.");

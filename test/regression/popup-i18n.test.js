@@ -19,13 +19,9 @@ const popupJs = fs.readFileSync("dist/js/popup.js", "utf8");
 const manifest = JSON.parse(fs.readFileSync("dist/manifest.json", "utf8"));
 
 const MAX_LENGTH = {
-    pauseButton15m: 8,
-    pauseButton1h: 8,
-    pauseButton24h: 8,
     resumeButton: 12,
     reviewNotNow: 14,
     reviewRate: 12,
-    optionsAria: 12,
     // The footer is one 288 px row; these two must never be longer than English.
     rateLink: 13,
     helpFeedbackLink: 15,
@@ -35,6 +31,12 @@ function placeholderNames(entry) {
     return Object.keys(entry.placeholders || {})
         .map((n) => n.toLowerCase())
         .sort();
+}
+
+// The hint under the idle Pause button.
+function hintText(popup) {
+    return popup.document.querySelector('[data-i18n="pauseUntilResume"]')
+        .textContent;
 }
 
 function tokensIn(text) {
@@ -201,34 +203,62 @@ function testGlossary() {
             );
         }
     }
-    assert.strictEqual(
-        messages.es.replyWarningNote.message,
-        "Responder puede mostrar «Visto» en este chat.",
+    // The paused hint is the same short promise in every language.
+    assert.deepStrictEqual(
+        Object.fromEntries(
+            LOCALES.map((l) => [l, messages[l].pausedHint.message]),
+        ),
+        {
+            en: "Nothing is hidden",
+            es: "Nada está oculto",
+            pt_BR: "Nada está oculto",
+            id: "Tak ada yang disembunyikan",
+        },
     );
+    assert.strictEqual(en.pauseUntilResume.message, "Until you resume");
     assert.strictEqual(
-        messages.pt_BR.replyWarningNote.message,
-        "Responder pode mostrar «Visto» neste chat.",
+        en.pauseStartAria.message,
+        "Pause Ghostify until you resume",
     );
-    assert.strictEqual(
-        messages.id.replyWarningNote.message,
-        "Membalas dapat menampilkan «Dilihat» di obrolan ini.",
-    );
-    assert.strictEqual(
-        en.replyWarningNote.message,
-        "Replying may show Seen in this chat.",
-    );
+}
+
+function testRemovedKeysStayRemoved() {
+    for (const key of [
+        "optionsAria",
+        "optionsMenuAria",
+        "pauseFor15m",
+        "pauseFor1h",
+        "pauseFor24h",
+        "letSeenThrough",
+        "prefWarn",
+        "prefBlur",
+        "pauseButton15m",
+        "pauseButton1h",
+        "pauseButton24h",
+        "pauseTimeLeft",
+        "timeHoursMinutes",
+        "pausedFor",
+        "duration15m",
+        "duration1h",
+        "duration24h",
+        "letSeenNote",
+        "replyWarningNote",
+    ]) {
+        for (const locale of LOCALES) {
+            assert.strictEqual(
+                messages[locale][key],
+                undefined,
+                `${locale}.${key} was removed with its feature`,
+            );
+        }
+    }
 }
 
 function testMenuKeysMatchTheMenuStrings() {
     const menus = fs.readFileSync("src/background/menus.js", "utf8");
     const expected = {
-        pauseFor15m: "Pause for 15 minutes",
-        pauseFor1h: "Pause for 1 hour",
-        pauseFor24h: "Pause for 24 hours",
+        pauseGhostify: "Pause Ghostify",
         resumeGhostify: "Resume Ghostify",
-        letSeenThrough: "Let Seen through for this chat",
-        prefWarn: "Warn before replying",
-        prefBlur: "Blur chats until hover",
     };
     for (const [key, english] of Object.entries(expected)) {
         assert.strictEqual(en[key].message, english);
@@ -239,7 +269,10 @@ function testMenuKeysMatchTheMenuStrings() {
         assert(menus.includes(key), `menus.js reads the ${key} message`);
     }
     const content = fs.readFileSync("src/content.js", "utf8");
-    assert(content.includes('chrome.i18n.getMessage("replyWarningNote")'));
+    assert(
+        !content.includes("replyWarningNote"),
+        "the reply warning was removed from the content script",
+    );
 }
 
 function testHtmlKeysExistAndMatchEnglish() {
@@ -315,11 +348,11 @@ function testNoDeadKeys() {
 async function testEnglishFallbackWithoutI18n() {
     const popup = createPopup();
     await popup.open();
-    assert.strictEqual(popup.$("pause-15m").textContent, "15m");
     assert.strictEqual(
-        popup.$("pause-15m").getAttribute("aria-label"),
-        "Pause for 15 minutes",
+        popup.$("pause-start").getAttribute("aria-label"),
+        "Pause Ghostify until you resume",
     );
+    assert.strictEqual(hintText(popup), "Until you resume");
     assert.deepStrictEqual(
         popup.document
             .querySelectorAll(".platform-count")
@@ -337,15 +370,18 @@ async function testEnglishFallbackWhenI18nReturnsNothing() {
     const i18n = createFakeI18n("es");
     const real = i18n.getMessage.bind(i18n);
     i18n.getMessage = (key, subs) =>
-        key === "pauseButton1h" ? "" : real(key, subs);
+        key === "pauseUntilResume" ? "" : real(key, subs);
     const popup = createPopup({ i18n });
     await popup.open();
     assert.strictEqual(
-        popup.$("pause-1h").textContent,
-        "1h",
+        hintText(popup),
+        "Until you resume",
         "an empty translation falls back to the English text",
     );
-    assert.strictEqual(popup.$("pause-15m").textContent, "15 min");
+    assert.strictEqual(
+        popup.document.querySelector(".pause-label-text").textContent,
+        "Pausar",
+    );
 
     const throwing = createPopup({
         i18n: {
@@ -358,7 +394,7 @@ async function testEnglishFallbackWhenI18nReturnsNothing() {
         },
     });
     await throwing.open();
-    assert.strictEqual(throwing.$("pause-15m").textContent, "15m");
+    assert.strictEqual(hintText(throwing), "Until you resume");
     throwing.$("ig-seen").click();
     await throwing.flush();
     assert(throwing.log.sets.some((v) => "ghostifySettings" in v));
@@ -368,7 +404,7 @@ async function testEachLocaleRendersItsOwnText() {
     const expected = {
         es: {
             pauseLabel: "Pausar",
-            pauseButton: "15 min",
+            pauseHint: "Hasta que lo reanudes",
             rowFirst: "Ocultar Visto",
             count: "3 de 3 activos",
             lang: "es",
@@ -376,7 +412,7 @@ async function testEachLocaleRendersItsOwnText() {
         },
         pt_BR: {
             pauseLabel: "Pausar",
-            pauseButton: "15 min",
+            pauseHint: "Até você retomar",
             rowFirst: "Ocultar Visto",
             count: "3 de 3 ativos",
             lang: "pt-BR",
@@ -384,7 +420,7 @@ async function testEachLocaleRendersItsOwnText() {
         },
         id: {
             pauseLabel: "Jeda",
-            pauseButton: "15 mnt",
+            pauseHint: "Sampai kamu lanjutkan",
             rowFirst: "Sembunyikan Dilihat",
             count: "3 dari 3 aktif",
             lang: "id",
@@ -398,7 +434,11 @@ async function testEachLocaleRendersItsOwnText() {
             popup.document.querySelector(".pause-label-text").textContent,
             want.pauseLabel,
         );
-        assert.strictEqual(popup.$("pause-15m").textContent, want.pauseButton);
+        assert.strictEqual(hintText(popup), want.pauseHint);
+        assert.strictEqual(
+            popup.$("pause-start").getAttribute("aria-label"),
+            messages[locale].pauseStartAria.message,
+        );
         assert.strictEqual(
             popup.document.querySelector('[data-i18n="rowHideSeen"]')
                 .textContent,
@@ -430,7 +470,7 @@ async function testEachLocaleRendersItsOwnText() {
             );
         }
         assert.strictEqual(
-            popup.document.querySelector("#instagram-heading span").textContent,
+            popup.document.querySelector("#instagram-heading a").textContent,
             "Instagram",
         );
         assert.strictEqual(
@@ -444,22 +484,25 @@ async function testEachLocaleRendersItsOwnText() {
         );
 
         // Dynamic strings use the language too: pause strip and pill.
-        popup.$("pause-15m").click();
+        popup.$("pause-start").click();
         await popup.flush();
         assert.strictEqual(
             popup.$("public-status-summary").textContent,
             messages[locale].pausedLabel.message,
         );
-        assert(
-            popup.$("pause-time").textContent.includes("15:00"),
-            "countdown digits stay",
+        assert.strictEqual(
+            popup.document.querySelector("#pause-active .pause-state-label")
+                .textContent,
+            messages[locale].pausedLabel.message,
+        );
+        assert.strictEqual(
+            popup.document.querySelector('[data-i18n="pausedHint"]')
+                .textContent,
+            messages[locale].pausedHint.message,
         );
         assert.strictEqual(
             popup.$("pause-announce").textContent,
-            messages[locale].pausedFor.message.replace(
-                "$DURATION$",
-                messages[locale].duration15m.message,
-            ),
+            messages[locale].pausedLabel.message,
         );
         assert.strictEqual(
             popup.$("public-status-link").getAttribute("aria-label"),
@@ -484,7 +527,7 @@ async function testLangPreviewParameter() {
         es.document.querySelector(".pause-label-text").textContent,
         "Pausar",
     );
-    assert.strictEqual(es.$("pause-15m").textContent, "15 min");
+    assert.strictEqual(hintText(es), "Hasta que lo reanudes");
     assert.strictEqual(
         es.document.querySelector(".platform-count").dataset.label,
         "3 de 3 activos",
@@ -518,7 +561,7 @@ async function testLangPreviewParameter() {
         const popup = createPopup({ search, fetch: fetchStub });
         await popup.open();
         assert.deepStrictEqual(requested, [], `${search} must not fetch`);
-        assert.strictEqual(popup.$("pause-15m").textContent, "15m");
+        assert.strictEqual(hintText(popup), "Until you resume");
     }
 
     // A failing fetch falls back to English and the popup still works.
@@ -529,7 +572,7 @@ async function testLangPreviewParameter() {
         },
     });
     await failing.open();
-    assert.strictEqual(failing.$("pause-15m").textContent, "15m");
+    assert.strictEqual(hintText(failing), "Until you resume");
     failing.$("ig-seen").click();
     await failing.flush();
     assert(failing.log.sets.some((v) => "ghostifySettings" in v));
@@ -537,7 +580,7 @@ async function testLangPreviewParameter() {
     // No fetch function at all.
     const none = createPopup({ search: "?lang=es" });
     await none.open();
-    assert.strictEqual(none.$("pause-15m").textContent, "15m");
+    assert.strictEqual(hintText(none), "Until you resume");
 }
 
 async function testPlaceholderFormattingInPreview() {
@@ -551,8 +594,8 @@ async function testPlaceholderFormattingInPreview() {
         "2 de 3 activos",
     );
     assert.strictEqual(
-        popup.context.t("pauseTimeLeft", "$1 left", ["14:32"]),
-        "14:32 restantes",
+        popup.context.t("helpCopyAria", "Copy email address $1", ["a@b.c"]),
+        "Copiar la dirección de correo a@b.c",
     );
     assert.strictEqual(
         popup.context.t("missingKey", "Fallback $1", ["x"]),
@@ -583,6 +626,7 @@ async function testEdgeRatingUsesTranslations() {
     testButtonLengthCaps();
     testBrandNamesAreNeverTranslated();
     testGlossary();
+    testRemovedKeysStayRemoved();
     testMenuKeysMatchTheMenuStrings();
     testHtmlKeysExistAndMatchEnglish();
     testJsFallbacksMatchEnglish();

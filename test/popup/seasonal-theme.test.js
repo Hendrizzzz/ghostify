@@ -45,48 +45,37 @@ for (const [iso, expected] of cases) {
     );
 }
 
+// A season is a set of colors on the same layout, nothing else.
+const themeCss = popupCss.slice(popupCss.indexOf("/* ── Seasonal themes"));
 for (const theme of ["halloween", "christmas", "newyear", "valentine"]) {
-    assert(
-        popupCss.includes(`html[data-theme="${theme}"] {`) &&
-            popupCss.includes(
-                `.season-${theme === "newyear" ? "newyear" : theme}`,
-            ) &&
-            popupHtml.includes(`season-mark season-${theme}`),
-        `${theme} theme should have tokens and a header mark`,
-    );
-}
-
-for (const theme of ["halloween", "christmas", "newyear", "valentine"]) {
-    const symbols = context.getThemeFxSymbols(theme);
-    assert(symbols.length > 0, `${theme} should define toggle particles`);
-    for (const symbol of symbols) {
+    const start = themeCss.indexOf(`html[data-theme="${theme}"] {`);
+    assert(start > -1, `${theme} should have its own colors`);
+    const rule = themeCss.slice(start, themeCss.indexOf("}", start));
+    for (const token of ["bg", "text", "muted", "soft", "ink", "off"]) {
         assert(
-            popupHtml.includes(`id="${symbol}"`),
-            `${symbol} should exist in the popup icon sprite`,
+            rule.includes(`--ghost-${token}: #`),
+            `${theme} should set --ghost-${token}`,
         );
     }
+    assert(
+        rule
+            .split("\n")
+            .slice(1)
+            .every((line) => !line.trim() || /^ {4}--ghost-/.test(line)),
+        `${theme} should only change color tokens`,
+    );
 }
-assert.strictEqual(
-    context.getThemeFxSymbols("default").length,
-    0,
-    "The default theme should have no particle effects",
+// No pictures, drawn scenes, gradients, particles or idle animation.
+assert(
+    !/gradient\(|url\(/.test(popupCss) &&
+        !/@keyframes (?!help-menu-in)/.test(popupCss) &&
+        !/spawnParticles|buildSeasonLayer|seasonFlourish/.test(popupJs) &&
+        !/<img|<symbol|Gradient/.test(popupHtml),
+    "The popup should stay free of pictures and decoration",
 );
 assert(
-    popupCss.includes("prefers-reduced-motion") &&
-        popupCss.includes(".fx-particle") &&
-        popupCss.includes(".ambient-fx"),
-    "Seasonal effects should be disabled under reduced motion",
-);
-assert(
-    popupHtml.includes('class="hw-moon"') &&
-        popupCss.includes("--on-ratio") &&
-        popupJs.includes("--on-ratio") &&
-        popupJs.includes("countEnabled"),
-    "Halloween story should tie the moon, night depth and ghost fade to the switch ratio",
-);
-assert(
-    popupCss.includes('.platform[data-state="all"] .hw-peek'),
-    "Peeking ghosts should disappear once a platform is fully hidden",
+    popupCss.includes("prefers-reduced-motion"),
+    "Motion should stop under reduced motion",
 );
 
 // Smoke-test every Halloween sound path against a fake Web Audio graph, and
@@ -167,72 +156,11 @@ for (const play of [
     }
 }
 
-// Christmas and New Year get the same scene-plus-story treatment as Halloween.
-assert(
-    popupHtml.includes('class="xm-tree"') &&
-        popupHtml.includes('class="xm-cap"') &&
-        popupHtml.includes('class="xm-gifts"') &&
-        (popupHtml.match(/class="xm-orn"/g) || []).length === 6 &&
-        popupCss.includes(".xm-orn.is-lit") &&
-        popupCss.includes('html[data-complete="true"] .xm-star') &&
-        popupJs.includes("xm-orn"),
-    "Christmas should light one tree ornament per enabled switch and the star at all six",
-);
-assert(
-    popupHtml.includes('class="ny-clock"') &&
-        popupHtml.includes('class="ny-year"') &&
-        popupCss.includes(".ny-hand--m") &&
-        popupCss.includes("var(--on-ratio, 0) - 1") &&
-        popupCss.includes('html[data-complete="true"] .ny-face') &&
-        popupJs.includes("ny-year") &&
-        popupJs.includes("function celebrate"),
-    "New Year should run a countdown clock to midnight and celebrate at all six",
-);
-
-// Each season is recognisable at first glance, built on the ghost.
-assert(
-    popupHtml.includes('class="xm-garland"') &&
-        popupHtml.includes('class="xm-hat"') &&
-        popupCss.includes("--ghost-pine"),
-    "Christmas should hang a pine garland and put a Santa hat on the ghost",
-);
-assert(
-    popupHtml.includes('class="ny-bunting"') &&
-        popupHtml.includes('class="ny-hat"') &&
-        popupHtml.includes('class="ny-glasses"') &&
-        popupHtml.includes('class="ny-year"'),
-    "New Year should string bunting, put a party hat on the ghost and show the year",
-);
-assert(
-    popupHtml.includes('class="vl-bunting"') &&
-        popupHtml.includes('class="vl-face"') &&
-        popupHtml.includes('class="vl-envelope"') &&
-        (popupHtml.match(/class="vl-h"/g) || []).length === 6 &&
-        popupCss.includes('html[data-complete="true"] .vl-eyes') &&
-        popupJs.includes("vl-h"),
-    "Valentine's should hang heart bunting, blush the ghost and fill six hearts with heart-eyes at all six",
-);
-assert(
-    popupJs.includes("function buildSeasonLayer") &&
-        popupJs.includes("function seasonFlourish") &&
-        popupJs.includes("FLOURISH_STORAGE_KEY") &&
-        popupCss.includes(".season-layer") &&
-        popupCss.includes(".fl-piece"),
-    "Seasonal themes should drift snow, confetti or hearts and open with a once-a-day shower",
-);
-assert(
-    popupCss.includes("--ghost-gold") &&
-        popupCss.includes("--ny-rose") &&
-        !/html\[data-theme="[a-z]+"\] \{[^}]*--status-/.test(popupCss),
-    "Seasonal palettes extend the token ramp without touching status colors",
-);
-
 assert(
     loudestVoice > 0 && loudestVoice <= 0.08,
     `Halloween sounds should stay quiet (loudest voice ${loudestVoice})`,
 );
 
-const themeCss = popupCss.slice(popupCss.indexOf("/* ── Seasonal themes"));
 assert(
     !/--status-/.test(themeCss),
     "Seasonal themes must never override verification status colors",

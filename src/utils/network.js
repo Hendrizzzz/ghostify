@@ -177,7 +177,11 @@ function sanitizePatternList(patterns) {
         .slice(0, MAX_PATTERNS_PER_FEATURE);
 }
 
-export function decode(data, limit = 15000) {
+const DEFAULT_DECODE_LIMIT = 15000;
+// Task batches are read in full up to this size, the same bound as binary JSON.
+const TASK_INSPECT_LIMIT = 1024 * 1024;
+
+export function decode(data, limit = DEFAULT_DECODE_LIMIT) {
     if (!data) return "";
     try {
         if (typeof data === "string") return withDecodedText(data, limit);
@@ -1448,6 +1452,9 @@ export function sanitizeMessengerNetworkPayload(data, url = "", options = {}) {
     ) {
         return sanitizeMessengerUrlSearchParams(data, urlString, options);
     }
+    if (typeof FormData !== "undefined" && data instanceof FormData) {
+        return sanitizeMessengerMultipart(data, urlString, options);
+    }
     if (typeof data !== "string") return { data, changed: false };
 
     const trimmed = data.trim();
@@ -1498,10 +1505,22 @@ export function sanitizeMessengerNetworkPayload(data, url = "", options = {}) {
     }
 }
 
+function sanitizeMessengerMultipart(data, urlString, options) {
+    try {
+        if (!data.has("payload")) return { data, changed: false };
+        const copy = new FormData();
+        for (const [key, value] of data.entries()) copy.append(key, value);
+        if (sanitizeMessengerFieldsInPlace(copy, urlString, options, true)) {
+            return { data: copy, changed: true };
+        }
+    } catch (e) {}
+    return { data, changed: false };
+}
+
 function sanitizeMessengerUrlSearchParams(params, urlString, options = {}) {
     try {
         const next = new URLSearchParams(params.toString());
-        const changed = sanitizeMessengerUrlSearchParamsInPlace(
+        const changed = sanitizeMessengerFieldsInPlace(
             next,
             urlString,
             options,
@@ -1519,7 +1538,7 @@ function sanitizeMessengerUrlEncodedPayload(data, urlString, options = {}) {
 
     try {
         const params = new URLSearchParams(data);
-        const changed = sanitizeMessengerUrlSearchParamsInPlace(
+        const changed = sanitizeMessengerFieldsInPlace(
             params,
             urlString,
             options,
@@ -1533,10 +1552,11 @@ function sanitizeMessengerUrlEncodedPayload(data, urlString, options = {}) {
     }
 }
 
-function sanitizeMessengerUrlSearchParamsInPlace(
+function sanitizeMessengerFieldsInPlace(
     params,
     urlString,
     options = {},
+    multipart = false,
 ) {
     let changed = false;
     let removedPrivacyOnlyEntry = false;
@@ -1544,6 +1564,11 @@ function sanitizeMessengerUrlSearchParamsInPlace(
     const nextEntries = [];
 
     for (const [key, value] of entries) {
+        // Never parse uploaded files or user-authored multipart fields.
+        if (multipart && (key !== "payload" || typeof value !== "string")) {
+            nextEntries.push([key, value]);
+            continue;
+        }
         const trimmedValue = String(value || "").trim();
         if (
             !trimmedValue ||
@@ -1601,7 +1626,12 @@ function sanitizeMessengerUrlSearchParamsInPlace(
 
     if (removedPrivacyOnlyEntry) {
         const retainedText = nextEntries
-            .map(([, value]) => decode(value))
+            .filter(
+                ([key, value]) =>
+                    !multipart ||
+                    (key === "payload" && typeof value === "string"),
+            )
+            .map(([, value]) => decode(value, TASK_INSPECT_LIMIT))
             .join(" ")
             .toLowerCase();
         const hasSafeRetainedTask =
@@ -1721,7 +1751,10 @@ function sanitizeMessengerNetworkValue(
                 continue;
             }
 
-            const itemText = decode(sanitizedItem.value).toLowerCase();
+            const itemText = decode(
+                sanitizedItem.value,
+                TASK_INSPECT_LIMIT,
+            ).toLowerCase();
             if (privacyOnlyPredicate(itemText, urlString, options)) {
                 changed = true;
                 continue;
@@ -1742,7 +1775,7 @@ function sanitizeMessengerNetworkValue(
         const queueRoutedSend = sanitizeQueueRoutedMessengerSendTask(value);
         if (queueRoutedSend.changed) return queueRoutedSend;
 
-        const ownText = decode(value).toLowerCase();
+        const ownText = decode(value, TASK_INSPECT_LIMIT).toLowerCase();
         if (isMessengerNormalThreadListPaginationTask(ownText)) {
             return { value, changed: false, blockedAll: false };
         }
@@ -2841,6 +2874,64 @@ function isMessengerReadOnlyNavigationRequest(str, urlString, method) {
     );
 }
 
+// The JSON task batch a request carries, or "" when there is no single one.
+// A form with a file is left alone: holding it would drop the file too.
+function getTaskBatchSource(data) {
+    let params = null;
+    if (typeof data === "string") {
+        if (data.trimStart()[0] === "{") return data;
+        params = new URLSearchParams(data);
+    } else if (
+        typeof URLSearchParams !== "undefined" &&
+        data instanceof URLSearchParams
+    ) {
+        params = data;
+    } else if (typeof FormData !== "undefined" && data instanceof FormData) {
+        for (const [, value] of data.entries()) {
+            if (typeof value !== "string") return "";
+        }
+        params = data;
+    }
+    const payloads = params ? params.getAll("payload") : [];
+    return payloads.length === 1 ? String(payloads[0]) : "";
+}
+
+// decode() reads only the start of a request, so a large receipt can name itself
+// too late to be seen. Judge a complete batch task by task instead, and hold it
+// only when every task is a receipt or typing write. A send is never held.
+function classifyLargeTaskBatch(data, urlString, options) {
+    try {
+        const source = getTaskBatchSource(data);
+        if (
+            source.length < DEFAULT_DECODE_LIMIT ||
+            source.length > TASK_INSPECT_LIMIT
+        )
+            return null;
+        const batch = JSON.parse(source);
+        if (!hasMessengerStructuredBatch(batch)) return null;
+        const whole = decode(data, TASK_INSPECT_LIMIT).toLowerCase();
+        if (
+            hasMessengerMessageSendIntent(whole) ||
+            hasMessengerDeliveryAckIntent(whole)
+        )
+            return null;
+        const judge = (predicate) =>
+            sanitizeMessengerNetworkValue(
+                batch,
+                urlString,
+                options,
+                0,
+                predicate,
+            );
+        if (!judge(isMessengerPrivacyOnlyNetworkWrite).blockedAll) return null;
+        return judge(isMessengerReadReceiptOnlyNetworkWrite).changed
+            ? "MSG_SEEN"
+            : "MSG_TYPING";
+    } catch (e) {
+        return null;
+    }
+}
+
 function classifyBlock(data, url = "", options = {}) {
     const urlString = String(url || "");
     const method = String(options.method || "").toUpperCase();
@@ -2848,9 +2939,40 @@ function classifyBlock(data, url = "", options = {}) {
     if (shouldBypassNativeMessageRequestTransport(data, urlString, { method }))
         return null;
 
-    const decodedBody = decode(data).toLowerCase();
+    let decodedBody = decode(data).toLowerCase();
+    // A long caption can exhaust the prefix before the Messenger task field.
+    // Keep the original prefix and only supplement it with a complete, bounded
+    // task batch. Never classify a partial batch or one of several in isolation.
+    if (
+        isMessenger &&
+        decodedBody.length >= DEFAULT_DECODE_LIMIT &&
+        typeof FormData !== "undefined" &&
+        data instanceof FormData
+    ) {
+        const payloads = data.getAll("payload");
+        const payload = payloads[0];
+        if (
+            payloads.length === 1 &&
+            typeof payload === "string" &&
+            payload.length <= DEFAULT_DECODE_LIMIT
+        ) {
+            try {
+                if (Array.isArray(JSON.parse(payload)?.tasks))
+                    decodedBody += " " + payload.toLowerCase();
+            } catch (e) {}
+        }
+    }
     const str = `${decodedBody} ${urlString}`.toLowerCase();
     const isFacebookPage = isFacebookDotCom && !isMessengerDotCom;
+
+    if (isMessenger && decodedBody.length >= DEFAULT_DECODE_LIMIT) {
+        const large = classifyLargeTaskBatch(
+            data,
+            urlString.toLowerCase(),
+            options,
+        );
+        if (large) return large;
+    }
 
     if (isFacebookPage) {
         if (isMessageRequestHydrationRequest(str, urlString, method))

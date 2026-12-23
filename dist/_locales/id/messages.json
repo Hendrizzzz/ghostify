@@ -1,4 +1,7 @@
 {
+    "statusChecked": {
+        "message": "Dicek"
+    },
     "statusSummaryReview": {
         "message": "Tinjau"
     },
@@ -123,12 +126,6 @@
     "soundOffAria": {
         "message": "Efek suara nonaktif"
     },
-    "optionsAria": {
-        "message": "Opsi"
-    },
-    "optionsMenuAria": {
-        "message": "Opsi tampilan"
-    },
     "helpMenuAria": {
         "message": "Opsi bantuan dan masukan"
     },
@@ -156,26 +153,8 @@
             }
         }
     },
-    "pauseFor15m": {
-        "message": "Jeda selama 15 menit"
-    },
-    "pauseFor1h": {
-        "message": "Jeda selama 1 jam"
-    },
-    "pauseFor24h": {
-        "message": "Jeda selama 24 jam"
-    },
     "resumeGhostify": {
         "message": "Lanjutkan Ghostify"
-    },
-    "letSeenThrough": {
-        "message": "Izinkan Dilihat muncul di obrolan ini"
-    },
-    "prefWarn": {
-        "message": "Peringatkan sebelum membalas"
-    },
-    "prefBlur": {
-        "message": "Buramkan obrolan hingga disorot"
     },
     "pauseGroupAria": {
         "message": "Jeda Ghostify"
@@ -183,66 +162,26 @@
     "pauseLabel": {
         "message": "Jeda"
     },
-    "pauseButton15m": {
-        "message": "15 mnt"
+    "pauseGhostify": {
+        "message": "Jeda Ghostify"
     },
-    "pauseButton1h": {
-        "message": "1 jam"
+    "pauseStartAria": {
+        "message": "Jeda Ghostify sampai kamu lanjutkan"
     },
-    "pauseButton24h": {
-        "message": "24 jam"
+    "pauseUntilResume": {
+        "message": "Sampai kamu lanjutkan"
+    },
+    "pausedHint": {
+        "message": "Tak ada yang disembunyikan"
     },
     "pausedLabel": {
         "message": "Dijeda"
     },
-    "pauseTimeLeft": {
-        "message": "Sisa $TIME$",
-        "placeholders": {
-            "time": {
-                "content": "$1",
-                "example": "14:32"
-            }
-        }
-    },
-    "timeHoursMinutes": {
-        "message": "$HOURS$ j $MINUTES$ mnt",
-        "placeholders": {
-            "hours": {
-                "content": "$1",
-                "example": "2"
-            },
-            "minutes": {
-                "content": "$2",
-                "example": "05"
-            }
-        }
-    },
     "resumeButton": {
         "message": "Lanjutkan"
     },
-    "pausedFor": {
-        "message": "Dijeda selama $DURATION$",
-        "placeholders": {
-            "duration": {
-                "content": "$1",
-                "example": "15 minutes"
-            }
-        }
-    },
-    "duration15m": {
-        "message": "15 menit"
-    },
-    "duration1h": {
-        "message": "1 jam"
-    },
-    "duration24h": {
-        "message": "24 jam"
-    },
     "resumedAnnounce": {
         "message": "Dilanjutkan"
-    },
-    "letSeenNote": {
-        "message": "Dilihat dapat muncul di obrolan ini sampai Anda keluar atau memuat ulang."
     },
     "reviewQuestion": {
         "message": "Apakah Ghostify bekerja dengan baik?"
@@ -253,7 +192,8 @@
     "reviewNotNow": {
         "message": "Nanti saja"
     },
-    "replyWarningNote": {
-        "message": "Membalas dapat menampilkan «Dilihat» di obrolan ini."
+    "settingsUnavailable": {
+        "message": "Pengaturan tidak tersedia. Buka kembali popup untuk mencoba lagi.",
+        "description": "Notice shown after repeated failures to load the privacy switches."
     }
 }

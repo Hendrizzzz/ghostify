@@ -6,13 +6,24 @@ const { startCoreBackground } = loadSrcModule("src/background.js");
 const { createPauseController, PAUSE_BADGE_COLOR, PAUSE_BADGE_TEXT } =
     loadSrcModule("src/background/pause.js");
 
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
-const ALARM = "ghostify-pause-end";
+const HOUR = 60 * 60 * 1000;
+const LEGACY_ALARM = "ghostify-pause-end";
 const PAUSE_KEY = "ghostifyPause";
+const VALID_PAUSE = { v: 2, paused: true, startedAt: 1, source: "popup" };
+const LEGACY_TIMED_PAUSE = {
+    v: 1,
+    until: Date.now() + HOUR,
+    startedAt: Date.now(),
+    duration: "1h",
+    source: "popup",
+};
 
 function install(chrome) {
     global.chrome = chrome;
+}
+
+function alarmsCreated(chrome) {
+    return chrome.log.alarmCalls.filter((call) => call[0] === "create");
 }
 
 // All rules a default install keeps on: 1 story rule + 6 typing rules.
@@ -25,32 +36,26 @@ async function testPauseRemovesRulesAndResumeRestoresThem() {
     await settle();
     assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
     assert.strictEqual(chrome.log.badge.text, "");
-    assert.strictEqual(chrome.log.alarms.size, 0);
 
-    // A popup (or the menu) writes the key; the background reacts to it.
-    const until = Date.now() + HOUR;
-    chrome.storage.local.set({
-        [PAUSE_KEY]: {
-            v: 1,
-            until,
-            startedAt: Date.now(),
-            duration: "1h",
-            source: "popup",
-        },
-    });
+    // The popup writes the key; the background reacts to it.
+    chrome.storage.local.set({ [PAUSE_KEY]: VALID_PAUSE });
     await settle();
     assert.strictEqual(chrome.log.rules.length, 0, "no rules while paused");
     assert.strictEqual(chrome.log.badge.text, PAUSE_BADGE_TEXT);
     assert.strictEqual(chrome.log.badge.text, "II");
     assert.strictEqual(chrome.log.badge.color, PAUSE_BADGE_COLOR);
-    assert.deepStrictEqual(chrome.log.alarms.get(ALARM), { when: until });
+    assert.deepStrictEqual(
+        chrome.storage.local.data[PAUSE_KEY],
+        VALID_PAUSE,
+        "a valid pause is left alone",
+    );
 
     // Resume: removing the key brings everything back.
     chrome.storage.local.remove(PAUSE_KEY);
     await settle();
     assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
     assert.strictEqual(chrome.log.badge.text, "");
-    assert.strictEqual(chrome.log.alarms.has(ALARM), false, "alarm cleared");
+    assert.deepStrictEqual(alarmsCreated(chrome), [], "no alarm is created");
 }
 
 async function testRestoredRulesFollowTheSavedSettings() {
@@ -62,9 +67,7 @@ async function testRestoredRulesFollowTheSavedSettings() {
     await settle();
     // igStory off: only the six typing rules.
     assert.strictEqual(chrome.log.rules.length, 6);
-    chrome.storage.local.set({
-        [PAUSE_KEY]: { until: Date.now() + HOUR, duration: "1h" },
-    });
+    chrome.storage.local.set({ [PAUSE_KEY]: VALID_PAUSE });
     await settle();
     assert.strictEqual(chrome.log.rules.length, 0);
     chrome.storage.local.remove(PAUSE_KEY);
@@ -80,63 +83,111 @@ async function testRestoredRulesFollowTheSavedSettings() {
     });
 }
 
-async function testWorkerRestartRearmsARunningPause() {
-    // The service worker was killed: alarms and badge are gone, rules are
-    // still off, the key is still valid.
-    const until = Date.now() + 30 * MINUTE;
-    const chrome = makeChrome({
-        storage: { [PAUSE_KEY]: { v: 1, until, duration: "1h" } },
-    });
+async function testWorkerRestartKeepsARunningPause() {
+    // The service worker was killed: the badge is gone, the key is valid.
+    // A pause has no end, so it is still on however long the worker slept.
+    const chrome = makeChrome({ storage: { [PAUSE_KEY]: VALID_PAUSE } });
     install(chrome);
     startCoreBackground({});
     await settle();
     assert.strictEqual(chrome.log.rules.length, 0);
-    assert.deepStrictEqual(chrome.log.alarms.get(ALARM), { when: until });
     assert.strictEqual(chrome.log.badge.text, "II");
-    assert.deepStrictEqual(
-        Object.keys(chrome.storage.local.data),
-        [PAUSE_KEY],
-        "a running pause is left alone",
-    );
+    assert.deepStrictEqual(chrome.storage.local.data, {
+        [PAUSE_KEY]: VALID_PAUSE,
+    });
+    assert.deepStrictEqual(alarmsCreated(chrome), []);
+
+    // The browser's own startup event: still paused.
+    chrome.runtime.onStartup.fire();
+    await settle();
+    assert.strictEqual(chrome.log.rules.length, 0);
+    assert.strictEqual(chrome.log.badge.text, "II");
 }
 
-async function testBrowserRestartAfterThePauseEndedRestoresRules() {
-    const expired = { v: 1, until: Date.now() - 5 * MINUTE, duration: "15m" };
-    const chrome = makeChrome({ storage: { [PAUSE_KEY]: expired } });
+async function testLegacyTimedPauseIsNotPausedAndIsRemoved() {
+    // An update from a build with timed pauses leaves a v1 key behind. It
+    // reads as "not paused" (protection on) and reconcile removes it, so it
+    // can never become an endless pause.
+    const chrome = makeChrome({
+        storage: { [PAUSE_KEY]: LEGACY_TIMED_PAUSE },
+    });
+    chrome.log.alarms.set(LEGACY_ALARM, { when: LEGACY_TIMED_PAUSE.until });
     install(chrome);
     startCoreBackground({});
     await settle();
     assert.strictEqual(
         chrome.log.rules.length,
         DEFAULT_RULE_COUNT,
-        "expired pause: rules are back",
+        "legacy timed pause: rules are on",
     );
     assert.strictEqual(
-        chrome.storage.local.data[PAUSE_KEY],
-        undefined,
-        "expired key is cleaned up",
+        Object.prototype.hasOwnProperty.call(
+            chrome.storage.local.data,
+            PAUSE_KEY,
+        ),
+        false,
+        "legacy key is removed",
     );
-    assert.strictEqual(chrome.log.alarms.size, 0);
     assert.strictEqual(chrome.log.badge.text, "");
+    assert.strictEqual(
+        chrome.log.alarms.has(LEGACY_ALARM),
+        false,
+        "the old pause-end alarm is cleared",
+    );
+    assert.deepStrictEqual(alarmsCreated(chrome), []);
 
-    // The same on the browser's own startup event.
-    const chrome2 = makeChrome({ storage: { [PAUSE_KEY]: expired } });
-    install(chrome2);
-    startCoreBackground({});
-    chrome2.runtime.onStartup.fire();
-    await settle();
-    assert.strictEqual(chrome2.log.rules.length, DEFAULT_RULE_COUNT);
-    assert.strictEqual(chrome2.storage.local.data[PAUSE_KEY], undefined);
+    // The same through install (an update) and the browser's startup event.
+    for (const event of ["onInstalled", "onStartup"]) {
+        const next = makeChrome({
+            storage: { [PAUSE_KEY]: LEGACY_TIMED_PAUSE },
+        });
+        install(next);
+        startCoreBackground({});
+        next.runtime[event].fire();
+        await settle();
+        assert.strictEqual(next.log.rules.length, DEFAULT_RULE_COUNT, event);
+        assert.strictEqual(next.storage.local.data[PAUSE_KEY], undefined);
+        assert.strictEqual(next.log.badge.text, "", event);
+    }
 }
 
-async function testMissingOrInvalidKeyRestoresRules() {
+// A Pause written between reading a stale key and removing it must survive:
+// the controller reads the key again before it deletes anything.
+async function testStaleKeyCleanupNeverDeletesANewPause() {
+    const chrome = makeChrome({
+        storage: { [PAUSE_KEY]: LEGACY_TIMED_PAUSE },
+    });
+    install(chrome);
+    const local = chrome.storage.local;
+    const originalGet = local.get.bind(local);
+    let reads = 0;
+    local.get = (keys, callback) => {
+        reads += 1;
+        // The user presses Pause right after the first read saw the old key.
+        if (reads === 2) local.data[PAUSE_KEY] = { ...VALID_PAUSE };
+        return originalGet(keys, callback);
+    };
+    const controller = createPauseController();
+    await controller.reconcile();
+    assert.deepStrictEqual(
+        local.data[PAUSE_KEY],
+        VALID_PAUSE,
+        "the new pause is kept",
+    );
+}
+
+async function testMalformedValuesNeverPause() {
     const invalid = [
-        ["a string", "1h"],
-        ["an array", [Date.now() + HOUR]],
-        ["no until", { v: 1, duration: "1h" }],
-        ["until as text", { until: String(Date.now() + HOUR) }],
-        ["until 3 days away", { until: Date.now() + 72 * HOUR }],
-        ["until NaN", { until: NaN }],
+        ["a string", "paused"],
+        ["true", true],
+        ["an array", [VALID_PAUSE]],
+        ["empty object", {}],
+        ["paused false", { v: 2, paused: false }],
+        ["paused as text", { v: 2, paused: "true" }],
+        ["no version", { paused: true }],
+        ["version 1 flag", { v: 1, paused: true }],
+        ["version as text", { v: "2", paused: true }],
+        ["legacy without version", { until: Date.now() + HOUR }],
     ];
     for (const [label, raw] of invalid) {
         const chrome = makeChrome({ storage: { [PAUSE_KEY]: raw } });
@@ -149,7 +200,12 @@ async function testMissingOrInvalidKeyRestoresRules() {
             `${label}: protection stays on`,
         );
         assert.strictEqual(chrome.log.badge.text, "", label);
-        assert.strictEqual(chrome.log.alarms.size, 0, label);
+        assert.strictEqual(
+            chrome.storage.local.data[PAUSE_KEY],
+            undefined,
+            `${label}: removed`,
+        );
+        assert.deepStrictEqual(alarmsCreated(chrome), [], label);
     }
 
     // A rule-less state left by an earlier pause, with the key now missing.
@@ -163,96 +219,129 @@ async function testMissingOrInvalidKeyRestoresRules() {
     assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
 }
 
-async function testAlarmEndsThePause() {
+async function testControllerStartResumeToggle() {
+    const t0 = 1_800_000_000_000;
     const chrome = makeChrome({});
     install(chrome);
-    startCoreBackground({});
-    await settle();
-    chrome.storage.local.set({
-        [PAUSE_KEY]: { until: Date.now() + HOUR, duration: "1h" },
-    });
-    await settle();
-    assert.strictEqual(chrome.log.rules.length, 0);
-
-    // An unrelated alarm does nothing.
-    chrome.alarms.onAlarm.fire({ name: "someone-else" });
-    await settle();
-    assert.strictEqual(chrome.log.rules.length, 0);
-
-    // The pause time passes while the worker slept; the alarm wakes it.
-    chrome.storage.local.data[PAUSE_KEY] = {
-        until: Date.now() - 1000,
-        duration: "1h",
-    };
-    chrome.alarms.onAlarm.fire({ name: ALARM });
-    await settle();
-    assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
-    assert.strictEqual(chrome.storage.local.data[PAUSE_KEY], undefined);
-    assert.strictEqual(chrome.log.badge.text, "");
-}
-
-async function testExpiredKeyIsOnlyRemovedWhenUnchanged() {
-    // Between the first read (expired) and the removal, a new pause is
-    // written. The new pause must survive.
-    const t0 = 1_800_000_000_000;
-    const oldPause = { until: t0 - 1000, duration: "15m" };
-    const newPause = { until: t0 + HOUR, duration: "1h" };
-    const chrome = makeChrome({ storage: { [PAUSE_KEY]: oldPause } });
-    install(chrome);
-    let swapped = false;
-    chrome.storage.local.beforeGetCallback = (call) => {
-        // Call 1 reads settings and pause; call 2 re-reads before removing.
-        if (call === 2 && !swapped) {
-            swapped = true;
-            chrome.storage.local.data[PAUSE_KEY] = newPause;
-        }
-    };
     const controller = createPauseController({ now: () => t0 });
-    await controller.reconcile();
-    await settle();
-    assert.deepStrictEqual(
-        chrome.storage.local.data[PAUSE_KEY],
-        newPause,
-        "a newer pause is never removed by an older expiry",
-    );
-}
 
-async function testPauseTimerAndControllerHelpers() {
-    const t0 = 1_800_000_000_000;
-    const chrome = makeChrome({});
-    install(chrome);
-    let clock = t0;
-    const controller = createPauseController({ now: () => clock });
-
-    const started = await controller.start("15m", "menu");
+    assert.strictEqual(await controller.current(), null);
+    const started = await controller.start("menu");
     assert.deepStrictEqual(started, {
-        v: 1,
-        until: t0 + 15 * MINUTE,
+        v: 2,
+        paused: true,
         startedAt: t0,
-        duration: "15m",
         source: "menu",
     });
+    assert.deepStrictEqual(chrome.storage.local.data[PAUSE_KEY], started);
+    assert.deepStrictEqual(await controller.current(), started);
     assert.strictEqual(chrome.log.rules.length, 0);
-    assert.deepStrictEqual(chrome.log.alarms.get(ALARM), {
-        when: t0 + 15 * MINUTE,
-    });
-    assert.strictEqual(await controller.start("forever", "menu"), null);
+    assert.strictEqual(chrome.log.badge.text, "II");
 
-    // The command toggles: paused -> resume, not paused -> 1 hour.
+    await controller.resume();
+    assert.strictEqual(chrome.storage.local.data[PAUSE_KEY], undefined);
+    assert.strictEqual(await controller.current(), null);
+    assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
+    assert.strictEqual(chrome.log.badge.text, "");
+
+    // The command toggles: not paused -> pause, paused -> resume.
+    const toggled = await controller.toggle("command");
+    assert.deepStrictEqual(toggled, {
+        v: 2,
+        paused: true,
+        startedAt: t0,
+        source: "command",
+    });
+    assert.strictEqual(chrome.log.rules.length, 0);
     assert.strictEqual(await controller.toggle("command"), null);
     assert.strictEqual(chrome.storage.local.data[PAUSE_KEY], undefined);
     assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
-    const again = await controller.toggle("command");
-    assert.strictEqual(again.duration, "1h");
-    assert.strictEqual(again.source, "command");
-    assert.strictEqual(again.until, t0 + HOUR);
 
-    // The clock passes `until` with no other event: reconcile ends it.
-    clock = t0 + HOUR + 1;
-    await controller.reconcile();
-    assert.strictEqual(chrome.storage.local.data[PAUSE_KEY], undefined);
-    assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
+    // A stored legacy pause counts as "not paused": toggle starts a new one.
+    chrome.storage.local.data[PAUSE_KEY] = LEGACY_TIMED_PAUSE;
     assert.strictEqual(await controller.current(), null);
+    const fresh = await controller.toggle("command");
+    assert.strictEqual(fresh.v, 2);
+    assert.deepStrictEqual(chrome.storage.local.data[PAUSE_KEY], fresh);
+
+    // Unknown sources are recorded as the popup.
+    await controller.resume();
+    assert.strictEqual((await controller.start("robot")).source, "popup");
+
+    // Reconcile resolves with the current pause.
+    assert.deepStrictEqual(
+        await controller.reconcile(),
+        chrome.storage.local.data[PAUSE_KEY],
+    );
+    await controller.resume();
+    assert.strictEqual(await controller.reconcile(), null);
+
+    // No timers or alarms at any point: a pause only ends when resumed.
+    assert.deepStrictEqual(alarmsCreated(chrome), []);
+}
+
+async function testOverlappingShortcuts() {
+    const chrome = makeChrome({});
+    install(chrome);
+    const controller = createPauseController();
+    const [first, second] = await Promise.all([
+        controller.toggle("command"),
+        controller.toggle("command"),
+    ]);
+    assert(first, "the first shortcut pauses");
+    assert.strictEqual(second, null, "the second shortcut must resume");
+    assert.strictEqual(await controller.current(), null);
+    assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
+    assert.strictEqual(chrome.log.badge.text, "");
+
+    await controller.start("menu");
+    await Promise.all([
+        controller.toggle("command"),
+        controller.toggle("command"),
+    ]);
+    assert(await controller.current(), "resumed, then paused again");
+    assert.strictEqual(chrome.log.rules.length, 0);
+}
+
+async function testTransientRuleFailure() {
+    const chrome = makeChrome({});
+    install(chrome);
+    const controller = createPauseController();
+    await controller.start("menu");
+    const dnr = chrome.declarativeNetRequest;
+    const update = dnr.updateDynamicRules;
+    let attempts = 0;
+    dnr.updateDynamicRules = (change) => {
+        if (++attempts === 1) return Promise.reject(new Error("temporary"));
+        return update(change);
+    };
+    await controller.resume();
+    assert.strictEqual(chrome.log.rules.length, DEFAULT_RULE_COUNT);
+    assert.strictEqual(attempts, 2);
+
+    // A pause requested during recovery must win over a stale restore.
+    attempts = 0;
+    dnr.updateDynamicRules = (change) => {
+        if (++attempts === 1) {
+            chrome.storage.local.set({
+                [PAUSE_KEY]: { ...VALID_PAUSE, startedAt: Date.now() },
+            });
+            return Promise.reject(new Error("temporary"));
+        }
+        return update(change);
+    };
+    await controller.reconcile();
+    assert.strictEqual(chrome.log.rules.length, 0);
+    assert.strictEqual(chrome.log.badge.text, PAUSE_BADGE_TEXT);
+
+    attempts = 0;
+    dnr.updateDynamicRules = () => {
+        attempts++;
+        return Promise.reject(new Error("persistent"));
+    };
+    await controller.resume();
+    assert.strictEqual(attempts, 2, "persistent errors must not loop");
+    assert.strictEqual(chrome.log.badge.text, "");
 }
 
 async function testMissingOptionalApisAreTolerated() {
@@ -267,9 +356,7 @@ async function testMissingOptionalApisAreTolerated() {
     startCoreBackground({});
     chrome.runtime.onInstalled.fire();
     chrome.runtime.onStartup.fire();
-    chrome.storage.local.set({
-        [PAUSE_KEY]: { until: Date.now() + HOUR, duration: "1h" },
-    });
+    chrome.storage.local.set({ [PAUSE_KEY]: VALID_PAUSE });
     await settle();
     assert.strictEqual(
         chrome.log.rules.length,
@@ -295,22 +382,20 @@ async function testMissingOptionalApisAreTolerated() {
     });
     install(bare);
     startCoreBackground({});
-    bare.storage.local.set({ [PAUSE_KEY]: { until: Date.now() + HOUR } });
+    bare.storage.local.set({ [PAUSE_KEY]: VALID_PAUSE });
     await settle();
 }
 
 async function testFailingApisDoNotBlockTheRest() {
     const chrome = makeChrome({});
     chrome.declarativeNetRequest.fail = true;
-    chrome.alarms.create = () => {
+    chrome.alarms.clear = () => {
         throw new Error("alarms exploded");
     };
     chrome.action.setBadgeText = () => Promise.reject(new Error("badge"));
     install(chrome);
     startCoreBackground({});
-    chrome.storage.local.set({
-        [PAUSE_KEY]: { until: Date.now() + HOUR, duration: "1h" },
-    });
+    chrome.storage.local.set({ [PAUSE_KEY]: VALID_PAUSE });
     await settle();
     chrome.declarativeNetRequest.fail = false;
     chrome.storage.local.remove(PAUSE_KEY);
@@ -334,6 +419,10 @@ async function testBackgroundWiringStaysCompatible() {
     assert.strictEqual(chrome.runtime.onStartup.listeners.length, 1);
     assert.strictEqual(chrome.runtime.onMessage.listeners.length, 1);
     assert.strictEqual(chrome.storage.onChanged.listeners.length, 1);
+    // The timed pause and Let Seen through are gone: no alarm or tab
+    // listeners are registered.
+    assert.strictEqual(chrome.alarms.onAlarm.listeners.length, 0);
+    assert.strictEqual(chrome.tabs.onRemoved.listeners.length, 0);
     chrome.runtime.onInstalled.fire();
     await settle();
     assert.strictEqual(
@@ -354,6 +443,25 @@ async function testBackgroundWiringStaysCompatible() {
     assert.deepStrictEqual(response, { status: "alive" });
     assert.strictEqual(returned, true);
 
+    // Removed message types get no answer and leave the channel closed.
+    for (const type of [
+        "GHOSTIFY_LETSEEN_GET",
+        "GHOSTIFY_LETSEEN_TOGGLE",
+        "GHOSTIFY_LETSEEN_END",
+        "GHOSTIFY_FRAME_INIT",
+    ]) {
+        let answered = false;
+        const kept = chrome.runtime.onMessage.listeners[0](
+            { type, tabId: 7 },
+            {},
+            () => {
+                answered = true;
+            },
+        );
+        assert.strictEqual(kept, false, type);
+        assert.strictEqual(answered, false, type);
+    }
+
     // Odd messages never throw.
     for (const message of [undefined, null, {}, { type: 5 }, "x"]) {
         chrome.runtime.onMessage.listeners[0](message, {}, () => {});
@@ -363,12 +471,13 @@ async function testBackgroundWiringStaysCompatible() {
 (async () => {
     await testPauseRemovesRulesAndResumeRestoresThem();
     await testRestoredRulesFollowTheSavedSettings();
-    await testWorkerRestartRearmsARunningPause();
-    await testBrowserRestartAfterThePauseEndedRestoresRules();
-    await testMissingOrInvalidKeyRestoresRules();
-    await testAlarmEndsThePause();
-    await testExpiredKeyIsOnlyRemovedWhenUnchanged();
-    await testPauseTimerAndControllerHelpers();
+    await testWorkerRestartKeepsARunningPause();
+    await testLegacyTimedPauseIsNotPausedAndIsRemoved();
+    await testStaleKeyCleanupNeverDeletesANewPause();
+    await testMalformedValuesNeverPause();
+    await testControllerStartResumeToggle();
+    await testOverlappingShortcuts();
+    await testTransientRuleFailure();
     await testMissingOptionalApisAreTolerated();
     await testFailingApisDoNotBlockTheRest();
     await testBackgroundWiringStaysCompatible();

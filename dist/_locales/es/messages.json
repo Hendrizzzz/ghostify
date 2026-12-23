@@ -1,4 +1,7 @@
 {
+    "statusChecked": {
+        "message": "Revisado"
+    },
     "statusSummaryReview": {
         "message": "Revisar"
     },
@@ -123,12 +126,6 @@
     "soundOffAria": {
         "message": "Efectos de sonido desactivados"
     },
-    "optionsAria": {
-        "message": "Opciones"
-    },
-    "optionsMenuAria": {
-        "message": "Opciones de visualización"
-    },
     "helpMenuAria": {
         "message": "Opciones de ayuda y comentarios"
     },
@@ -156,26 +153,8 @@
             }
         }
     },
-    "pauseFor15m": {
-        "message": "Pausar durante 15 minutos"
-    },
-    "pauseFor1h": {
-        "message": "Pausar durante 1 hora"
-    },
-    "pauseFor24h": {
-        "message": "Pausar durante 24 horas"
-    },
     "resumeGhostify": {
         "message": "Reanudar Ghostify"
-    },
-    "letSeenThrough": {
-        "message": "Dejar pasar Visto en este chat"
-    },
-    "prefWarn": {
-        "message": "Avisar antes de responder"
-    },
-    "prefBlur": {
-        "message": "Difuminar chats hasta pasar el cursor"
     },
     "pauseGroupAria": {
         "message": "Pausar Ghostify"
@@ -183,66 +162,26 @@
     "pauseLabel": {
         "message": "Pausar"
     },
-    "pauseButton15m": {
-        "message": "15 min"
+    "pauseGhostify": {
+        "message": "Pausar Ghostify"
     },
-    "pauseButton1h": {
-        "message": "1 h"
+    "pauseStartAria": {
+        "message": "Pausar Ghostify hasta que lo reanudes"
     },
-    "pauseButton24h": {
-        "message": "24 h"
+    "pauseUntilResume": {
+        "message": "Hasta que lo reanudes"
+    },
+    "pausedHint": {
+        "message": "Nada está oculto"
     },
     "pausedLabel": {
         "message": "En pausa"
     },
-    "pauseTimeLeft": {
-        "message": "$TIME$ restantes",
-        "placeholders": {
-            "time": {
-                "content": "$1",
-                "example": "14:32"
-            }
-        }
-    },
-    "timeHoursMinutes": {
-        "message": "$HOURS$ h $MINUTES$ min",
-        "placeholders": {
-            "hours": {
-                "content": "$1",
-                "example": "2"
-            },
-            "minutes": {
-                "content": "$2",
-                "example": "05"
-            }
-        }
-    },
     "resumeButton": {
         "message": "Reanudar"
     },
-    "pausedFor": {
-        "message": "En pausa durante $DURATION$",
-        "placeholders": {
-            "duration": {
-                "content": "$1",
-                "example": "15 minutes"
-            }
-        }
-    },
-    "duration15m": {
-        "message": "15 minutos"
-    },
-    "duration1h": {
-        "message": "1 hora"
-    },
-    "duration24h": {
-        "message": "24 horas"
-    },
     "resumedAnnounce": {
         "message": "Reanudado"
-    },
-    "letSeenNote": {
-        "message": "«Visto» puede mostrarse en este chat hasta que salgas o recargues."
     },
     "reviewQuestion": {
         "message": "¿Ghostify te funciona bien?"
@@ -253,7 +192,8 @@
     "reviewNotNow": {
         "message": "Ahora no"
     },
-    "replyWarningNote": {
-        "message": "Responder puede mostrar «Visto» en este chat."
+    "settingsUnavailable": {
+        "message": "No se pudieron cargar los ajustes. Vuelve a abrir el panel.",
+        "description": "Notice shown after repeated failures to load the privacy switches."
     }
 }

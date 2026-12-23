@@ -267,10 +267,11 @@ assert.strictEqual(
     "background should register its install migration",
 );
 installedListeners[0]();
+// The array is built inside the VM context, so compare its JSON form.
 assert.deepStrictEqual(
-    removedStorageKeys,
-    ["ghostifyConfig"],
-    "extension updates should remove the obsolete runtime configuration cache",
+    JSON.parse(JSON.stringify(removedStorageKeys)),
+    [["ghostifyConfig", "ghostifyPrefs"]],
+    "extension updates should remove the obsolete runtime configuration cache and the removed options in one call",
 );
 
 console.log("settings defaults and page bridge tests passed");

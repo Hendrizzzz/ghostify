@@ -40,10 +40,7 @@ const AMO_REVIEWS_URL = 'https://addons.mozilla.org/en-US/firefox/addon/ghostify
 // Storage keys the popup shares with the background and the content script.
 // The pause rules below copy src/core/pause.js; a unit test compares them.
 const PAUSE_STORAGE_KEY = 'ghostifyPause';
-const PAUSE_DURATION_MS = { '15m': 15 * 60 * 1000, '1h': 60 * 60 * 1000, '24h': 24 * 60 * 60 * 1000 };
-const PAUSE_MAX_AHEAD_MS = PAUSE_DURATION_MS['24h'] + 5 * 60 * 1000;
-const PREFS_STORAGE_KEY = 'ghostifyPrefs';
-const DEFAULT_PREFS = { v: 1, warnBeforeReply: true, blurUntilHover: false };
+const PAUSE_VERSION = 2;
 // Written by this popup only. The Pro build writes the trigger key.
 const REVIEW_STORAGE_KEY = 'ghostifyReview';
 const REVIEW_TRIGGER_STORAGE_KEY = 'ghostifyReviewTrigger';
@@ -345,200 +342,6 @@ function setupSoundToggle() {
     });
 }
 
-function pulseRow(input) {
-    const row = input.closest('.row');
-    if (!row) return;
-    row.classList.remove('is-pulsing');
-    void row.offsetWidth;
-    row.classList.add('is-pulsing');
-    setTimeout(() => row.classList.remove('is-pulsing'), 320);
-}
-
-// Per-theme particle sets for toggle/hover effects (symbols live in popup.html).
-const THEME_FX = {
-    halloween: ['fx-bat', 'fx-bat', 'fx-pumpkin', 'fx-ghost'],
-    christmas: ['fx-snow', 'fx-snow', 'fx-star'],
-    newyear: ['fx-spark', 'fx-spark', 'fx-ring'],
-    valentine: ['fx-heart', 'fx-heart', 'fx-spark']
-};
-
-const FX_COLORS = {
-    'fx-bat': 'var(--ghost-text)',
-    'fx-pumpkin': 'var(--ghost-soft)',
-    'fx-ghost': 'var(--ghost-text)',
-    'fx-snow': 'var(--ghost-text)',
-    'fx-star': 'var(--ghost-soft-light)',
-    'fx-spark': 'var(--ghost-soft-light)',
-    'fx-ring': 'var(--ghost-soft)',
-    'fx-heart': 'var(--ghost-soft)'
-};
-
-// Symbol used for the lit/unlit counter on each platform heading.
-const THEME_GLYPH = {
-    halloween: 'fx-pumpkin'
-};
-
-function getThemeFxSymbols(theme) {
-    return THEME_FX[theme] ? THEME_FX[theme].slice() : [];
-}
-
-function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-
-function spawnParticles(row, originSelector, count) {
-    try {
-        const symbols = getThemeFxSymbols(document.documentElement.dataset.theme);
-        if (!row || !symbols.length || prefersReducedMotion() || !row.animate) return;
-        if (row.querySelectorAll('.fx-particle').length > 14) return;
-
-        const origin = row.querySelector(originSelector) || row;
-        const rowRect = row.getBoundingClientRect();
-        const originRect = origin.getBoundingClientRect();
-        const x = originRect.left - rowRect.left + originRect.width / 2;
-        const y = originRect.top - rowRect.top + originRect.height / 2;
-
-        for (let i = 0; i < count; i++) {
-            const symbol = symbols[Math.floor(Math.random() * symbols.length)];
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-            use.setAttribute('href', '#' + symbol);
-            svg.appendChild(use);
-            svg.setAttribute('class', 'fx-particle');
-            svg.setAttribute('aria-hidden', 'true');
-            svg.style.left = x + 'px';
-            svg.style.top = y + 'px';
-            svg.style.color = FX_COLORS[symbol] || 'currentColor';
-            const size = 17 + Math.random() * 9;
-            svg.style.width = size + 'px';
-            svg.style.height = size + 'px';
-            row.appendChild(svg);
-
-            const dx = (Math.random() - 0.7) * 150;
-            const dy = -(34 + Math.random() * 44);
-            const turn = (Math.random() - 0.5) * 90;
-            const animation = svg.animate([
-                { transform: 'translate(-50%, -50%) scale(0.3) rotate(0deg)', opacity: 0 },
-                { opacity: 1, offset: 0.2 },
-                { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(1) rotate(' + turn + 'deg)', opacity: 0 }
-            ], { duration: 800 + Math.random() * 500, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', delay: i * 45 });
-            animation.onfinish = () => svg.remove();
-        }
-    } catch (e) {
-        // Effects are decoration only.
-    }
-}
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
-const SEASON_LAYER_COUNT = { christmas: 8, newyear: 8, valentine: 6 };
-const FLOURISH_STORAGE_KEY = 'ghostifyFlourishDay';
-
-function makeHeart(extraClass) {
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    const use = document.createElementNS(SVG_NS, 'use');
-    use.setAttribute('href', '#fx-heart');
-    svg.appendChild(use);
-    if (extraClass) svg.setAttribute('class', extraClass);
-    return svg;
-}
-
-// Snow, confetti or rising hearts drifting behind the UI. It only shows in the
-// gaps because the cards sit above it. Negative delays mean it is already
-// mid-air the moment the popup opens.
-function buildSeasonLayer(theme) {
-    const count = SEASON_LAYER_COUNT[theme];
-    const shell = document.querySelector('.popup-shell');
-    if (!count || !shell || prefersReducedMotion()) return;
-    const layer = document.createElement('div');
-    layer.className = 'season-layer';
-    layer.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < count; i++) {
-        const piece = theme === 'valentine' ? makeHeart() : document.createElement('span');
-        const size = theme === 'newyear' ? 5 + Math.random() * 4 : theme === 'valentine' ? 9 + Math.random() * 9 : 2.5 + Math.random() * 3;
-        piece.style.setProperty('--x', (3 + Math.random() * 94) + '%');
-        piece.style.setProperty('--s', size + 'px');
-        piece.style.setProperty('--t', (9 + Math.random() * 9) + 's');
-        piece.style.setProperty('--d', (-Math.random() * 18) + 's');
-        piece.style.setProperty('--drift', ((Math.random() - 0.5) * 50) + 'px');
-        piece.style.setProperty('--spin', (360 + Math.random() * 540) + 'deg');
-        layer.appendChild(piece);
-    }
-    shell.insertBefore(layer, shell.firstChild);
-}
-
-// The first time the popup opens each day: a short shower over the whole popup
-// (snow and stars, confetti, or rising hearts). After that the popup stays calm.
-// ?flourish=always forces it for previews.
-function seasonFlourish(theme) {
-    if (!SEASON_LAYER_COUNT[theme] || prefersReducedMotion()) return;
-    const forced = new URLSearchParams(window.location.search).get('flourish') === 'always';
-    if (forced) {
-        runFlourish(theme);
-        return;
-    }
-    const now = new Date();
-    const today = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
-    chrome.storage.local.get([FLOURISH_STORAGE_KEY], (result) => {
-        if (result[FLOURISH_STORAGE_KEY] === today) return;
-        chrome.storage.local.set({ [FLOURISH_STORAGE_KEY]: today });
-        runFlourish(theme);
-    });
-}
-
-function runFlourish(theme) {
-    try {
-        const shell = document.querySelector('.popup-shell');
-        if (!shell || !shell.animate) return;
-        const height = shell.offsetHeight || 420;
-        const total = theme === 'newyear' ? 28 : theme === 'christmas' ? 20 : 14;
-        for (let i = 0; i < total; i++) {
-            let piece;
-            if (theme === 'valentine') {
-                piece = makeHeart('fl-piece ' + (i % 3 === 0 ? 'fl-heart--light' : 'fl-heart'));
-            } else if (theme === 'christmas' && i % 5 === 0) {
-                piece = makeHeart('fl-piece fl-gold');
-                piece.firstChild.setAttribute('href', '#fx-star');
-            } else {
-                piece = document.createElement('span');
-                piece.className = theme === 'newyear' ? 'fl-piece fl-conf--' + (i % 4) : 'fl-piece fl-snow';
-            }
-            const size = theme === 'newyear' ? 6 + Math.random() * 5 : theme === 'valentine' ? 11 + Math.random() * 10 : 3 + Math.random() * 4;
-            piece.style.left = (2 + Math.random() * 96) + '%';
-            piece.style.width = size + 'px';
-            piece.style.height = (theme === 'newyear' ? size * 0.55 : size) + 'px';
-            piece.style.opacity = '0';
-            const rising = theme === 'valentine';
-            if (rising) piece.style.bottom = '-16px';
-            else piece.style.top = '-14px';
-            const drift = (Math.random() - 0.5) * 70;
-            const travel = (rising ? -1 : 1) * (height + 30);
-            const spin = rising ? 0 : 200 + Math.random() * 520;
-            shell.appendChild(piece);
-            const animation = piece.animate([
-                { opacity: 0, transform: 'translate(0, 0) rotate(0deg)' },
-                { opacity: 1, offset: 0.12 },
-                { opacity: 1, offset: 0.8 },
-                { opacity: 0, transform: 'translate(' + drift + 'px, ' + travel + 'px) rotate(' + spin + 'deg)' }
-            ], { duration: 1700 + Math.random() * 1300, delay: Math.random() * 800, easing: 'cubic-bezier(0.3, 0.55, 0.4, 1)', fill: 'both' });
-            animation.onfinish = () => piece.remove();
-        }
-    } catch (e) {
-        // Decoration only.
-    }
-}
-
-// All six switches on: Christmas lights the star, New Year strikes midnight.
-// While paused nothing is protected, so nothing celebrates.
-function celebrate() {
-    if (isPopupPaused()) return;
-    const theme = document.documentElement.dataset.theme;
-    const header = document.querySelector('.header');
-    if (!header) return;
-    if (theme === 'christmas') spawnParticles(header, '.xm-tree', 9);
-    if (theme === 'newyear') spawnParticles(header, '.ny-clock', 12);
-    if (theme === 'valentine') spawnParticles(header, '.vl-hearts', 10);
-}
-
 const SEASONAL_THEMES = ['halloween', 'christmas', 'newyear', 'valentine'];
 
 // Date windows are local time and inclusive; each season starts two days early
@@ -563,18 +366,6 @@ function applyTheme(forced) {
             : getSeasonalTheme();
         if (theme !== 'default') {
             document.documentElement.dataset.theme = theme;
-            buildSeasonLayer(theme);
-            seasonFlourish(theme);
-            const year = document.querySelector('.ny-year');
-            if (year) {
-                const now = new Date();
-                year.textContent = String(now.getFullYear() + (now.getMonth() === 11 ? 1 : 0));
-            }
-            const symbols = getThemeFxSymbols(theme);
-            const ambientSymbol = theme === 'halloween' ? 'fx-bat' : symbols[symbols.length - 1];
-            document.querySelectorAll('.ambient-fx use').forEach(use => {
-                use.setAttribute('href', '#' + ambientSymbol);
-            });
         }
     } catch (e) {
         // Theming is cosmetic; fall back to the default look.
@@ -598,15 +389,11 @@ function startPopup() {
     attachEventListeners();
     configureStoreRatingLink();
     setupHelpMenu();
-    runSafely(setupOptionsMenu);
     setupSoundToggle();
     runSafely(setupPauseStrip);
-    runSafely(setupLetSeenRow);
-    runSafely(setupPrefs);
     runSafely(setupReviewButtons);
     updatePublicStatusSummary();
-    runSafely(loadPauseAndPrefs);
-    runSafely(probeLetSeen);
+    runSafely(loadPause);
 
     const manifestData = chrome.runtime.getManifest();
     const versionSpan = document.getElementById('version-number');
@@ -771,8 +558,8 @@ function configureStoreRatingLink(userAgent = navigator.userAgent) {
 }
 
 // ── Popovers ─────────────────────────────────────────────────────────────
-// The help menu and the display options open the same way: Escape closes,
-// an outside click closes, and opening one closes the other.
+// Popovers open the same way: Escape closes, an outside click closes, and
+// opening one closes any other.
 const popovers = [];
 
 function registerPopover(trigger, menu) {
@@ -836,13 +623,6 @@ function setupHelpMenu() {
     });
 }
 
-function setupOptionsMenu() {
-    const trigger = document.getElementById('options-trigger');
-    const menu = document.getElementById('options-menu');
-    if (!trigger || !menu) return;
-    registerPopover(trigger, menu);
-}
-
 // ── Storage helpers ──────────────────────────────────────────────────────
 // Callbacks always read lastError so a failed call never logs a warning.
 function storageSet(values, done) {
@@ -879,68 +659,31 @@ function storageGet(keys, done) {
 }
 
 // ── Pause ────────────────────────────────────────────────────────────────
-// The rules copy src/core/pause.js: the key must hold an integer `until` that
-// is still ahead, and not further away than the longest pause plus 5 minutes.
-function normalizePopupPause(raw, now) {
+// The rules copy src/core/pause.js: Ghostify is paused only while the key holds
+// a version 2 pause. Anything else, including a timed pause left by an older
+// build, reads as not paused, so protection stays on.
+function normalizePopupPause(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-    const current = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
-    const until = raw.until;
-    if (typeof until !== 'number' || !Number.isInteger(until)) return null;
-    if (!(current < until)) return null;
-    if (until > current + PAUSE_MAX_AHEAD_MS) return null;
+    if (raw.v !== PAUSE_VERSION || raw.paused !== true) return null;
     return {
-        v: 1,
-        until,
+        v: PAUSE_VERSION,
+        paused: true,
         startedAt: typeof raw.startedAt === 'number' && Number.isInteger(raw.startedAt) ? raw.startedAt : null,
-        duration: Object.prototype.hasOwnProperty.call(PAUSE_DURATION_MS, raw.duration) ? raw.duration : null,
         source: ['popup', 'menu', 'command'].includes(raw.source) ? raw.source : null
     };
 }
 
-function createPopupPause(duration, now) {
-    if (!Object.prototype.hasOwnProperty.call(PAUSE_DURATION_MS, duration)) return null;
-    const startedAt = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
-    return {
-        v: 1,
-        until: startedAt + PAUSE_DURATION_MS[duration],
-        startedAt,
-        duration,
-        source: 'popup'
-    };
+function createPopupPause(now) {
+    return { v: PAUSE_VERSION, paused: true, startedAt: now, source: 'popup' };
 }
 
 let pauseState = null;
 let pauseLoaded = false;
 let settingsLoaded = false;
 let renderedPaused = null;
-let pauseTicker = null;
 
 function isPopupPaused() {
-    return normalizePopupPause(pauseState, Date.now()) !== null;
-}
-
-function pad2(value) {
-    return value < 10 ? '0' + value : String(value);
-}
-
-// Under one hour: mm:ss. One hour and over: hours and minutes. Rounded up, so
-// a pause that just started reads 15:00 and the display never shows 00:00
-// while time is left.
-function formatPauseRemaining(milliseconds) {
-    const total = Math.max(0, Math.ceil(milliseconds / 1000));
-    if (total >= 3600) {
-        const hours = Math.floor(total / 3600);
-        const minutes = Math.floor((total % 3600) / 60);
-        return t('timeHoursMinutes', '$1h $2m', [hours, pad2(minutes)]);
-    }
-    return pad2(Math.floor(total / 60)) + ':' + pad2(total % 60);
-}
-
-function describePauseDuration(duration) {
-    if (duration === '15m') return t('duration15m', '15 minutes');
-    if (duration === '1h') return t('duration1h', '1 hour');
-    if (duration === '24h') return t('duration24h', '24 hours');
-    return '';
+    return normalizePopupPause(pauseState) !== null;
 }
 
 function announcePause(active) {
@@ -950,51 +693,17 @@ function announcePause(active) {
         region.textContent = t('resumedAnnounce', 'Resumed');
         return;
     }
-    const length = describePauseDuration(active.duration);
-    region.textContent = length
-        ? t('pausedFor', 'Paused for $1', [length])
-        : t('pausedLabel', 'Paused');
-}
-
-function setPauseTime(active, now) {
-    const timeElement = document.getElementById('pause-time');
-    if (!timeElement) return;
-    timeElement.textContent = t('pauseTimeLeft', '$1 left', [formatPauseRemaining(active.until - now)]);
-}
-
-function stopPauseTicker() {
-    if (pauseTicker === null) return;
-    clearInterval(pauseTicker);
-    pauseTicker = null;
-}
-
-// The countdown always comes from `until - now`, never from a counter, so a
-// throttled timer cannot make it drift. When it reaches zero the strip goes
-// idle by itself; the background removes the key, the popup writes nothing.
-function tickPause() {
-    const now = Date.now();
-    const active = normalizePopupPause(pauseState, now);
-    if (!active) {
-        renderPause();
-        return;
-    }
-    setPauseTime(active, now);
+    region.textContent = t('pausedLabel', 'Paused');
 }
 
 function renderPause(options = {}) {
-    const now = Date.now();
-    const active = normalizePopupPause(pauseState, now);
+    const active = normalizePopupPause(pauseState);
     const paused = active !== null;
 
     const idleRow = document.getElementById('pause-idle');
     const activeRow = document.getElementById('pause-active');
     if (idleRow) idleRow.hidden = paused;
     if (activeRow) activeRow.hidden = !paused;
-    if (paused) setPauseTime(active, now);
-    else {
-        const timeElement = document.getElementById('pause-time');
-        if (timeElement) timeElement.textContent = '';
-    }
 
     const root = document.documentElement;
     if (root && root.dataset) root.dataset.paused = String(paused);
@@ -1004,12 +713,8 @@ function renderPause(options = {}) {
     }
     renderedPaused = paused;
 
-    if (paused && pauseTicker === null) pauseTicker = setInterval(tickPause, 1000);
-    if (!paused) stopPauseTicker();
-
     renderStatusPill();
     if (settingsLoaded && pauseLoaded) updatePlatformCounts();
-    renderLetSeen();
     renderReview();
 }
 
@@ -1018,10 +723,9 @@ function focusElement(id) {
     if (element && typeof element.focus === 'function') element.focus();
 }
 
-function startPause(duration) {
+function startPause() {
     if (isPopupPaused()) return;
-    const payload = createPopupPause(duration, Date.now());
-    if (!payload) return;
+    const payload = createPopupPause(Date.now());
     const previous = pauseState;
     pauseState = payload;
     renderPause();
@@ -1038,7 +742,7 @@ function resumePause() {
     const previous = pauseState;
     pauseState = null;
     renderPause();
-    focusElement('pause-15m');
+    focusElement('pause-start');
     storageRemove(PAUSE_STORAGE_KEY, (ok) => {
         if (ok || pauseState !== null) return;
         pauseState = previous;
@@ -1047,16 +751,13 @@ function resumePause() {
 }
 
 function setupPauseStrip() {
-    document.querySelectorAll('.pause-btn').forEach(button => {
-        button.addEventListener('click', () => startPause(button.dataset.pause));
-    });
+    const start = document.getElementById('pause-start');
+    if (start) start.addEventListener('click', startPause);
     const resume = document.getElementById('pause-resume');
     if (resume) resume.addEventListener('click', resumePause);
 
-    if (window.addEventListener) window.addEventListener('pagehide', stopPauseTicker);
-
-    // The toolbar menu, Alt+Shift+G, and another popup window all write these
-    // keys; an open popup follows them.
+    // The toolbar menu, Alt+Shift+G, and another popup window all write the
+    // pause key; an open popup follows it.
     if (chrome.storage && chrome.storage.onChanged && chrome.storage.onChanged.addListener) {
         chrome.storage.onChanged.addListener((changes, area) => {
             if (area && area !== 'local') return;
@@ -1064,67 +765,16 @@ function setupPauseStrip() {
                 pauseState = changes[PAUSE_STORAGE_KEY].newValue || null;
                 renderPause();
             }
-            if (changes[PREFS_STORAGE_KEY]) {
-                prefsState = normalizePopupPrefs(changes[PREFS_STORAGE_KEY].newValue);
-                renderPrefs();
-            }
         });
     }
 }
 
-// ── Display options (warn and blur) ──────────────────────────────────────
-let prefsState = { ...DEFAULT_PREFS };
-
-function normalizePopupPrefs(raw) {
-    const prefs = { ...DEFAULT_PREFS };
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return prefs;
-    if (typeof raw.warnBeforeReply === 'boolean') prefs.warnBeforeReply = raw.warnBeforeReply;
-    if (typeof raw.blurUntilHover === 'boolean') prefs.blurUntilHover = raw.blurUntilHover;
-    return prefs;
-}
-
-function renderPrefs() {
-    const warn = document.getElementById('pref-warn');
-    const blur = document.getElementById('pref-blur');
-    if (warn) warn.setAttribute('aria-checked', String(prefsState.warnBeforeReply));
-    if (blur) blur.setAttribute('aria-checked', String(prefsState.blurUntilHover));
-}
-
-// Reads the stored value first, so a change made in the toolbar menu in the
-// meantime is not overwritten, and always writes the full {v, warn, blur} shape.
-function togglePref(name) {
-    storageGet([PREFS_STORAGE_KEY], (result) => {
-        if (!result) return;
-        const current = normalizePopupPrefs(result[PREFS_STORAGE_KEY]);
-        const next = {
-            v: 1,
-            warnBeforeReply: current.warnBeforeReply,
-            blurUntilHover: current.blurUntilHover
-        };
-        next[name] = !current[name];
-        storageSet({ [PREFS_STORAGE_KEY]: next }, (ok) => {
-            if (!ok) return;
-            prefsState = next;
-            renderPrefs();
-        });
-    });
-}
-
-function setupPrefs() {
-    const warn = document.getElementById('pref-warn');
-    const blur = document.getElementById('pref-blur');
-    if (warn) warn.addEventListener('click', () => togglePref('warnBeforeReply'));
-    if (blur) blur.addEventListener('click', () => togglePref('blurUntilHover'));
-}
-
-function loadPauseAndPrefs() {
-    storageGet([PAUSE_STORAGE_KEY, PREFS_STORAGE_KEY], (result) => {
+function loadPause() {
+    storageGet([PAUSE_STORAGE_KEY], (result) => {
         if (result) {
             pauseState = result[PAUSE_STORAGE_KEY] || null;
-            prefsState = normalizePopupPrefs(result[PREFS_STORAGE_KEY]);
         }
         pauseLoaded = true;
-        renderPrefs();
         renderPause();
         // The review decision waits for the pause state, so a paused popup
         // never flashes the question.
@@ -1132,96 +782,11 @@ function loadPauseAndPrefs() {
     });
 }
 
-// ── Let Seen through for this chat ───────────────────────────────────────
-// The background owns the state. The popup only learns `supported` and
-// `active` for the active tab; it never reads, shows, or stores the thread key
-// or the tab address.
-let letSeenTabId = null;
-let letSeenState = { supported: false, active: false };
-// The probe has answered (or failed). The review ask waits for this, because it
-// never shares a popup with the Let Seen row: both together would pass the 600 px
-// height a browser allows for a popup.
-let letSeenSettled = false;
-let letSeenSettleTimer = null;
-const LETSEEN_PROBE_WAIT_MS = 1500;
-
-function settleLetSeen() {
-    if (letSeenSettled) return;
-    letSeenSettled = true;
-    if (letSeenSettleTimer !== null) {
-        clearTimeout(letSeenSettleTimer);
-        letSeenSettleTimer = null;
-    }
-    renderReview();
-}
-
-function applyLetSeenResponse(response) {
-    const supported = Boolean(response) && typeof response === 'object' && response.supported === true;
-    letSeenState = { supported, active: supported && response.active === true };
-    renderLetSeen();
-}
-
-function renderLetSeen() {
-    const row = document.getElementById('letseen-switch');
-    const note = document.getElementById('letseen-note');
-    const visible = letSeenState.supported && !isPopupPaused();
-    if (row) {
-        row.hidden = !visible;
-        row.setAttribute('aria-checked', String(letSeenState.active));
-    }
-    if (note) note.hidden = !(visible && letSeenState.active);
-}
-
-function sendLetSeenMessage(type) {
-    if (!Number.isInteger(letSeenTabId)) return;
-    try {
-        chrome.runtime.sendMessage({ type, tabId: letSeenTabId }, (response) => {
-            const failed = Boolean(chrome.runtime.lastError);
-            if (type === 'GHOSTIFY_LETSEEN_GET') {
-                applyLetSeenResponse(failed ? null : response);
-                settleLetSeen();
-            } else if (!failed && response !== undefined) {
-                applyLetSeenResponse(response);
-            }
-        });
-    } catch (e) {
-        // The row stays as it is.
-    }
-}
-
-function probeLetSeen() {
-    try {
-        if (!chrome.tabs || typeof chrome.tabs.query !== 'function' ||
-            !chrome.runtime || typeof chrome.runtime.sendMessage !== 'function') {
-            settleLetSeen();
-            return;
-        }
-        letSeenSettleTimer = setTimeout(settleLetSeen, LETSEEN_PROBE_WAIT_MS);
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-            void chrome.runtime.lastError;
-            const tab = Array.isArray(tabs) ? tabs[0] : null;
-            if (!tab || !Number.isInteger(tab.id)) {
-                settleLetSeen();
-                return;
-            }
-            letSeenTabId = tab.id;
-            sendLetSeenMessage('GHOSTIFY_LETSEEN_GET');
-        });
-    } catch (e) {
-        settleLetSeen();
-    }
-}
-
-function setupLetSeenRow() {
-    const row = document.getElementById('letseen-switch');
-    if (row) row.addEventListener('click', () => sendLetSeenMessage('GHOSTIFY_LETSEEN_TOGGLE'));
-}
-
 // ── One-time review ask ──────────────────────────────────────────────────
 // Shown once, only here, never gated on anything. It needs five opens and seven
 // days, or a fresh Pro activation. Both answers end it for good. The state is
-// local and written by this popup only. Not shown while paused, and not on an
-// open where the Let Seen row is visible; those opens are deferred, not used up.
+// local and written by this popup only. Not shown while paused; those opens
+// are deferred, not used up.
 let reviewState = null;
 let reviewEligible = false;
 
@@ -1288,7 +853,7 @@ function renderReview() {
     const ask = document.getElementById('review-ask');
     if (!ask) return;
     const show = reviewEligible && reviewState !== null && reviewState.answered === null &&
-        !isPopupPaused() && letSeenSettled && !letSeenState.supported;
+        !isPopupPaused();
     ask.hidden = !show;
     if (!show) return;
     const link = document.getElementById('review-rate');
@@ -1360,17 +925,43 @@ function getPlatformInputs(platform) {
         .filter(input => SETTING_INPUT_ID_SET.has(input.id));
 }
 
-function loadSettings() {
-    chrome.storage.local.get(['ghostifySettings'], (result) => {
-        const settings = result.ghostifySettings || DEFAULT_SETTINGS;
+let settingsRevision = 0;
+let confirmedRevision = 0;
+let confirmedSettings = DEFAULT_SETTINGS;
 
+function loadSettings(retries = 2) {
+    const revision = settingsRevision;
+    if (!settingsLoaded) getSettingInputs().forEach(input => { input.disabled = true; });
+    storageGet(['ghostifySettings'], (result) => {
+        if (revision !== settingsRevision) return;
+        // An unreadable record is different from a new install. Never save
+        // defaults over switches we have not loaded. Reopening retries too.
+        if (!result && !settingsLoaded) {
+            if (retries > 0) setTimeout(() => loadSettings(retries - 1), 250);
+            else {
+                const notice = document.getElementById('settings-unavailable');
+                if (notice) notice.hidden = false;
+            }
+            return;
+        }
+        // Match normalizePrivacySettings in src/settings/storage.js. A missing
+        // key must not silently become false on the next full settings save.
+        const raw = result ? result.ghostifySettings : confirmedSettings;
+        const settings = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+        if (result) confirmedRevision = revision;
+        confirmedSettings = settings;
         Object.entries(SETTING_INPUT_IDS).forEach(([settingKey, elementId]) => {
             const element = document.getElementById(elementId);
-            if (element) {
-                element.checked = settings[settingKey];
-            }
+            const value = settings[settingKey];
+            if (!element) return;
+            element.checked = typeof value === 'boolean' ? value : DEFAULT_SETTINGS[settingKey];
+            element.disabled = false;
         });
         settingsLoaded = true;
+        // The saved state appears at once; only later changes animate.
+        const ready = () => { document.documentElement.dataset.ready = 'true'; };
+        if (window.requestAnimationFrame) requestAnimationFrame(() => requestAnimationFrame(ready));
+        else ready();
         if (pauseLoaded) updatePlatformCounts();
     });
 }
@@ -1382,53 +973,14 @@ function updatePlatformCounts() {
         if (!countElement) return;
         const inputs = getPlatformInputs(platform);
         const active = inputs.filter(input => input.checked).length;
-        // While paused nothing is protected: no count, no lit glyphs, no "all".
-        const shown = paused ? 0 : active;
+        // While paused nothing is protected: no count, no "all".
         const label = paused
             ? t('pausedLabel', 'Paused')
             : t('countOn', '$1 of $2 on', [active, inputs.length]);
-        const changed = countElement.dataset.label && countElement.dataset.label !== label;
         countElement.dataset.label = label;
-        countElement.textContent = '';
-
-        const text = document.createElement('span');
-        text.className = 'count-text';
-        text.textContent = label;
-        countElement.appendChild(text);
-
-        const glyph = THEME_GLYPH[document.documentElement.dataset.theme];
-        if (glyph) {
-            const glyphs = document.createElement('span');
-            glyphs.className = 'count-glyphs';
-            glyphs.setAttribute('aria-hidden', 'true');
-            inputs.forEach((input, index) => {
-                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-                use.setAttribute('href', '#' + glyph);
-                svg.appendChild(use);
-                svg.setAttribute('class', 'count-glyph' + (index < shown ? ' is-lit' : ''));
-                glyphs.appendChild(svg);
-            });
-            countElement.appendChild(glyphs);
-        }
-        if (changed) {
-            countElement.classList.remove('is-updating');
-            void countElement.offsetWidth;
-            countElement.classList.add('is-updating');
-        }
+        countElement.textContent = label;
         countElement.dataset.state = paused ? 'paused' : active === 0 ? 'none' : active === inputs.length ? 'all' : 'some';
         platform.dataset.state = countElement.dataset.state;
-    });
-
-    const { enabled, total } = countEnabled();
-    const shownEnabled = paused ? 0 : enabled;
-    document.documentElement.style.setProperty('--on-ratio', String(total ? shownEnabled / total : 0));
-    document.documentElement.dataset.complete = !paused && total && enabled === total ? 'true' : 'false';
-    document.querySelectorAll('.xm-orn').forEach((ornament, index) => {
-        ornament.classList.toggle('is-lit', index < shownEnabled);
-    });
-    document.querySelectorAll('.vl-h').forEach((heart, index) => {
-        heart.classList.toggle('is-lit', index < shownEnabled);
     });
 }
 
@@ -1450,22 +1002,10 @@ function attachEventListeners() {
         });
     });
 
-    document.querySelectorAll('.row').forEach(row => {
-        let lastHover = 0;
-        row.addEventListener('mouseenter', () => {
-            const now = Date.now();
-            if (now - lastHover < 900) return;
-            lastHover = now;
-            spawnParticles(row, '.feature-chip', 1);
-        });
-    });
-
     getSettingInputs().forEach(input => {
         input.addEventListener('change', () => {
             saveSettings();
             updatePlatformCounts();
-            pulseRow(input);
-            spawnParticles(input.closest('.row'), '.switch', input.checked ? 6 : 2);
             const { enabled, total } = countEnabled();
             const paused = isPopupPaused();
             playTone(input.checked ? 'on' : 'off', {
@@ -1474,19 +1014,27 @@ function attachEventListeners() {
                 vanished: !paused && input.checked && enabled === total,
                 reappeared: !paused && !input.checked && enabled === total - 1
             });
-            if (input.checked && enabled === total) celebrate();
         });
     });
 }
 
 function saveSettings() {
+    if (!settingsLoaded) return;
     const settings = {};
 
     Object.entries(SETTING_INPUT_IDS).forEach(([settingKey, elementId]) => {
         settings[settingKey] = document.getElementById(elementId)?.checked ?? DEFAULT_SETTINGS[settingKey];
     });
 
-    chrome.storage.local.set({ ghostifySettings: settings });
+    const revision = ++settingsRevision;
+    storageSet({ ghostifySettings: settings }, (ok) => {
+        if (ok) {
+            if (revision > confirmedRevision) {
+                confirmedRevision = revision;
+                confirmedSettings = settings;
+            }
+        } else if (revision === settingsRevision) loadSettings();
+    });
 }
 
 // ── Public status pill ───────────────────────────────────────────────────
@@ -1507,6 +1055,7 @@ function renderStatusPill() {
         summaryElement.textContent = t('pausedLabel', 'Paused');
         if (linkElement) {
             linkElement.classList.remove('is-fallback');
+            linkElement.setAttribute('aria-busy', 'false');
             linkElement.dataset.status = 'paused';
             linkElement.setAttribute('aria-label', t('statusAriaPaused', 'Open Ghostify status page. Ghostify is paused.'));
         }
@@ -1519,6 +1068,7 @@ function renderStatusPill() {
             pillShowsPaused = false;
             summaryElement.textContent = t('statusSummaryReview', 'Review');
             if (linkElement) {
+                linkElement.setAttribute('aria-busy', 'true');
                 linkElement.dataset.status = 'review';
                 linkElement.setAttribute('aria-label', t('statusAriaDefault', 'Open Ghostify status page. Verification needs review.'));
             }
@@ -1533,6 +1083,7 @@ function renderStatusPill() {
     if (linkElement) {
         if (publicStatusView.fallback) linkElement.classList.add('is-fallback');
         else linkElement.classList.remove('is-fallback');
+        linkElement.setAttribute('aria-busy', 'false');
         linkElement.dataset.status = tone;
         linkElement.setAttribute('aria-label', publicStatusView.ariaLabel);
     }

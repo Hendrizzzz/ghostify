@@ -1,4 +1,8 @@
 {
+    "statusChecked": {
+        "message": "Checked",
+        "description": "Word before the date of the latest verification, as in: Checked Dec 21."
+    },
     "statusSummaryReview": {
         "message": "Review",
         "description": "Short word in the header pill when the public status needs review or cannot load."
@@ -157,14 +161,6 @@
         "message": "Sound effects off",
         "description": "Screen reader label of the sound button when sound is off."
     },
-    "optionsAria": {
-        "message": "Options",
-        "description": "Screen reader label of the small footer button that opens two display options."
-    },
-    "optionsMenuAria": {
-        "message": "Display options",
-        "description": "Screen reader label of the group of two display options."
-    },
     "helpMenuAria": {
         "message": "Help and feedback options",
         "description": "Screen reader label of the help and feedback menu."
@@ -199,33 +195,9 @@
             }
         }
     },
-    "pauseFor15m": {
-        "message": "Pause for 15 minutes",
-        "description": "Toolbar menu item and screen reader label of the 15 minute pause button."
-    },
-    "pauseFor1h": {
-        "message": "Pause for 1 hour",
-        "description": "Toolbar menu item and screen reader label of the 1 hour pause button."
-    },
-    "pauseFor24h": {
-        "message": "Pause for 24 hours",
-        "description": "Toolbar menu item and screen reader label of the 24 hour pause button."
-    },
     "resumeGhostify": {
         "message": "Resume Ghostify",
         "description": "Toolbar menu item that ends a pause, and the screen reader label of the Resume button."
-    },
-    "letSeenThrough": {
-        "message": "Let Seen through for this chat",
-        "description": "Toolbar menu item and popup switch. It lets the Seen receipt show in the current chat only."
-    },
-    "prefWarn": {
-        "message": "Warn before replying",
-        "description": "Toolbar menu item and popup switch. A short note appears before the user replies in a chat."
-    },
-    "prefBlur": {
-        "message": "Blur chats until hover",
-        "description": "Toolbar menu item and popup switch. Chat names and messages are blurred until the pointer is over them."
     },
     "pauseGroupAria": {
         "message": "Pause Ghostify",
@@ -233,81 +205,35 @@
     },
     "pauseLabel": {
         "message": "Pause",
-        "description": "Short label before the three pause buttons. Verb."
+        "description": "Label on the Pause button in the popup. Verb."
     },
-    "pauseButton15m": {
-        "message": "15m",
-        "description": "Short pause button, 15 minutes. Keep it very short."
+    "pauseGhostify": {
+        "message": "Pause Ghostify",
+        "description": "Toolbar menu item that pauses Ghostify until the user resumes."
     },
-    "pauseButton1h": {
-        "message": "1h",
-        "description": "Short pause button, 1 hour. Keep it very short."
+    "pauseStartAria": {
+        "message": "Pause Ghostify until you resume",
+        "description": "Screen reader label of the Pause button in the popup."
     },
-    "pauseButton24h": {
-        "message": "24h",
-        "description": "Short pause button, 24 hours. Keep it very short."
+    "pauseUntilResume": {
+        "message": "Until you resume",
+        "description": "Small note on the Pause button. The pause has no end time."
+    },
+    "pausedHint": {
+        "message": "Nothing is hidden",
+        "description": "Small note under Paused: while paused, nothing is hidden."
     },
     "pausedLabel": {
         "message": "Paused",
         "description": "Shown while Ghostify is paused: the header pill, the pause strip and the platform counts."
     },
-    "pauseTimeLeft": {
-        "message": "$TIME$ left",
-        "description": "Time left in a pause. The placeholder is a time such as 14:32.",
-        "placeholders": {
-            "time": {
-                "content": "$1",
-                "example": "14:32"
-            }
-        }
-    },
-    "timeHoursMinutes": {
-        "message": "$HOURS$h $MINUTES$m",
-        "description": "Time left when it is one hour or more. Placeholders are hours and minutes.",
-        "placeholders": {
-            "hours": {
-                "content": "$1",
-                "example": "2"
-            },
-            "minutes": {
-                "content": "$2",
-                "example": "05"
-            }
-        }
-    },
     "resumeButton": {
         "message": "Resume",
         "description": "Short button that ends a pause. Verb."
     },
-    "pausedFor": {
-        "message": "Paused for $DURATION$",
-        "description": "Spoken once when a pause starts. The placeholder is a length such as 15 minutes.",
-        "placeholders": {
-            "duration": {
-                "content": "$1",
-                "example": "15 minutes"
-            }
-        }
-    },
-    "duration15m": {
-        "message": "15 minutes",
-        "description": "Length of a pause, used inside a sentence."
-    },
-    "duration1h": {
-        "message": "1 hour",
-        "description": "Length of a pause, used inside a sentence."
-    },
-    "duration24h": {
-        "message": "24 hours",
-        "description": "Length of a pause, used inside a sentence."
-    },
     "resumedAnnounce": {
         "message": "Resumed",
         "description": "Spoken once when a pause ends."
-    },
-    "letSeenNote": {
-        "message": "Seen can show in this chat until you leave it or reload.",
-        "description": "Note under the Let Seen through switch while it is on."
     },
     "reviewQuestion": {
         "message": "Is Ghostify working well for you?",
@@ -321,8 +247,8 @@
         "message": "Not now",
         "description": "Short button that dismisses the one-time question. Keep it very short."
     },
-    "replyWarningNote": {
-        "message": "Replying may show Seen in this chat.",
-        "description": "Small note shown on a chat page before the user replies. It warns that replying can show the Seen receipt."
+    "settingsUnavailable": {
+        "message": "Settings unavailable. Reopen the popup to retry.",
+        "description": "Notice shown after repeated failures to load the privacy switches."
     }
 }

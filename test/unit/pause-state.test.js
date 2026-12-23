@@ -1,181 +1,170 @@
 const assert = require("assert");
 const { loadSrcModule } = require("../helpers/load-src-module");
 
+const pauseModule = loadSrcModule("src/core/pause.js");
 const {
-    PAUSE_ALARM_NAME,
-    PAUSE_DURATIONS,
-    PAUSE_MAX_AHEAD_MS,
+    PAUSE_SOURCES,
     PAUSE_STORAGE_KEY,
-    clampPauseUntil,
+    PAUSE_VERSION,
     createPause,
-    isExpiredPause,
-    isPausedAt,
+    isPaused,
+    isStalePause,
     normalizePause,
-} = loadSrcModule("src/core/pause.js");
-const { DEFAULT_PREFS, GHOSTIFY_PREFS_STORAGE_KEY, normalizePrefs } =
-    loadSrcModule("src/settings/prefs.js");
+} = pauseModule;
 
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
 
+// A timed pause as earlier builds (v1) stored it.
+const LEGACY_TIMED_PAUSE = {
+    v: 1,
+    until: NOW + HOUR,
+    startedAt: NOW,
+    duration: "1h",
+    source: "popup",
+};
+
 function testContractConstants() {
     assert.strictEqual(PAUSE_STORAGE_KEY, "ghostifyPause");
-    assert.strictEqual(PAUSE_ALARM_NAME, "ghostify-pause-end");
-    assert.deepStrictEqual(
-        { ...PAUSE_DURATIONS },
-        { "15m": 900000, "1h": 3600000, "24h": 86400000 },
-    );
-    assert.strictEqual(PAUSE_MAX_AHEAD_MS, 86400000 + 300000);
+    assert.strictEqual(PAUSE_VERSION, 2);
+    assert.deepStrictEqual([...PAUSE_SOURCES], ["popup", "menu", "command"]);
+    assert.strictEqual(Object.isFrozen(PAUSE_SOURCES), true);
+    // The timed pause is gone: no durations, no clock limit, no alarm name.
+    for (const removed of [
+        "PAUSE_DURATIONS",
+        "PAUSE_MAX_AHEAD_MS",
+        "PAUSE_ALARM_NAME",
+        "clampPauseUntil",
+        "isExpiredPause",
+        "isPausedAt",
+    ]) {
+        assert.strictEqual(pauseModule[removed], undefined, removed);
+    }
 }
 
 function testNormalizePauseAcceptsValidPauses() {
     const valid = {
-        v: 1,
-        until: NOW + HOUR,
+        v: 2,
+        paused: true,
         startedAt: NOW,
-        duration: "1h",
         source: "menu",
     };
-    assert.deepStrictEqual(normalizePause(valid, NOW), valid);
-    assert.strictEqual(isPausedAt(valid, NOW), true);
-    assert.strictEqual(isPausedAt(valid, NOW + HOUR - 1), true);
+    assert.deepStrictEqual(normalizePause(valid), valid);
+    assert.strictEqual(isPaused(valid), true);
+    assert.strictEqual(isStalePause(valid), false);
 
-    // Boundary: exactly now + 24h + 5 min is the last accepted value.
-    assert.notStrictEqual(
-        normalizePause({ until: NOW + PAUSE_MAX_AHEAD_MS }, NOW),
-        null,
-    );
-
-    // Only `until` is required; missing or odd side fields become null and
+    // Only `v` and `paused` are required; odd side fields become null and
     // extra keys are dropped.
     assert.deepStrictEqual(
-        normalizePause(
-            {
-                until: NOW + 1000,
-                duration: "2h",
-                source: "robot",
-                startedAt: "yesterday",
-                extra: { deep: true },
-            },
-            NOW,
-        ),
-        {
-            v: 1,
-            until: NOW + 1000,
-            startedAt: null,
-            duration: null,
-            source: null,
-        },
+        normalizePause({
+            v: 2,
+            paused: true,
+            source: "robot",
+            startedAt: "yesterday",
+            until: NOW + HOUR,
+            extra: { deep: true },
+        }),
+        { v: 2, paused: true, startedAt: null, source: null },
     );
+    assert.deepStrictEqual(normalizePause({ v: 2, paused: true }), {
+        v: 2,
+        paused: true,
+        startedAt: null,
+        source: null,
+    });
+    assert.strictEqual(
+        normalizePause({ v: 2, paused: true, startedAt: NOW + 0.5 }).startedAt,
+        null,
+        "a non-integer start time is dropped",
+    );
+
+    // A pause has no end: it is valid whenever it was started.
+    for (const startedAt of [0, NOW - 365 * 24 * HOUR, NOW + HOUR]) {
+        assert.strictEqual(isPaused({ v: 2, paused: true, startedAt }), true);
+    }
 }
 
 function testNormalizePauseRejectsEverythingElse() {
     const rejected = [
         ["undefined", undefined],
         ["null", null],
-        ["string", "1h"],
+        ["string", "paused"],
         ["number", NOW + HOUR],
-        ["array", [{ until: NOW + HOUR }]],
+        ["true", true],
+        ["array", [{ v: 2, paused: true }]],
         ["empty object", {}],
-        ["until string", { until: String(NOW + HOUR) }],
-        ["until NaN", { until: NaN }],
-        ["until Infinity", { until: Infinity }],
-        ["until float", { until: NOW + HOUR + 0.5 }],
-        ["until null", { until: null }],
-        ["until negative", { until: -5 }],
-        ["until zero", { until: 0 }],
-        ["until equals now", { until: NOW }],
-        ["until in the past", { until: NOW - 1 }],
-        [
-            "until 24h + 5min + 1ms away",
-            { until: NOW + PAUSE_MAX_AHEAD_MS + 1 },
-        ],
-        ["until 25h away", { until: NOW + 25 * HOUR }],
-        ["until a year away", { until: NOW + 365 * 24 * HOUR }],
-        ["until Number.MAX_SAFE_INTEGER", { until: Number.MAX_SAFE_INTEGER }],
+        ["no version", { paused: true }],
+        ["version 1 with paused", { v: 1, paused: true }],
+        ["version 3", { v: 3, paused: true }],
+        ["version as text", { v: "2", paused: true }],
+        ["paused false", { v: 2, paused: false }],
+        ["paused missing", { v: 2, startedAt: NOW }],
+        ["paused as text", { v: 2, paused: "true" }],
+        ["paused as 1", { v: 2, paused: 1 }],
+        ["legacy timed pause", LEGACY_TIMED_PAUSE],
+        ["legacy pause without version", { until: NOW + HOUR }],
     ];
     for (const [label, raw] of rejected) {
-        assert.strictEqual(normalizePause(raw, NOW), null, label);
-        assert.strictEqual(isPausedAt(raw, NOW), false, label);
+        assert.strictEqual(normalizePause(raw), null, label);
+        assert.strictEqual(isPaused(raw), false, label);
     }
 }
 
-function testPauseEndsByTheClock() {
-    const raw = { until: NOW + 15 * 60 * 1000 };
-    assert.strictEqual(isPausedAt(raw, NOW), true);
-    assert.strictEqual(isPausedAt(raw, raw.until - 1), true);
-    assert.strictEqual(isPausedAt(raw, raw.until), false);
-    assert.strictEqual(isPausedAt(raw, raw.until + HOUR), false);
-}
-
-function testExpiredAndClamp() {
-    assert.strictEqual(isExpiredPause({ until: NOW - 1 }, NOW), true);
-    assert.strictEqual(isExpiredPause({ until: NOW }, NOW), true);
-    assert.strictEqual(isExpiredPause({ until: NOW + 1 }, NOW), false);
-    assert.strictEqual(isExpiredPause({ until: "x" }, NOW), false);
-    assert.strictEqual(isExpiredPause({ until: NOW - 0.5 }, NOW), false);
-    assert.strictEqual(isExpiredPause(null, NOW), false);
-    assert.strictEqual(isExpiredPause([], NOW), false);
-
-    assert.strictEqual(clampPauseUntil(NOW + HOUR, NOW), NOW + HOUR);
-    assert.strictEqual(clampPauseUntil(NOW - 1, NOW), 0);
-    assert.strictEqual(clampPauseUntil(NOW + 30 * HOUR, NOW), 0);
-    assert.strictEqual(clampPauseUntil("soon", NOW), 0);
-    assert.strictEqual(clampPauseUntil(undefined, NOW), 0);
+function testStalePause() {
+    // Anything stored that is not a valid pause is stale, so the background
+    // removes it. A leftover timed pause never turns into an endless one.
+    for (const raw of [
+        LEGACY_TIMED_PAUSE,
+        { until: NOW - HOUR },
+        { v: 2, paused: false },
+        {},
+        "1h",
+        0,
+        false,
+        [],
+    ]) {
+        assert.strictEqual(isStalePause(raw), true, JSON.stringify(raw));
+    }
+    // Nothing stored is not stale; a valid pause is not stale.
+    assert.strictEqual(isStalePause(undefined), false);
+    assert.strictEqual(isStalePause(null), false);
+    assert.strictEqual(isStalePause({ v: 2, paused: true }), false);
 }
 
 function testCreatePause() {
-    assert.deepStrictEqual(createPause("1h", "menu", NOW), {
-        v: 1,
-        until: NOW + HOUR,
+    assert.deepStrictEqual(createPause("menu", NOW), {
+        v: 2,
+        paused: true,
         startedAt: NOW,
-        duration: "1h",
         source: "menu",
     });
-    assert.strictEqual(createPause("15m", "command", NOW).until, NOW + 900000);
-    assert.strictEqual(createPause("24h", "popup", NOW).until, NOW + 86400000);
-    assert.strictEqual(createPause("forever", "popup", NOW), null);
-    assert.strictEqual(createPause("toString", "popup", NOW), null);
-    assert.strictEqual(createPause("1h", "other", NOW).source, "popup");
-    // Every pause Ghostify writes is itself valid.
-    for (const duration of Object.keys(PAUSE_DURATIONS)) {
-        assert.notStrictEqual(
-            normalizePause(createPause(duration, "menu", NOW), NOW),
-            null,
-            duration,
-        );
-    }
-}
+    assert.strictEqual(createPause("command", NOW).source, "command");
+    assert.strictEqual(createPause("popup", NOW).source, "popup");
+    assert.strictEqual(
+        createPause("other", NOW).source,
+        "popup",
+        "unknown sources fall back to popup",
+    );
+    assert.strictEqual(createPause(undefined, NOW).source, "popup");
+    assert.strictEqual("until" in createPause("menu", NOW), false);
+    assert.strictEqual("duration" in createPause("menu", NOW), false);
 
-function testPrefs() {
-    assert.strictEqual(GHOSTIFY_PREFS_STORAGE_KEY, "ghostifyPrefs");
-    assert.deepStrictEqual(
-        { ...DEFAULT_PREFS },
-        { v: 1, warnBeforeReply: true, blurUntilHover: false },
-    );
-    assert.deepStrictEqual(normalizePrefs(undefined), { ...DEFAULT_PREFS });
-    assert.deepStrictEqual(normalizePrefs("x"), { ...DEFAULT_PREFS });
-    assert.deepStrictEqual(normalizePrefs([true]), { ...DEFAULT_PREFS });
-    assert.deepStrictEqual(
-        normalizePrefs({
-            warnBeforeReply: false,
-            blurUntilHover: true,
-            junk: 1,
-        }),
-        { v: 1, warnBeforeReply: false, blurUntilHover: true },
-    );
-    assert.deepStrictEqual(
-        normalizePrefs({ warnBeforeReply: "no", blurUntilHover: 1 }),
-        { ...DEFAULT_PREFS },
-        "invalid fields use defaults",
-    );
+    // A missing or odd clock value uses Date.now().
+    const before = Date.now();
+    const started = createPause("menu", NaN).startedAt;
+    assert.ok(started >= before && started <= Date.now());
+
+    // Every pause Ghostify writes is itself valid.
+    for (const source of PAUSE_SOURCES) {
+        const pause = createPause(source, NOW);
+        assert.deepStrictEqual(normalizePause(pause), pause, source);
+        assert.strictEqual(isStalePause(pause), false, source);
+    }
 }
 
 testContractConstants();
 testNormalizePauseAcceptsValidPauses();
 testNormalizePauseRejectsEverythingElse();
-testPauseEndsByTheClock();
-testExpiredAndClamp();
+testStalePause();
 testCreatePause();
-testPrefs();
-console.log("pause state and prefs unit tests passed");
+console.log("pause state unit tests passed");

@@ -27,24 +27,28 @@ Dark-first, low-glare, fixed 320px shell.
 - Rows are `<label>` elements: the whole row toggles its switch; visible text
   is the accessible label alongside each input's `aria-label` (QA fixtures pin
   those strings).
-- Status pill semantics: green dot = verified with date, amber = review, neutral
-  dashed pill + dimmed dot = feed fallback (`.is-fallback`). No red tones, ever
-  (test-pinned).
-- Paused is never green. While paused the status pill is the neutral dashed
-  look with the word Paused (`data-status="paused"`), both platform counts say
-  Paused, the pause strip dot is the amber token, and nothing celebrates. A
-  late status response cannot turn the pill green. The pause strip, the Let Seen
-  row, and the review question use 40px rows and tokens only (no new hex), so a
-  chat tab with the Let Seen note still fits the 600px browser popup limit. The
-  review question never shares a popup with the Let Seen row.
+- Status line under the name: a link to the status page, marked by a small
+  chevron. Green dot = verified with date, amber = review,
+  hollow dot = feed fallback (`.is-fallback`). No red tones, ever (test-pinned).
+- "Checked" shows only beside a verified date.
+- Paused is never green. While paused, "Paused" takes the wordmark's place with
+  an amber dot and "Nothing is hidden" under it, Resume is the one filled
+  button, both platform counts say Paused, and the table dims. A
+  late status response cannot turn the status green.
 - Text is translated (`dist/_locales`, `popup.html?lang=` previews it). Every
   button label has a length cap in `test/regression/popup-i18n.test.js`, and the
   footer links are kept short so the footer fits one row in each language.
 - Tooltips: DOM tooltip pattern for the status pill; CSS `::after/data-tooltip`
   for footer links. No native `title=` attributes (test-pinned).
-- Look: flat and quiet. Solid surfaces, hairline borders, no gradients, glows
-  or tinted shadows. Feature icons are 18px line glyphs on 28px chips that
-  take a flat accent tint when their switch is on.
+- One left edge and one right edge, 20px in. The mark spans both header lines;
+  Pause, the last switch column, and the footer links all end on the right edge.
+- Look: the logo and name, then one plain table. Three rows (Seen, Typing, Story
+  Views) and two columns (Instagram; Facebook and Messenger). Flat surfaces,
+  hairlines, and one color for a switch that is on.
+- No pictures, drawn characters or scenes, gradients, glows, particles, or
+  rounded card grids in the popup. The logo is the only graphic besides the
+  platform marks.
+- Long row names may wrap to two lines inside the 44px row; nothing else wraps.
 - Seasonal themes: `popup.js` sets `html[data-theme]` from the user's local
   date every time the popup opens, so the switchover is automatic and nothing
   is changed by hand. The calendar lives in `getSeasonalTheme()` (and is
@@ -63,38 +67,8 @@ Dark-first, low-glare, fixed 320px shell.
   Each season starts two days before its calendar date so store-review lag does
   not eat into it.
 
-  `popup.html?theme=<name>` previews any of them. A theme swaps surface
-  and accent tokens, adds one small line mark in the header and a few flat
-  effects. It never touches `--status-*` or layout. Every animated piece stops
-  under `prefers-reduced-motion`.
-- Halloween is the festive one, by choice: bats cross the header, a spider
-  drops on a thread, ghosts peek over the cards, a pumpkin patch sits on the
-  footer line and the tally is three pumpkins. Its story: ghost visible means
-  you are still visible. As more switches are on the header ghost fades, the
-  room darkens, the moon brightens and rows light up like candles
-  (`--on-ratio` on `<html>`). Hovering the logo shows the ghost. Idle motion
-  is deliberately rare (bats every ~34s, spider ~52s).
-- Each season is built on the ghost, so it reads at first glance:
-  - Christmas: deep pine green with red and gold; a Santa hat on the ghost, a
-    pine garland with berries and baubles across the top, snow on the cards and
-    snow drifting behind the UI. Story: a small tree gets one ornament per
-    switch that is on and its star at all six. Sound: music-box notes climbing a
-    pentatonic line, then a soft chord.
-  - New Year: midnight navy with gold; a party hat on the ghost, pennant
-    bunting across the top, the coming year in gold beside the wordmark and
-    confetti drifting behind the UI. Story: a clock creeps toward 12 as more
-    switches are on and strikes midnight at all six. Sound: glass clinks that
-    rise, then a low bell and a few clinks.
-  - Valentine's: wine and rose; the ghost blushes, hearts hang from the top and
-    rise behind the UI. Story: six hearts fill as you hide more and the ghost
-    gets heart-eyes at all six. Sound: warm plucked notes, then a soft
-    heartbeat and a shimmer.
-- Opening shower: the first time the popup opens each day in Christmas, New
-  Year or Valentine's, a short shower (snow and stars, confetti, rising hearts)
-  crosses the popup. After that it stays calm. `?flourish=always` forces it for
-  previews; stored under `ghostifyFlourishDay`.
-- Like Halloween, neither theme adds popup height (decor sits in the footer
-  gap) and all motion stops under `prefers-reduced-motion`.
+  `popup.html?theme=<name>` previews any of them. A season changes the
+  `--ghost-*` colors and nothing else: never `--status-*` or layout.
 - Sound (opt-in, footer speaker): the default theme is a soft sine tick.
   Halloween uses breath, a low hollow note and a synthesized room, never above
   a whisper (a test caps voice level), plus one distant bell when the last

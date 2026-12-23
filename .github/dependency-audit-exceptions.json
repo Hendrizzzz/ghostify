@@ -1,4 +1,86 @@
 {
   "schemaVersion": 1,
-  "exceptions": []
+  "exceptions": [
+    {
+      "id": "domutils-web-ext-dev-only-2026-12",
+      "package": "domutils",
+      "version": "3.2.2",
+      "node": "node_modules/domutils",
+      "advisories": [
+        "GHSA-42h4-gpjh-8xhf",
+        "GHSA-qx47-vpjg-465w",
+        "GHSA-f3vc-4w2g-4762",
+        "GHSA-5pwf-qwq7-cwxj",
+        "GHSA-pvqx-4ghw-x6gp",
+        "GHSA-67qx-9g9r-35qr"
+      ],
+      "dependencyPaths": [
+        [
+          "web-ext",
+          "addons-linter",
+          "cheerio",
+          "domutils"
+        ],
+        [
+          "web-ext",
+          "addons-linter",
+          "cheerio",
+          "htmlparser2",
+          "domutils"
+        ],
+        [
+          "web-ext",
+          "addons-linter",
+          "cheerio",
+          "cheerio-select",
+          "domutils"
+        ],
+        [
+          "web-ext",
+          "addons-linter",
+          "cheerio",
+          "cheerio-select",
+          "css-select",
+          "domutils"
+        ]
+      ],
+      "scope": "development-only",
+      "expiresOn": "2027-01-22",
+      "reason": "Mozilla web-ext reaches this parser only through addons-linter and cheerio. Ghostify's scripts and CI only run `web-ext lint` on the extension's own packaged files, so no outside HTML is parsed, and nothing here ships in the extension. The advisories are denial-of-service issues on hostile input. cheerio has no release that accepts the patched parser as of 2026-12-23, and forcing it with overrides crashes the linter. Runtime dependency audits remain fully blocking."
+    },
+    {
+      "id": "parse5-web-ext-dev-only-2026-12",
+      "package": "parse5",
+      "version": "7.3.0",
+      "node": "node_modules/parse5",
+      "advisories": [
+        "GHSA-wp8c-jm64-5g84"
+      ],
+      "dependencyPaths": [
+        [
+          "web-ext",
+          "addons-linter",
+          "cheerio",
+          "parse5"
+        ],
+        [
+          "web-ext",
+          "addons-linter",
+          "cheerio",
+          "parse5-htmlparser2-tree-adapter",
+          "parse5"
+        ],
+        [
+          "web-ext",
+          "addons-linter",
+          "cheerio",
+          "parse5-parser-stream",
+          "parse5"
+        ]
+      ],
+      "scope": "development-only",
+      "expiresOn": "2027-01-22",
+      "reason": "Mozilla web-ext reaches this parser only through addons-linter and cheerio. Ghostify's scripts and CI only run `web-ext lint` on the extension's own packaged files, so no outside HTML is parsed, and nothing here ships in the extension. The advisories are denial-of-service issues on hostile input. cheerio has no release that accepts the patched parser as of 2026-12-23, and forcing it with overrides crashes the linter. Runtime dependency audits remain fully blocking."
+    }
+  ]
 }

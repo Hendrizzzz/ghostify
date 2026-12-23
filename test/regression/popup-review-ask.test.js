@@ -314,13 +314,7 @@ async function testLeavingWithoutAnsweringDoesNotAnswer() {
 }
 
 async function testPausedDefersWithoutConsuming() {
-    const paused = {
-        v: 1,
-        until: T0 + 15 * MIN,
-        startedAt: T0,
-        duration: "15m",
-        source: "menu",
-    };
+    const paused = { v: 2, paused: true, startedAt: T0, source: "menu" };
     const popup = createPopup({
         now: T0,
         storage: {
@@ -332,66 +326,65 @@ async function testPausedDefersWithoutConsuming() {
     assert.strictEqual(popup.$("review-ask").hidden, true, "not while paused");
     assert.strictEqual(popup.storage.ghostifyReview.answered, null);
 
-    // When the pause ends the same open can show it.
+    // When the user resumes the same open can show it.
     popup.$("pause-resume").click();
     await popup.flush();
     assert.strictEqual(popup.$("review-ask").hidden, false);
 
     // Starting a pause hides it again without answering.
-    popup.$("pause-15m").click();
+    popup.$("pause-start").click();
     await popup.flush();
     assert.strictEqual(popup.$("review-ask").hidden, true);
     assert.strictEqual(popup.storage.ghostifyReview.answered, null);
+
+    // A leftover timed pause from an older build is not a pause: it asks.
+    const legacy = createPopup({
+        now: T0,
+        storage: {
+            ghostifyPause: {
+                v: 1,
+                until: T0 + 15 * MIN,
+                startedAt: T0,
+                duration: "15m",
+                source: "menu",
+            },
+            ghostifyReviewTrigger: { v: 1, proActivatedAt: T0 },
+        },
+    });
+    await legacy.open();
+    assert.strictEqual(legacy.$("review-ask").hidden, false);
 }
 
-async function testNeverSharesAPopupWithTheLetSeenRow() {
-    // On a chat tab the Let Seen row is visible: the ask is deferred, and the
-    // open is not used up (the answer stays null and the count still rises).
-    const chat = createPopup({
-        now: T0,
-        onMessage: () => ({ supported: true, active: false }),
-        storage: { ghostifyReviewTrigger: { v: 1, proActivatedAt: T0 } },
-    });
-    await chat.open();
-    assert.strictEqual(chat.$("letseen-switch").hidden, false);
-    assert.strictEqual(chat.$("review-ask").hidden, true);
-    assert.strictEqual(chat.storage.ghostifyReview.answered, null);
-
-    // The next open on a normal tab asks.
-    const next = createPopup({
-        now: T0 + MIN,
-        storage: plain(chat.storage),
-    });
-    await next.open();
-    assert.strictEqual(next.$("review-ask").hidden, false);
-
-    // It waits for the probe, so the two never flash together. A probe that
-    // never answers is given up on after 1.5 seconds.
-    const slow = createPopup({
-        now: T0,
-        onMessage: () => new Promise(() => {}),
-        storage: { ghostifyReviewTrigger: { v: 1, proActivatedAt: T0 } },
-    });
-    await slow.open();
-    assert.strictEqual(
-        slow.$("review-ask").hidden,
-        true,
-        "waits for the probe",
-    );
-    await slow.advance(1499);
-    assert.strictEqual(slow.$("review-ask").hidden, true);
-    await slow.advance(2);
-    assert.strictEqual(slow.$("review-ask").hidden, false);
-
-    // No tabs API: nothing to wait for.
-    const noTabs = createPopup({
-        now: T0,
-        noTabs: true,
-        storage: { ghostifyReviewTrigger: { v: 1, proActivatedAt: T0 } },
-    });
-    await noTabs.open();
-    assert.strictEqual(noTabs.$("review-ask").hidden, false);
-    assert.strictEqual(noTabs.timers.length, 0);
+async function testShowsWithoutWaitingOnTheTab() {
+    // Let Seen through was removed, so nothing probes the tab and nothing
+    // delays the ask: it shows on the first render, on any tab.
+    for (const options of [
+        { onMessage: () => ({ supported: true, active: false }) },
+        { onMessage: () => new Promise(() => {}) },
+        { noTabs: true },
+        { tabs: [] },
+    ]) {
+        const popup = createPopup({
+            now: T0,
+            ...options,
+            storage: { ghostifyReviewTrigger: { v: 1, proActivatedAt: T0 } },
+        });
+        await popup.open();
+        assert.strictEqual(popup.$("review-ask").hidden, false);
+        assert.deepStrictEqual(
+            popup.log.messages.filter((m) =>
+                String(m && m.type).startsWith("GHOSTIFY_LETSEEN"),
+            ),
+            [],
+            "no Let Seen probe is sent",
+        );
+        assert.strictEqual(
+            popup.timers.length,
+            0,
+            "no probe timeout is waiting",
+        );
+        assert.strictEqual(popup.$("letseen-switch"), null);
+    }
 }
 
 async function testStorageFailureShowsNothing() {
@@ -474,7 +467,7 @@ async function testNoGatingOnStatusOrSettings() {
                 },
             },
         },
-        { onMessage: () => ({ supported: false }) },
+        { noTabs: true },
     ]) {
         const popup = createPopup({
             now: T0,
@@ -611,7 +604,7 @@ function testFirefoxHtmlCarriesNoChromeStoreUrlInTheAsk() {
     await testRateStillOpensWhenTheWriteHangs();
     await testLeavingWithoutAnsweringDoesNotAnswer();
     await testPausedDefersWithoutConsuming();
-    await testNeverSharesAPopupWithTheLetSeenRow();
+    await testShowsWithoutWaitingOnTheTab();
     await testStorageFailureShowsNothing();
     await testNoGatingOnStatusOrSettings();
     await testTheAskNeverTouchesOtherKeys();

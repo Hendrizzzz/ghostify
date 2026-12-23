@@ -180,8 +180,10 @@ try {
             readStoredZipEntry(zip, file).toString("utf8"),
         );
         assert(
-            Object.keys(messages).length > 0 && messages.replyWarningNote,
-            `${file} must carry the popup and reply-note messages`,
+            Object.keys(messages).length > 0 &&
+                messages.pausedLabel &&
+                messages.pauseGhostify,
+            `${file} must carry the popup and toolbar menu messages`,
         );
     }
     assert.strictEqual(

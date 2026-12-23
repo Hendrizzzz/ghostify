@@ -166,7 +166,11 @@ function createPopup(options = {}) {
                         }
                     }
                     Promise.resolve().then(() => {
-                        if (options.failGet) {
+                        if (
+                            options.failGet ||
+                            (options.failPauseGet &&
+                                [].concat(keys).includes("ghostifyPause"))
+                        ) {
                             chrome.runtime.lastError = {
                                 message: "read failed",
                             };

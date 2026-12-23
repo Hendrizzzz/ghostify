@@ -13,33 +13,18 @@ grouped by version, with the most recent changes first.
 
 ### Added
 
-- Added a pause. Right-click the Ghostify toolbar button and choose Pause for
-  15 minutes, 1 hour, or 24 hours. While paused, Hide Seen, Hide Typing, and
-  Hide Story Views are all off on Instagram, Messenger, and Facebook, and the
-  toolbar button shows "II". Protection comes back by itself when the time is
-  up, even if the browser was closed. Resume Ghostify in the same menu ends it
-  early. Pausing never changes your six switches.
-- Added a keyboard shortcut, Alt+Shift+G, that pauses Ghostify for 1 hour or
-  resumes it. You can change it in your browser's extension shortcut settings.
-  Browsers without extension shortcuts or toolbar menus, such as Firefox for
-  Android, do not show these two controls.
-- Added "Let Seen through for this chat" in the same menu. It lets the Seen
-  receipt go out for the one Instagram or Messenger chat you have open. Typing
-  and story views stay hidden. It ends when you switch chats, close the tab, or
-  reload the page. It is not available on Facebook feed mini-chats.
-- Added a quiet note the first time you start typing in a chat while Hide Seen
-  is on: "Replying may show Seen in this chat." It never blocks typing or
-  sending and can be switched off in the same menu (Warn before replying).
-- Added an optional "Blur chats until hover" setting in the same menu. It is
-  off by default and blurs the chat list rows until you point at them.
-- Added the same pause to the popup: choose 15m, 1h, or 24h at the top. While
-  paused, the popup shows Paused with the time left and a Resume button, and it
-  never shows a green status. This is the only place to pause in Firefox for
-  Android. On an Instagram or Messenger chat tab the popup also shows "Let Seen
-  through for this chat", and a small Options button in the footer holds Warn
-  before replying and Blur chats until hover.
-- Added Spanish, Brazilian Portuguese, and Indonesian text to the popup, the
-  toolbar menu, and the reply note. Other languages see English.
+- Added a pause. Click Pause at the top of the popup, or right-click the
+  Ghostify toolbar button and choose Pause Ghostify. While paused, Hide Seen,
+  Hide Typing, and Hide Story Views are all off on Instagram, Messenger, and
+  Facebook, and the toolbar button shows "II". The pause has no timer: it lasts
+  until you click Resume in the popup or choose Resume Ghostify in the menu,
+  even if the browser was closed. Pausing never changes your six switches.
+- Added a keyboard shortcut, Alt+Shift+G, that pauses or resumes Ghostify. You
+  can change it in your browser's extension shortcut settings. Browsers without
+  extension shortcuts or toolbar menus, such as Firefox for Android, can still
+  pause from the popup.
+- Added Spanish, Brazilian Portuguese, and Indonesian text to the popup and the
+  toolbar menu. Other languages see English.
 - Added a one-time question in the popup, "Is Ghostify working well for you?",
   with a link to the store page. It appears once, after you have opened the
   popup 5 times over at least 7 days, and either answer ends it for good. It
@@ -48,16 +33,27 @@ grouped by version, with the most recent changes first.
 
 ### Changed
 
+- Redesigned the popup. All six switches now fit in one small table, with
+  Instagram in one column and Facebook and Messenger in the other.
+- The Christmas, New Year, Valentine's, and Halloween looks are now just a
+  change of colors. The falling snow, confetti, and other decorations are gone.
 - Ghostify now asks the browser for two more permissions, alarms and context
   menus. Browsers show no warning for them, and existing users stay enabled.
-  They are used only for the pause timer and the toolbar menu.
+  Context menus add the toolbar pause menu. The free edition schedules no
+  alarms; the permission is there for the store edition of Ghostify Pro.
+
+### Fixed
+
+- Fixed a problem where opening the popup could change other switches after
+  a settings read failed. The popup now retries before enabling the switches.
+- Fixed overlapping keyboard shortcuts and added a retry when the browser
+  temporarily fails to restore privacy rules.
+- Improved handling of messages sent with attachments and bundled read
+  receipts. Ghostify preserves more of the site's request settings.
 
 ### Known limitations
 
-- Replying to a chat may still show Seen to the other person. The note above
-  is there because Ghostify cannot prevent that.
-- In end-to-end encrypted Messenger chats, Let Seen through can briefly follow
-  you into the next chat if you switch chats faster than one tenth of a second.
+- Replying to a chat may still show Seen to the other person.
 
 ## [2.2.0] - 2026-11-30
 

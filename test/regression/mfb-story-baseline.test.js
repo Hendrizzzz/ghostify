@@ -160,35 +160,26 @@ async function testTodaysBehaviorOnTheStoryViewer() {
     );
 }
 
-async function testPauseReleasesTheStoryFrameAndEndsByTheClock() {
-    const T0 = 1_800_000_000_000;
-    const source =
-        "window.__fakeNow = " +
-        T0 +
-        ";\nDate.now = function () { return window.__fakeNow; };\n" +
-        require("fs").readFileSync(
-            require("path").join(
-                process.env.GHOSTIFY_DIST_DIR || "dist",
-                "js",
-                "ghost.js",
-            ),
-            "utf8",
-        );
-    const window = makeGhostPage({ ...STORY_PAGE, ghostSource: source });
+async function testPauseReleasesTheStoryFrameUntilResumed() {
+    const window = makeGhostPage(STORY_PAGE);
     assert.strictEqual(sentCount(window, storySeenFrame), 0);
     window.postMessage({
         type: "GHOSTIFY_RUNTIME_STATE",
         source: "GHOSTIFY_EXTENSION",
-        pauseUntil: T0 + 15 * 60 * 1000,
+        paused: true,
     });
     assert.strictEqual(sentCount(window, storySeenFrame), 1, "paused");
-    window.__fakeNow = T0 + 15 * 60 * 1000;
-    assert.strictEqual(sentCount(window, storySeenFrame), 0, "ended");
+    window.postMessage({
+        type: "GHOSTIFY_RUNTIME_STATE",
+        source: "GHOSTIFY_EXTENSION",
+        paused: false,
+    });
+    assert.strictEqual(sentCount(window, storySeenFrame), 0, "resumed");
 }
 
 (async () => {
     await testTodaysBehaviorOnTheStoryViewer();
-    await testPauseReleasesTheStoryFrameAndEndsByTheClock();
+    await testPauseReleasesTheStoryFrameUntilResumed();
     console.log("m.facebook story baseline regression tests passed");
 })().catch((error) => {
     console.error(error);
