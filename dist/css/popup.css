@@ -1,26 +1,20 @@
-/* Ghostify Popup Styles */
+/* Ghostify Popup Styles
+   The logo, the name and one plain table of six switches. A season changes a
+   few colors; the layout never changes. */
 
 :root {
     color-scheme: dark;
     --ghost-bg: #11110f;
-    --ghost-surface: #181714;
     --ghost-panel: #201f1b;
-    --ghost-panel-high: #26241f;
-    --ghost-line: rgba(237, 231, 217, 0.1);
-    --ghost-line-strong: rgba(237, 231, 217, 0.18);
-    --ghost-text: #eee9df;
+    --ghost-line: #2b2a26;
+    --ghost-line-strong: #55524a;
+    --ghost-text: #f4f1ea;
     --ghost-muted: #aaa397;
-    --ghost-soft: #aa98ee;
-    --ghost-soft-deep: #8a72df;
-    --ghost-chip: color-mix(in srgb, var(--ghost-soft) 14%, transparent);
-    --ghost-chip-on: color-mix(in srgb, var(--ghost-soft) 26%, transparent);
-    --ghost-knob: #f4f1ea;
-    --ghost-soft-light: #c7b9ff;
-    --ghost-ink: #17141f;
-    --ghost-gold: var(--ghost-soft-light);
+    --ghost-soft: #f4f1ea;
+    --ghost-ink: #11110f;
+    --ghost-off: #67635a;
     --status-green: #27835f;
     --status-yellow: #c98b20;
-    --ghost-off: #46423b;
     --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -53,17 +47,25 @@ a {
     text-decoration: none;
 }
 
-.icon-sprite {
+.sr-only,
+.platform-count {
     position: absolute;
-    width: 0;
-    height: 0;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
     overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
 }
 
 /* ── Shell ────────────────────────────────────── */
 
 .popup-shell {
+    position: relative;
     width: 320px;
+    overflow-x: clip;
     background: var(--ghost-bg);
 }
 
@@ -72,57 +74,56 @@ a {
 .header {
     position: relative;
     z-index: 40;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 18px 16px;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    height: 60px;
-    padding: 0 12px 0 16px;
+    row-gap: 1px;
+    padding: 20px 20px 14px;
 }
 
+/* The mark stands beside both header lines, so the name and the status under it
+   share one left edge. */
 .brand-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    flex: 0 0 auto;
-    border-radius: 8px;
-    transition: transform 160ms var(--ease-out);
-}
-
-.brand-link:hover h1,
-.brand-link:focus-visible h1 {
-    color: #fffdf8;
-}
-
-.brand-link:focus-visible {
-    outline: 2px solid var(--ghost-soft);
-    outline-offset: 4px;
+    position: relative;
+    display: block;
+    grid-area: 1 / 1;
+    justify-self: start;
+    height: 18px;
+    padding-left: 37px;
+    border-radius: 3px;
 }
 
 .header-icon {
-    width: 30px;
-    height: 30px;
-    flex: 0 0 auto;
-    opacity: 0.95;
-    transform-origin: 50% 70%;
-    transition:
-        opacity 160ms ease,
-        transform 160ms var(--ease-out);
+    position: absolute;
+    top: 1px;
+    left: 0;
+    width: 27px;
+    height: 33px;
+    fill: var(--ghost-text);
 }
 
-.brand-link:hover .header-icon,
-.brand-link:focus-visible .header-icon {
-    opacity: 1;
+.header-icon-eyes {
+    fill: var(--ghost-bg);
 }
 
 .header h1 {
     color: var(--ghost-text);
-    font-size: 16px;
-    font-weight: 650;
-    line-height: 1;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 18px;
     letter-spacing: -0.01em;
-    transition: color 160ms ease;
+    transition: color 140ms ease;
+}
+
+.brand-link:hover h1,
+.brand-link:focus-visible h1 {
+    color: var(--ghost-soft);
+}
+
+.brand-link:focus-visible {
+    outline: 2px solid var(--ghost-soft);
+    outline-offset: 2px;
 }
 
 .view[hidden] {
@@ -135,47 +136,51 @@ a {
     position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-width: 64px;
-    min-height: 28px;
-    padding: 5px 11px 5px 9px;
-    border: 1px solid var(--ghost-line);
-    border-radius: 999px;
-    color: var(--ghost-text);
-    background: var(--ghost-surface);
-    transition:
-        color 140ms ease,
-        border-color 140ms ease,
-        background 140ms ease,
-        transform 140ms var(--ease-out);
+    grid-area: 2 / 1;
+    justify-self: start;
+    gap: 4px;
+    margin-left: 37px;
+    border-radius: 3px;
+    color: var(--ghost-muted);
+    font-size: 11.5px;
+    line-height: 16px;
+    white-space: nowrap;
 }
 
 .header-verification:hover,
 .header-verification:focus-visible {
-    color: #fffdf8;
-    border-color: var(--ghost-soft);
-    background: var(--ghost-panel-high);
+    color: var(--ghost-text);
     outline: none;
 }
 
 .header-verification:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 52%, transparent);
+    outline: 2px solid var(--ghost-soft);
     outline-offset: 2px;
 }
 
-.verification-summary {
-    color: #d8d1c6;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
+/* The chevron marks the line as a link to the status page. */
+.status-chevron {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 auto;
+    margin-left: -1px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 140ms var(--ease-out);
+}
+
+.header-verification:hover .status-chevron {
+    transform: translateX(2px);
 }
 
 .header-verification .status-icon {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     flex: 0 0 auto;
+    margin-right: 2px;
     border-radius: 50%;
     background: var(--status-yellow);
     box-shadow: none;
@@ -186,162 +191,87 @@ a {
     box-shadow: none;
 }
 
-.header-verification.is-fallback {
-    border-style: dashed;
-    border-color: rgba(237, 231, 217, 0.28);
+.header-verification.is-fallback .status-icon {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ghost-muted);
 }
 
-.header-verification.is-fallback .status-icon {
-    background: var(--ghost-off);
+/* "Checked" belongs to a verified date only, never to a review or a report. */
+.header-verification:not([data-status="verified"]) .status-verb {
+    display: none;
 }
 
 .status-tooltip {
     position: absolute;
     top: calc(100% + 10px);
-    right: -4px;
+    left: -37px;
     z-index: 30;
     width: max-content;
     max-width: min(272px, calc(100vw - 24px));
     padding: 10px 13px;
     border: 1px solid var(--ghost-line-strong);
-    border-radius: 12px;
-    color: #f0ece4;
-    background: var(--ghost-panel-high);
+    border-radius: 6px;
+    color: var(--ghost-text);
+    background: var(--ghost-panel);
     font-size: 11.5px;
     font-weight: 500;
     line-height: 1.4;
-    letter-spacing: 0;
     text-align: center;
     text-wrap: balance;
     white-space: normal;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(-4px) scale(0.97);
-    transform-origin: calc(100% - 28px) 0;
+    transform: translateY(-4px);
+    transform-origin: 60px 0;
     transition:
         opacity 140ms ease,
         visibility 0s linear 140ms,
         transform 160ms var(--ease-out);
 }
 
-.status-tooltip::before {
-    content: "";
-    position: absolute;
-    right: 24px;
-    bottom: 100%;
-    width: 9px;
-    height: 9px;
-    border-left: 1px solid var(--ghost-line-strong);
-    border-top: 1px solid var(--ghost-line-strong);
-    background: var(--ghost-panel-high);
-    transform: translateY(5px) rotate(45deg);
-}
-
 .header-verification:hover .status-tooltip,
 .header-verification:focus-visible .status-tooltip {
     opacity: 1;
     visibility: visible;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
     transition-delay: 0s;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .brand-link,
-    .header-icon,
-    .header h1,
-    .header-verification,
-    .status-tooltip,
-    .feature-icon,
-    .feature-chip,
-    .row,
-    .platform-count,
-    .track,
-    .track::before {
-        transition-duration: 0.01ms;
-    }
+/* ── Main view ────────────────────────────────────
+   Two platforms side by side that read as one table: Instagram carries the row
+   names, Facebook and Messenger add a column of switches. */
 
-    .brand-link:hover,
-    .brand-link:focus-visible,
-    .brand-link:hover .header-icon,
-    .brand-link:focus-visible .header-icon,
-    .header-verification:hover,
-    .header-verification:focus-visible,
-    .row:hover,
-    .row:active,
-    .row:hover .feature-icon {
-        transform: none;
-    }
+#main-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px;
+    padding: 0 20px;
 }
-
-/* ── Platform sections ────────────────────────── */
 
 .platform {
-    padding: 10px 12px 0;
-}
-
-.platform:last-of-type {
-    padding-bottom: 14px;
+    min-width: 0;
 }
 
 .platform-label {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    margin: 0 2px 8px;
-    color: var(--ghost-muted);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1;
-}
-
-.platform-count {
+    width: 34px;
+    height: 30px;
     margin-left: auto;
     color: var(--ghost-muted);
-    font-size: 11px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    transition: color 160ms ease;
-}
-
-.platform-count[data-state="all"],
-.platform-count[data-state="some"] {
-    color: var(--ghost-text);
-}
-
-.platform-count:empty {
-    display: none;
-}
-
-.platform-label svg {
-    width: 13px;
-    height: 13px;
-    color: var(--ghost-muted);
-}
-
-.platform-heading-links {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
 }
 
 .platform-heading-link {
-    color: inherit;
-    text-decoration: none;
-    border-radius: 4px;
+    display: inline-flex;
+    border-radius: 3px;
     outline: none;
 }
 
-.platform-heading-link--with-icon {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.platform-heading-link--with-icon svg {
-    width: 13px;
-    height: 13px;
+.platform-heading-link svg {
+    width: 14px;
+    height: 14px;
 }
 
 .platform-logo-knockout {
@@ -350,138 +280,56 @@ a {
 
 .platform-heading-link:hover,
 .platform-heading-link:focus-visible {
-    color: var(--ghost-soft-light);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    color: var(--ghost-text);
 }
 
 .platform-heading-link:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 58%, transparent);
-    outline-offset: 2px;
+    outline: 2px solid var(--ghost-soft);
+    outline-offset: 1px;
 }
-
-/* ── Card ─────────────────────────────────────── */
 
 .card {
-    overflow: visible;
-    background: var(--ghost-panel);
-    border: 1px solid var(--ghost-line);
-    border-radius: 10px;
+    border-bottom: 1px solid var(--ghost-line);
 }
-
-/* ── Row ──────────────────────────────────────── */
 
 .row {
-    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    min-height: 46px;
-    padding: 0 12px 0 11px;
+    height: 44px;
+    border-top: 1px solid var(--ghost-line);
     cursor: pointer;
-    transition: background 140ms ease;
-}
-
-/* Inset hairline between rows, starting after the icon chip */
-.row + .row::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 51px;
-    height: 1px;
-    background: var(--ghost-line);
-}
-
-.row:first-child {
-    border-radius: 9px 9px 0 0;
-}
-
-.row:last-child {
-    border-radius: 0 0 9px 9px;
-}
-
-.row:hover {
-    background: color-mix(in srgb, var(--ghost-soft) 6%, transparent);
-}
-
-.row:active {
-    background: color-mix(in srgb, var(--ghost-soft) 12%, transparent);
 }
 
 .row-label {
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    flex: 1 1 auto;
     min-width: 0;
-    gap: 12px;
+    flex: 1 1 auto;
     color: var(--ghost-text);
     font-size: 13px;
-    font-weight: 500;
-    line-height: 1;
+    font-weight: 400;
+    line-height: 1.2;
+    cursor: pointer;
 }
 
-/* ── Feature icons ────────────────────────────── */
-
-.feature-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    flex: 0 0 auto;
-    border-radius: 8px;
-    color: var(--ghost-muted);
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--ghost-line);
-    transition:
-        color 160ms ease,
-        background 160ms ease,
-        transform 200ms var(--ease-out);
-}
-
-.row:has(input:checked) .feature-chip {
-    color: var(--ghost-soft-light);
-    background: var(--ghost-chip-on);
-    box-shadow: none;
-}
-
-.row:active .feature-chip {
-    transform: scale(0.94);
-}
-
-.feature-icon {
-    width: 18px;
-    height: 18px;
-    opacity: 0.85;
-    flex: 0 0 auto;
-    color: inherit;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 140ms var(--ease-out);
-}
-
-/* SVG fills shared by the typing and story-view details */
-.feature-icon-fill {
-    fill: currentColor;
-    stroke: none;
-}
-
-.row:hover .feature-icon {
-    opacity: 1;
+/* The second column repeats the row names for screen readers only. */
+.platform:not(.platform--named) .row-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
 }
 
 /* ── Toggle switch ────────────────────────────── */
 
 .switch {
     position: relative;
-    width: 36px;
-    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 64px;
+    height: 100%;
     flex: 0 0 auto;
+    cursor: pointer;
 }
 
 .switch input {
@@ -493,85 +341,90 @@ a {
 }
 
 .track {
-    position: absolute;
-    inset: 0;
-    cursor: pointer;
-    border-radius: 999px;
+    position: relative;
+    width: 34px;
+    height: 20px;
+    border-radius: 10px;
     background: var(--ghost-off);
-    transition: background 180ms ease;
+    transition: background 160ms ease;
 }
 
 .track::before {
     content: "";
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    background: var(--ghost-knob);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-    transition: transform 180ms var(--ease-out);
+    background: var(--ghost-bg);
+    transition: transform 160ms var(--ease-out);
 }
 
 input:checked + .track {
-    background: var(--ghost-soft-deep);
+    background: var(--ghost-soft);
 }
 
 input:checked + .track::before {
+    background: var(--ghost-ink);
     transform: translateX(14px);
 }
 
+.row:hover .track {
+    box-shadow: 0 0 0 1px var(--ghost-bg), 0 0 0 2px var(--ghost-line-strong);
+}
+
 input:focus-visible + .track {
-    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
-    outline-offset: 2px;
+    outline: 2px solid var(--ghost-text);
+    outline-offset: 3px;
 }
 
-input:disabled + .track {
-    cursor: not-allowed;
-    opacity: 0.4;
+/* Opening the popup shows the saved state at once, without a sweep from off. */
+html:not([data-ready]) .track {
+    transition: none;
 }
 
-input:active + .track::before {
-    width: 22px;
-}
-
-input:checked:active + .track::before {
-    width: 22px;
-    transform: translateX(10px);
+html:not([data-ready]) .track::before {
+    transition: none;
 }
 
 /* ── Footer ───────────────────────────────────── */
 
 .footer {
-    display: flex;
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-    min-height: 38px;
-    padding: 4px 16px;
+    gap: 0 6px;
+    padding: 12px 20px 14px;
     color: var(--ghost-muted);
-    border-top: 1px solid var(--ghost-line);
     font-size: 11px;
-    font-weight: 500;
 }
 
+.footer-start {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 4px;
+}
+
+/* Both footer tooltips anchor here, so they end at the right margin. */
 .footer-links {
+    position: relative;
     display: inline-flex;
     align-items: center;
     margin-left: auto;
     min-width: 0;
-    gap: 14px;
+    gap: 10px;
     white-space: nowrap;
 }
 
 .footer-link,
 .support-link {
-    position: relative;
     color: var(--ghost-muted);
     border-radius: 5px;
-    font-weight: 500;
+    font-weight: 400;
     text-decoration: none;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -588,7 +441,7 @@ input:checked:active + .track::before {
 
 .footer-link:focus-visible,
 .support-link:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 58%, transparent);
+    outline: 2px solid var(--ghost-soft);
     outline-offset: 2px;
 }
 
@@ -603,14 +456,13 @@ input:checked:active + .track::before {
     width: max-content;
     max-width: min(208px, calc(100vw - 24px));
     padding: 8px 10px;
-    border: 1px solid #4d4942;
-    border-radius: 8px;
-    color: #f0ece4;
-    background: #0e0e0d;
+    border: 1px solid var(--ghost-line-strong);
+    border-radius: 6px;
+    color: var(--ghost-text);
+    background: var(--ghost-panel);
     font-size: 11px;
     font-weight: 500;
     line-height: 1.35;
-    letter-spacing: 0;
     text-align: center;
     text-wrap: balance;
     white-space: normal;
@@ -620,39 +472,82 @@ input:checked:active + .track::before {
     transition: none;
 }
 
-.rate-link::after {
-    right: -86px;
-}
-
-.footer-link::before,
-.support-link::before {
-    content: "";
-    position: absolute;
-    right: 15px;
-    bottom: calc(100% + 3px);
-    z-index: 21;
-    width: 9px;
-    height: 9px;
-    border-right: 1px solid #4d4942;
-    border-bottom: 1px solid #4d4942;
-    background: #0e0e0d;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: rotate(45deg);
-    transition: none;
-}
-
 .footer-link:hover::after,
 .footer-link:focus-visible::after,
-.footer-link:hover::before,
-.footer-link:focus-visible::before,
 .support-link:hover::after,
-.support-link:focus-visible::after,
-.support-link:hover::before,
-.support-link:focus-visible::before {
+.support-link:focus-visible::after {
     opacity: 1;
     visibility: visible;
+}
+
+/* The Ghostify Pro row (shown only in the Pro build) opens the Pro hub. */
+.edition-row {
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    color: var(--ghost-muted);
+    background: none;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.edition-row[hidden] {
+    display: none;
+}
+
+.edition-row:hover {
+    color: var(--ghost-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.sound-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    color: var(--ghost-muted);
+    background: none;
+    cursor: pointer;
+    transition:
+        color 140ms ease,
+        background 140ms ease;
+}
+
+.sound-toggle:hover {
+    color: var(--ghost-text);
+    background: var(--ghost-panel);
+}
+
+.edition-row:focus-visible,
+.sound-toggle:focus-visible {
+    outline: 2px solid var(--ghost-soft);
+    outline-offset: 1px;
+}
+
+.sound-toggle[aria-pressed="true"] {
+    color: var(--ghost-soft);
+}
+
+.sound-toggle svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sound-toggle[aria-pressed="true"] .sound-slash,
+.sound-toggle[aria-pressed="false"] .sound-waves {
+    display: none;
 }
 
 /* ── Help & feedback menu ─────────────────────── */
@@ -662,7 +557,7 @@ button.support-link {
     border: 0;
     background: none;
     font: inherit;
-    font-weight: 500;
+    font-weight: 400;
     cursor: pointer;
 }
 
@@ -670,28 +565,24 @@ button.support-link {
     color: var(--ghost-text);
 }
 
-.support-link[aria-expanded="true"]::after,
-.support-link[aria-expanded="true"]::before {
+.support-link[aria-expanded="true"]::after {
     opacity: 0;
     visibility: hidden;
 }
 
-.footer {
-    position: relative;
-}
-
 .help-menu {
     position: absolute;
-    right: 10px;
-    bottom: calc(100% + 6px);
+    right: 20px;
+    bottom: calc(100% - 2px);
     z-index: 20;
     display: flex;
     flex-direction: column;
     width: 276px;
-    padding: 4px;
+    padding: 5px;
     border: 1px solid var(--ghost-line-strong);
-    border-radius: 12px;
-    background: var(--ghost-panel-high);
+    border-radius: 6px;
+    background: var(--ghost-panel);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     transform-origin: calc(100% - 40px) 100%;
     animation: help-menu-in 150ms var(--ease-out);
 }
@@ -703,7 +594,7 @@ button.support-link {
 @keyframes help-menu-in {
     from {
         opacity: 0;
-        transform: translateY(4px) scale(0.97);
+        transform: translateY(4px);
     }
 }
 
@@ -712,14 +603,18 @@ button.support-link {
     align-items: center;
     gap: 10px;
     min-height: 48px;
-    padding: 0 8px;
-    border-radius: 8px;
+    padding: 0 10px;
+    border-radius: 3px;
     transition: background 140ms ease;
 }
 
 .help-item:hover,
 .help-item:focus-within {
     background: color-mix(in srgb, var(--ghost-soft) 10%, transparent);
+}
+
+.help-item:active {
+    background: color-mix(in srgb, var(--ghost-soft) 16%, transparent);
 }
 
 .help-item--email {
@@ -733,13 +628,22 @@ button.support-link {
     gap: 10px;
     min-width: 0;
     min-height: 48px;
-    padding: 0 4px 0 8px;
-    border-radius: 8px;
+    padding: 0 4px 0 10px;
+    border-radius: 3px;
+}
+
+button.help-item-main {
+    border: 0;
+    color: inherit;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 .help-item:focus-visible,
 .help-item-main:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
+    outline: 2px solid var(--ghost-soft);
     outline-offset: -2px;
 }
 
@@ -778,65 +682,23 @@ button.support-link {
     overflow: hidden;
     color: var(--ghost-muted);
     font-size: 11px;
-    line-height: 1.1;
+    line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-button.help-item-main {
-    border: 0;
-    color: inherit;
-    background: none;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
 .help-item-main.is-copied .help-item-title {
-    color: #9be0c0;
+    color: var(--ghost-soft);
 }
-
 
 /* ── Pause strip and review ask ──
-   Tokens only. Paused uses the amber token and never the green one. Rows are
-   40px so a chat tab still fits in the 600px browser popup limit. */
+   Tokens only. Paused uses the amber token and never the green one. The pause
+   strip shares the header grid: idle it is one button on the right; paused,
+   "Paused" takes the wordmark's place with its note underneath. */
 
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
-
-.pause-card {
-    margin: 10px 12px 0;
-    overflow: visible;
-    background: var(--ghost-panel);
-    border: 1px solid var(--ghost-line);
-    border-radius: 10px;
-}
-
+.pause-card,
 .pause-row {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-    min-height: 40px;
-    padding: 0 8px 0 11px;
-    border: 0;
-    color: var(--ghost-text);
-    background: none;
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.2;
-    text-align: left;
+    display: contents;
 }
 
 .pause-row[hidden],
@@ -844,219 +706,110 @@ button.help-item-main {
     display: none;
 }
 
-.pause-label,
-.pause-state {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.pause-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    flex: 0 0 auto;
-    border-radius: 7px;
-    color: var(--ghost-muted);
-    box-shadow: inset 0 0 0 1px var(--ghost-line);
-}
-
-.pause-icon svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-}
-
-/* Idle: the whole row is one button that pauses until the user resumes. */
-#pause-idle {
-    padding: 0;
-}
-
-.pause-start {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-    min-height: 40px;
-    padding: 0 12px 0 11px;
-    border: 0;
-    border-radius: 9px;
+.pause-start,
+.pause-resume {
+    grid-area: 1 / 2 / 3 / 3;
+    height: 26px;
+    padding: 0 11px;
+    border: 1px solid var(--ghost-line-strong);
+    border-radius: 6px;
     color: var(--ghost-text);
     background: none;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background 140ms ease;
-}
-
-.pause-start:hover {
-    background: color-mix(in srgb, var(--ghost-soft) 8%, transparent);
-}
-
-.pause-start:hover .pause-icon {
-    color: var(--ghost-text);
-}
-
-.pause-start:active {
-    background: color-mix(in srgb, var(--ghost-soft) 14%, transparent);
-}
-
-.pause-resume {
-    min-width: 46px;
-    height: 28px;
-    padding: 0 9px;
-    border: 1px solid var(--ghost-line-strong);
-    border-radius: 999px;
-    color: var(--ghost-text);
-    background: transparent;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 11.5px;
+    font-weight: 500;
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
     transition:
-        color 140ms ease,
         border-color 140ms ease,
         background 140ms ease;
 }
 
-.pause-resume:hover {
-    border-color: var(--ghost-soft);
-    background: color-mix(in srgb, var(--ghost-soft) 12%, transparent);
-}
-
-.pause-resume:active {
-    background: color-mix(in srgb, var(--ghost-soft) 20%, transparent);
+.pause-start:hover {
+    border-color: var(--ghost-text);
+    background: var(--ghost-panel);
 }
 
 .pause-resume {
-    min-width: 64px;
+    border-color: var(--ghost-soft);
+    color: var(--ghost-ink);
+    background: var(--ghost-soft);
+}
+
+.pause-resume:hover {
+    border-color: var(--ghost-text);
+    background: var(--ghost-text);
+}
+
+/* The button's accessible name already says it lasts until you resume. */
+.pause-start .pause-hint,
+.pause-icon,
+.pause-state-label {
+    display: none;
+}
+
+.pause-state {
+    display: inline-flex;
+    align-items: center;
+    grid-area: 2 / 1;
+    gap: 6px;
+    margin-left: 37px;
+    color: var(--ghost-muted);
+    font-size: 11.5px;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+.pause-dot {
+    width: 6px;
+    height: 6px;
     flex: 0 0 auto;
-    border-color: transparent;
-    color: var(--ghost-soft-light);
-    background: var(--ghost-chip-on);
+    border-radius: 50%;
+    background: var(--status-yellow);
+}
+
+html[data-paused="true"] .brand-link h1,
+.header-verification[data-status="paused"] .status-icon,
+.header-verification[data-status="paused"] .status-chevron {
+    display: none;
+}
+
+.header-verification[data-status="paused"] {
+    grid-row: 1;
+    color: var(--ghost-text);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 18px;
+    letter-spacing: -0.01em;
+}
+
+/* Paused, the switches step back but keep their real values. */
+html[data-paused="true"] .platform {
+    opacity: 0.55;
 }
 
 .pause-start:focus-visible,
 .pause-resume:focus-visible,
 .review-rate:focus-visible,
 .review-dismiss:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
+    outline: 2px solid var(--ghost-text);
     outline-offset: 2px;
 }
 
-.pause-dot {
-    width: 8px;
-    height: 8px;
-    flex: 0 0 auto;
-    margin: 0 8px 0 8px;
-    border-radius: 50%;
-    background: var(--status-yellow);
-}
-
-.pause-state-text {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    min-width: 0;
-    white-space: nowrap;
-}
-
-.pause-state-label {
-    color: var(--ghost-text);
-    font-weight: 600;
-    line-height: 1.1;
-}
-
-.pause-hint {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--ghost-muted);
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* The Ghostify Pro row (shown only in the Pro build) opens the Pro hub. */
-button.edition-row {
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    font: inherit;
-    font-size: 11px;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-}
-
-button.edition-row:hover {
-    color: var(--ghost-text);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-button.edition-row:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
-    outline-offset: 2px;
-}
-
-/* Paused: the pill is neutral and dashed, the dot is amber, nothing is green. */
-.header-verification[data-status="paused"] {
-    border-style: dashed;
-    border-color: var(--ghost-line-strong);
-}
-
-.header-verification[data-status="paused"] .status-icon {
-    background: var(--ghost-off);
-}
-
-.platform-count[data-state="paused"] {
-    color: var(--ghost-muted);
-}
-
-/* The Halloween counter is pumpkins, which cannot say Paused: show the word. */
-html[data-theme="halloween"] .platform-count[data-state="paused"] .count-glyphs {
-    display: none;
-}
-
-html[data-theme="halloween"] .platform-count[data-state="paused"] .count-text {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-}
-
-/* One-time review ask. Hidden unless popup.js decides to show it. */
 .review-ask {
     display: flex;
+    grid-column: 1 / -1;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    min-height: 44px;
-    margin: 0 12px 12px;
-    padding: 6px 8px 6px 11px;
-    border: 1px solid var(--ghost-line);
-    border-radius: 10px;
-    background: var(--ghost-panel);
+    min-height: 48px;
+    border-bottom: 1px solid var(--ghost-line);
 }
 
 .review-question {
     min-width: 0;
     flex: 1 1 auto;
-    color: var(--ghost-text);
     font-size: 12px;
-    font-weight: 500;
     line-height: 1.25;
 }
 
@@ -1067,1677 +820,93 @@ html[data-theme="halloween"] .platform-count[data-state="paused"] .count-text {
     flex: 0 0 auto;
 }
 
-.review-rate {
+.review-rate,
+.review-dismiss {
     display: inline-flex;
     align-items: center;
     height: 26px;
-    padding: 0 11px;
-    border-radius: 999px;
-    color: var(--ghost-soft-light);
-    background: var(--ghost-chip-on);
-    font-size: 12px;
-    font-weight: 600;
+    border: 0;
+    border-radius: 6px;
+    font-size: 11.5px;
     white-space: nowrap;
     cursor: pointer;
 }
 
-.review-rate:hover {
-    background: color-mix(in srgb, var(--ghost-soft) 36%, transparent);
+.review-rate {
+    padding: 0 10px;
+    color: var(--ghost-ink);
+    background: var(--ghost-soft);
+    font-weight: 600;
 }
 
 .review-dismiss {
-    height: 26px;
-    padding: 0 7px;
-    border: 0;
-    border-radius: 999px;
+    margin-right: -6px;
+    padding: 0 6px;
     color: var(--ghost-muted);
     background: none;
-    font-size: 12px;
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
 }
 
 .review-dismiss:hover {
     color: var(--ghost-text);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .pause-start,
-    .pause-resume {
-        transition-duration: 0.01ms;
-    }
-}
-
 /* ── Seasonal themes ──────────────────────────────
-   Applied by popup.js from the date (or ?theme=name for previews). Themes
-   only swap surface and accent tokens plus one small line mark in the header;
-   status colors and layout never change. */
-
-.season-mark {
-    display: none;
-    width: 16px;
-    height: 16px;
-    flex: 0 0 auto;
-    margin-left: -2px;
-    color: var(--ghost-soft);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-html[data-theme="halloween"] .season-halloween,
-html[data-theme="christmas"] .season-christmas,
-html[data-theme="newyear"] .season-newyear,
-html[data-theme="valentine"] .season-valentine {
-    display: block;
-}
-
-html[data-theme="halloween"] {
-    --ghost-bg: #100d0b;
-    --ghost-surface: #17120e;
-    --ghost-panel: #1f1812;
-    --ghost-panel-high: #271e16;
-    --ghost-line: rgba(240, 225, 205, 0.1);
-    --ghost-line-strong: rgba(240, 225, 205, 0.18);
-    --ghost-text: #f1e8dc;
-    --ghost-muted: #b3a493;
-    --ghost-soft: #e58a3a;
-    --ghost-soft-deep: #c46a1c;
-    --ghost-soft-light: #f2b27a;
-    --ghost-ink: #1a0e04;
-    --ghost-off: #4a3d31;
-    --ghost-knob: #f6efe4;
-}
+   Applied by popup.js from the date (or ?theme=name for previews). A theme
+   changes these colors and nothing else. */
 
 html[data-theme="christmas"] {
-    --ghost-bg: #0c1812;
-    --ghost-surface: #101f17;
-    --ghost-panel: #15281d;
-    --ghost-panel-high: #1b3125;
-    --ghost-line: rgba(235, 238, 222, 0.1);
-    --ghost-line-strong: rgba(235, 238, 222, 0.18);
-    --ghost-text: #efe9d8;
-    --ghost-muted: #9cb0a2;
-    --ghost-soft: #c0262d;
-    --ghost-soft-deep: #a31f27;
-    --ghost-soft-light: #e58a8f;
-    --ghost-gold: #c9a24a;
-    --ghost-pine: #3f8a5c;
-    --ghost-ink: #ffffff;
-    --ghost-off: #34503f;
-    --ghost-knob: #f1ead9;
+    --ghost-bg: #0f1c16;
+    --ghost-panel: #1a2b22;
+    --ghost-line: #24362c;
+    --ghost-line-strong: #4c6356;
+    --ghost-text: #f3eddc;
+    --ghost-muted: #a3b5a9;
+    --ghost-soft: #e6c67c;
+    --ghost-ink: #0f1c16;
+    --ghost-off: #5f7568;
 }
 
 html[data-theme="newyear"] {
-    --ghost-bg: #05070f;
-    --ghost-surface: #0a0e1b;
-    --ghost-panel: #101524;
-    --ghost-panel-high: #171d30;
-    --ghost-line: rgba(225, 230, 245, 0.1);
-    --ghost-line-strong: rgba(225, 230, 245, 0.18);
-    --ghost-text: #f1ecdd;
-    --ghost-muted: #8d97b3;
-    --ghost-soft: #d4a62a;
-    --ghost-soft-deep: #a8801f;
-    --ghost-soft-light: #ecd28a;
-    --ghost-gold: #e2bf6a;
-    --ghost-silver: #c9d0e0;
-    --ny-rose: #d96b8e;
-    --ny-sky: #5b9ad9;
-    --ghost-ink: #1b1403;
-    --ghost-off: #2d3450;
-    --ghost-knob: #f1ecdd;
+    --ghost-bg: #0d1220;
+    --ghost-panel: #182034;
+    --ghost-line: #222b42;
+    --ghost-line-strong: #4a5677;
+    --ghost-text: #f1eee4;
+    --ghost-muted: #a0a9c0;
+    --ghost-soft: #d9bd72;
+    --ghost-ink: #0d1220;
+    --ghost-off: #606c8d;
 }
 
 html[data-theme="valentine"] {
-    --ghost-bg: #1c0a12;
-    --ghost-surface: #25101a;
-    --ghost-panel: #301522;
-    --ghost-panel-high: #3a1a2b;
-    --ghost-line: rgba(250, 225, 232, 0.1);
-    --ghost-line-strong: rgba(250, 225, 232, 0.18);
-    --ghost-text: #f7e9ec;
-    --ghost-muted: #bb9aa6;
-    --ghost-soft: #c5203f;
-    --ghost-soft-deep: #a3152f;
-    --ghost-soft-light: #e9a1b1;
-    --ghost-ink: #ffffff;
-    --ghost-off: #5a3445;
-    --ghost-knob: #f6e9ec;
+    --ghost-bg: #1f0e15;
+    --ghost-panel: #2f1822;
+    --ghost-line: #3c222d;
+    --ghost-line-strong: #6d4756;
+    --ghost-text: #f7ebee;
+    --ghost-muted: #c0a2ac;
+    --ghost-soft: #eda9b9;
+    --ghost-ink: #1f0e15;
+    --ghost-off: #80596a;
 }
 
-/* ── Feedback motion and sound toggle ─────────── */
-
-.row.is-pulsing .feature-chip {
-    animation: chip-pop 280ms var(--ease-out);
-}
-
-@keyframes chip-pop {
-    40% {
-        transform: scale(1.08);
-    }
-}
-
-.platform-count.is-updating {
-    animation: count-tick 220ms var(--ease-out);
-}
-
-@keyframes count-tick {
-    from {
-        opacity: 0;
-        transform: translateY(3px);
-    }
-}
-
-.help-item:active {
-    background: color-mix(in srgb, var(--ghost-soft) 16%, transparent);
-}
-
-.footer-start {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    gap: 8px;
-}
-
-.edition-row {
-    color: var(--ghost-muted);
-    font-size: 11px;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-}
-
-.edition-row[hidden] {
-    display: none;
-}
-
-.sound-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ghost-muted);
-    background: none;
-    cursor: pointer;
-    transition:
-        color 140ms ease,
-        background 140ms ease;
-}
-
-.sound-toggle:hover {
-    color: var(--ghost-text);
-    background: color-mix(in srgb, var(--ghost-soft) 12%, transparent);
-}
-
-.sound-toggle:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--ghost-soft) 78%, transparent);
-    outline-offset: 1px;
-}
-
-.sound-toggle[aria-pressed="true"] {
-    color: var(--ghost-soft-light);
-}
-
-.sound-toggle svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.sound-toggle[aria-pressed="true"] .sound-slash,
-.sound-toggle[aria-pressed="false"] .sound-waves {
-    display: none;
+html[data-theme="halloween"] {
+    --ghost-bg: #14100d;
+    --ghost-panel: #231b15;
+    --ghost-line: #30261e;
+    --ghost-line-strong: #5f4d3e;
+    --ghost-text: #f3eadf;
+    --ghost-muted: #b5a595;
+    --ghost-soft: #ea9345;
+    --ghost-ink: #14100d;
+    --ghost-off: #725f4f;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .row.is-pulsing .feature-chip,
-    .platform-count.is-updating {
-        animation: none;
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
     }
-}
-
-/* ── Seasonal effects ─────────────────────────────
-   Particles are spawned by popup.js on toggle and hover; the ambient flyer is
-   pure CSS. Both only exist inside a themed popup and are off under
-   prefers-reduced-motion. */
-
-.popup-shell {
-    overflow-x: clip;
-}
-
-.fx-particle {
-    position: absolute;
-    z-index: 5;
-    width: 16px;
-    height: 16px;
-    pointer-events: none;
-    opacity: 0;
-}
-
-.ambient-fx {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: none;
-    width: 18px;
-    height: 18px;
-    color: var(--ghost-text);
-    pointer-events: none;
-    opacity: 0;
-}
-
-html[data-theme] .ambient-fx {
-    display: block;
-}
-
-html[data-theme="halloween"] .ambient-fx {
-    animation: ambient-bat 34s linear 6s infinite;
-}
-
-html[data-theme="christmas"] .ambient-fx {
-    left: 236px;
-    color: var(--ghost-text);
-    animation: ambient-snow 28s ease-in-out 5s infinite;
-}
-
-html[data-theme="newyear"] .ambient-fx {
-    left: 168px;
-    top: 10px;
-    color: var(--ghost-soft-light);
-    animation: ambient-twinkle 4.5s ease-in-out 1s infinite;
-}
-
-html[data-theme="valentine"] .ambient-fx {
-    left: 176px;
-    color: var(--ghost-soft);
-    animation: ambient-heart 7s ease-in-out 1.5s infinite;
-}
-
-@keyframes ambient-bat {
-    0% {
-        opacity: 0;
-        transform: translate(-24px, 40px) rotate(-12deg);
-    }
-    1% {
-        opacity: 0.9;
-    }
-    2.8% {
-        transform: translate(70px, 12px) rotate(10deg) scaleY(0.8);
-    }
-    4.7% {
-        transform: translate(160px, 30px) rotate(-8deg);
-    }
-    6.6% {
-        transform: translate(250px, 8px) rotate(8deg) scaleY(0.8);
-    }
-    8% {
-        opacity: 0.9;
-        transform: translate(344px, 26px) rotate(-6deg);
-    }
-    8.5%,
-    100% {
-        opacity: 0;
-        transform: translate(344px, 26px);
-    }
-}
-
-@keyframes ambient-snow {
-    0% {
-        opacity: 0;
-        transform: translate(0, -10px) rotate(0deg);
-    }
-    4.8% {
-        opacity: 0.8;
-    }
-    19.3% {
-        opacity: 0.7;
-        transform: translate(-22px, 38px) rotate(120deg);
-    }
-    25.7%,
-    100% {
-        opacity: 0;
-        transform: translate(-30px, 56px) rotate(200deg);
-    }
-}
-
-@keyframes ambient-twinkle {
-    0%,
-    100% {
-        opacity: 0;
-        transform: scale(0.3) rotate(0deg);
-    }
-    30% {
-        opacity: 0.95;
-        transform: scale(1) rotate(45deg);
-    }
-    55% {
-        opacity: 0;
-        transform: scale(0.4) rotate(90deg);
-    }
-}
-
-@keyframes ambient-heart {
-    0% {
-        opacity: 0;
-        transform: translate(0, 50px) scale(0.6);
-    }
-    20% {
-        opacity: 0.85;
-    }
-    70% {
-        opacity: 0.6;
-        transform: translate(10px, 14px) scale(1);
-    }
-    90%,
-    100% {
-        opacity: 0;
-        transform: translate(4px, 4px) scale(1);
-    }
-}
-
-html[data-theme="halloween"] .brand-link:hover .header-icon {
-    animation: ghost-boo 520ms var(--ease-out);
-}
-
-@keyframes ghost-boo {
-    25% {
-        transform: translateY(-4px) rotate(-12deg) scale(1.1);
-    }
-    55% {
-        transform: translateY(-1px) rotate(9deg) scale(1.06);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ambient-fx,
-    .fx-particle {
-        display: none !important;
-    }
-
-    html[data-theme="halloween"] .brand-link:hover .header-icon {
-        animation: none;
-    }
-}
-
-/* ── Halloween scene ──────────────────────────────
-   Flat shapes only: bats cross the header, a spider drops from a thread, ghosts
-   peek over the cards, and a pumpkin patch sits on the footer line. Everything
-   is hidden outside the halloween theme and animation stops under
-   prefers-reduced-motion (the static pumpkins and web stay). */
-
-.hw-web,
-.hw-spider,
-.hw-peek,
-.hw-patch,
-.ambient-fx--b {
-    display: none;
-}
-
-html[data-theme="halloween"] .hw-web,
-html[data-theme="halloween"] .hw-spider,
-html[data-theme="halloween"] .hw-peek,
-html[data-theme="halloween"] .hw-patch,
-html[data-theme="halloween"] .ambient-fx--b {
-    display: block;
-}
-
-html[data-theme="halloween"] .ambient-fx {
-    width: 28px;
-    height: 28px;
-    color: var(--ghost-text);
-}
-
-html[data-theme="halloween"] .ambient-fx use {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: bat-flap 340ms ease-in-out infinite;
-}
-
-html[data-theme="halloween"] .ambient-fx--b {
-    width: 18px;
-    height: 18px;
-    color: var(--ghost-muted);
-    animation: ambient-bat-b 48s linear 22s infinite;
-}
-
-html[data-theme="halloween"] .ambient-fx--b use {
-    animation-duration: 260ms;
-}
-
-@keyframes bat-flap {
-    50% {
-        transform: scaleY(0.4);
-    }
-}
-
-@keyframes ambient-bat-b {
-    0% {
-        opacity: 0;
-        transform: translate(344px, 12px) rotate(8deg);
-    }
-    0.9% {
-        opacity: 0.85;
-    }
-    3.5% {
-        transform: translate(260px, 38px) rotate(-10deg);
-    }
-    6.1% {
-        transform: translate(170px, 10px) rotate(8deg);
-    }
-    8.7% {
-        transform: translate(80px, 34px) rotate(-8deg);
-    }
-    11.4% {
-        opacity: 0.85;
-        transform: translate(-24px, 14px) rotate(6deg);
-    }
-    11.8%,
-    100% {
-        opacity: 0;
-        transform: translate(-24px, 14px);
-    }
-}
-
-/* Cobweb in the header corner */
-.hw-web {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 66px;
-    height: 66px;
-    transform: scaleX(-1);
-    fill: none;
-    stroke: var(--ghost-text);
-    stroke-width: 0.9;
-    stroke-linecap: round;
-    opacity: 0.2;
-    pointer-events: none;
-}
-
-/* Spider on a thread */
-.hw-spider {
-    position: absolute;
-    top: 0;
-    left: 158px;
-    width: 16px;
-    height: 16px;
-    color: var(--ghost-text);
-    pointer-events: none;
-    transform: translateY(-80px);
-    animation: spider-drop 52s ease-in-out 12s infinite;
-}
-
-.hw-spider::before {
-    content: "";
-    position: absolute;
-    bottom: 12px;
-    left: 7.5px;
-    width: 1px;
-    height: 90px;
-    background: var(--ghost-muted);
-}
-
-.hw-spider svg {
-    display: block;
-    width: 16px;
-    height: 16px;
-}
-
-@keyframes spider-drop {
-    0%,
-    25.6% {
-        transform: translateY(-80px);
-    }
-    27.9% {
-        transform: translateY(30px);
-    }
-    29.2% {
-        transform: translateY(22px);
-    }
-    30.5% {
-        transform: translateY(32px);
-    }
-    34.5% {
-        transform: translateY(30px);
-    }
-    38%,
-    100% {
-        transform: translateY(-80px);
-    }
-}
-
-/* Ghosts peeking over the top edge of each card */
-html[data-theme="halloween"] .platform {
-    position: relative;
-}
-
-html[data-theme="halloween"] .card {
-    position: relative;
-    z-index: 1;
-}
-
-.hw-peek {
-    position: absolute;
-    z-index: 0;
-    top: 6px;
-    width: 26px;
-    height: 26px;
-    color: var(--ghost-text);
-    pointer-events: none;
-    transform: translateY(28px);
-    animation: ghost-peek 12s ease-in-out infinite;
-}
-
-.hw-peek--a {
-    left: 172px;
-    animation-delay: 3s;
-}
-
-.hw-peek--b {
-    left: 214px;
-    animation-delay: 8.5s;
-}
-
-@keyframes ghost-peek {
-    0%,
-    62% {
-        transform: translateY(28px);
-    }
-    68%,
-    84% {
-        transform: translateY(0);
-    }
-    90%,
-    100% {
-        transform: translateY(28px);
-    }
-}
-
-/* Pumpkin patch tucked into the footer row, so it adds no height */
-.hw-patch {
-    position: absolute;
-    left: 90px;
-    bottom: 11px;
-    z-index: 2;
-    width: 52px;
-    height: 15px;
-    pointer-events: none;
-    overflow: visible;
-}
-
-.hw-pk--1,
-.hw-pk--3 {
-    color: var(--ghost-soft);
-}
-
-.hw-pk--2,
-.hw-pk--4 {
-    color: var(--ghost-soft-deep);
-}
-
-.hw-carve {
-    fill: var(--ghost-bg);
-}
-
-.hw-carve--line {
-    fill: none;
-    stroke: var(--ghost-bg);
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.hw-pk--1,
-.hw-pk--3 {
-    animation: jack-flicker 3.4s steps(1) infinite;
-}
-
-.hw-pk--3 {
-    animation-delay: 1.1s;
-}
-
-@keyframes jack-flicker {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    40% {
-        opacity: 0.88;
-    }
-    46% {
-        opacity: 1;
-    }
-    78% {
-        opacity: 0.92;
-    }
-}
-
-/* Counter: little pumpkins instead of text */
-.platform-count .count-glyphs {
-    display: none;
-}
-
-html[data-theme="halloween"] .platform-count .count-glyphs {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-}
-
-html[data-theme="halloween"] .platform-count .count-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.count-glyph {
-    width: 15px;
-    height: 15px;
-    color: var(--ghost-off);
-    opacity: 0.85;
-    transition:
-        color 160ms ease,
-        transform 200ms var(--ease-out);
-}
-
-.count-glyph.is-lit {
-    color: var(--ghost-soft);
-    opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html[data-theme="halloween"] .ambient-fx use,
-    .hw-spider,
-    .hw-peek,
-    .hw-pk--1,
-    .hw-pk--3 {
-        animation: none;
-    }
-
-    .hw-spider,
-    .hw-peek,
-    html[data-theme="halloween"] .ambient-fx--b {
-        display: none;
-    }
-}
-
-/* ── Halloween story: the ghost fades as you hide more ───────────
-   popup.js sets --on-ratio (0 to 1) on <html> from how many switches are on.
-   Ghost visible = you are still visible. More hidden: fainter ghost, deeper
-   night, brighter moon, candle-lit rows. */
-
-.hw-moon {
-    display: none;
-}
-
-html[data-theme="halloween"] .hw-moon {
-    position: absolute;
-    top: 11px;
-    left: 184px;
-    display: block;
-    width: 46px;
-    height: 23px;
-    color: var(--ghost-text);
-    fill: currentColor;
-    opacity: calc(0.3 + var(--on-ratio, 0) * 0.65);
-    pointer-events: none;
-    transition: opacity 600ms ease;
-}
-
-html[data-theme="halloween"],
-html[data-theme="halloween"] body,
-html[data-theme="halloween"] .popup-shell {
-    background: color-mix(in srgb, black calc(var(--on-ratio, 0) * 60%), var(--ghost-bg));
-    transition: background 600ms ease;
-}
-
-html[data-theme="halloween"] .platform-logo-knockout {
-    fill: color-mix(in srgb, black calc(var(--on-ratio, 0) * 60%), var(--ghost-bg));
-}
-
-html[data-theme="halloween"] .header-icon {
-    opacity: calc(1 - var(--on-ratio, 0) * 0.8);
-    filter: blur(calc(var(--on-ratio, 0) * 1.2px));
-    transition:
-        opacity 600ms ease,
-        filter 600ms ease,
-        transform 160ms var(--ease-out);
-}
-
-html[data-theme="halloween"] .brand-link:hover .header-icon,
-html[data-theme="halloween"] .brand-link:focus-visible .header-icon {
-    opacity: 1;
-    filter: none;
-}
-
-/* Peeking ghosts only show while something on that platform is still visible */
-html[data-theme="halloween"] .platform[data-state="all"] .hw-peek {
-    display: none;
-}
-
-/* Candle-lit rows */
-html[data-theme="halloween"] .row:has(input:checked) {
-    background: color-mix(in srgb, var(--ghost-soft) 6%, transparent);
-}
-
-html[data-theme="halloween"] .row:has(input:checked) .feature-chip {
-    color: var(--ghost-soft-light);
-    background: color-mix(in srgb, var(--ghost-soft) 22%, transparent);
-    animation: candle 3.6s steps(1) infinite;
-}
-
-html[data-theme="halloween"] .row:nth-child(2):has(input:checked) .feature-chip {
-    animation-delay: -1.2s;
-}
-
-html[data-theme="halloween"] .row:nth-child(3):has(input:checked) .feature-chip {
-    animation-delay: -2.4s;
-}
-
-@keyframes candle {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    22% {
-        opacity: 0.86;
-    }
-    30% {
-        opacity: 1;
-    }
-    57% {
-        opacity: 0.92;
-    }
-    64% {
-        opacity: 0.8;
-    }
-    70% {
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html[data-theme="halloween"] .row:has(input:checked) .feature-chip {
-        animation: none;
-    }
-
-    html[data-theme="halloween"],
-    html[data-theme="halloween"] body,
-    html[data-theme="halloween"] .popup-shell,
-    html[data-theme="halloween"] .header-icon,
-    html[data-theme="halloween"] .hw-moon {
-        transition-duration: 0.01ms;
-    }
-}
-
-/* ── Christmas and New Year ───────────────────────
-   Same standard as Halloween: a scene, a story tied to the six switches, and
-   nothing that adds height. Christmas: the tree lights up one ornament per
-   switch that is on, the star at all six. New Year: a countdown clock creeps
-   toward midnight as more switches turn on, and strikes it at all six.
-   popup.js sets --on-ratio and html[data-complete]. Every animated piece
-   stops under prefers-reduced-motion. */
-
-.xm-tree,
-.xm-cap,
-.xm-gifts,
-.ny-clock,
-.ny-burst,
-.ny-glint,
-.ny-year {
-    display: none;
-}
-
-html[data-theme="christmas"] .xm-tree,
-html[data-theme="christmas"] .xm-cap,
-html[data-theme="christmas"] .xm-gifts,
-html[data-theme="newyear"] .ny-clock,
-html[data-theme="newyear"] .ny-burst,
-html[data-theme="newyear"] .ny-glint,
-html[data-theme="newyear"] .ny-year {
-    display: block;
-}
-
-html[data-theme="christmas"] .season-mark,
-html[data-theme="newyear"] .season-mark,
-html[data-theme="valentine"] .season-mark,
-html[data-theme="newyear"] .ambient-fx {
-    display: none;
-}
-
-html[data-theme="christmas"] .platform,
-html[data-theme="newyear"] .platform {
-    position: relative;
-}
-
-html[data-theme="christmas"] .card,
-html[data-theme="newyear"] .card {
-    position: relative;
-    z-index: 1;
-}
-
-
-/* Christmas: the tree. One ornament per switch that is on. */
-.xm-tree {
-    position: absolute;
-    top: 14px;
-    left: 174px;
-    width: 32px;
-    height: 42px;
-    fill: var(--ghost-panel);
-    stroke: var(--ghost-muted);
-    stroke-width: 1.1;
-    stroke-linejoin: round;
-    pointer-events: none;
-}
-
-.xm-orn {
-    fill: var(--ghost-off);
-    stroke: none;
-    transition: fill 250ms var(--ease-out);
-}
-
-.xm-orn.is-lit {
-    fill: var(--ghost-soft-light);
-}
-
-.xm-orn:nth-of-type(even).is-lit {
-    fill: var(--ghost-text);
-}
-
-.xm-star {
-    fill: var(--ghost-soft-light);
-    stroke: none;
-    opacity: 0.25;
-    transform-box: fill-box;
-    transform-origin: center;
-    transition: opacity 300ms var(--ease-out);
-}
-
-html[data-complete="true"] .xm-star {
-    opacity: 1;
-    animation: star-pulse 2.6s ease-in-out infinite;
-}
-
-@keyframes star-pulse {
-    50% {
-        transform: scale(1.18);
-    }
-}
-
-/* Christmas: snow settled on the top edge of each card */
-.xm-cap {
-    position: absolute;
-    z-index: 2;
-    top: 24px;
-    left: 12px;
-    width: 296px;
-    height: 9px;
-    fill: var(--ghost-text);
-    opacity: 0.85;
-    pointer-events: none;
-}
-
-/* Christmas: gifts tucked into the footer row */
-.xm-gifts {
-    position: absolute;
-    left: 90px;
-    bottom: 11px;
-    z-index: 2;
-    width: 44px;
-    height: 13px;
-    pointer-events: none;
-}
-
-.xm-gift-a {
-    fill: var(--ghost-soft);
-}
-
-.xm-gift-b {
-    fill: var(--ghost-soft-light);
-}
-
-.xm-gift-c {
-    fill: var(--ghost-text);
-    opacity: 0.85;
-}
-
-.xm-ribbon {
-    fill: var(--ghost-text);
-}
-
-.xm-ribbon--dark {
-    fill: var(--ghost-soft-deep);
-}
-
-.xm-ribbon--soft {
-    fill: var(--ghost-soft);
-}
-
-.xm-gift-star {
-    fill: var(--ghost-soft-light);
-}
-
-/* New Year: the countdown clock. Midnight when every switch is on. */
-.ny-clock {
-    position: absolute;
-    top: 16px;
-    left: 190px;
-    width: 28px;
-    height: 28px;
-    color: var(--ghost-muted);
-    pointer-events: none;
-}
-
-.ny-face {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.2;
-    opacity: 0.7;
-    transition:
-        stroke 450ms var(--ease-out),
-        opacity 450ms var(--ease-out);
-}
-
-.ny-ticks {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.2;
-    stroke-linecap: round;
-    opacity: 0.7;
-}
-
-.ny-hand {
-    fill: none;
-    stroke: var(--ghost-text);
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    transform-origin: 14px 14px;
-    transition:
-        transform 600ms var(--ease-out),
-        stroke 450ms var(--ease-out);
-}
-
-.ny-hand--h {
-    transform: rotate(calc((var(--on-ratio, 0) - 1) * 5deg));
-}
-
-.ny-hand--m {
-    transform: rotate(calc((var(--on-ratio, 0) - 1) * 60deg));
-}
-
-.ny-pin {
-    fill: var(--ghost-text);
-}
-
-html[data-complete="true"] .ny-face {
-    stroke: var(--ghost-soft-light);
-    opacity: 1;
-}
-
-html[data-complete="true"] .ny-hand {
-    stroke: var(--ghost-soft-light);
-}
-
-/* New Year: rare fireworks in the header */
-.ny-burst {
-    position: absolute;
-    width: 30px;
-    height: 30px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.4;
-    stroke-linecap: round;
-    opacity: 0;
-    pointer-events: none;
-    animation: ny-burst 44s ease-out infinite;
-}
-
-.ny-burst--a {
-    top: 6px;
-    left: 112px;
-    color: var(--ghost-soft-light);
-    animation-delay: 16s;
-}
-
-.ny-burst--b {
-    top: 4px;
-    left: 214px;
-    color: var(--ghost-text);
-    animation-delay: 38s;
-}
-
-@keyframes ny-burst {
-    0% {
-        opacity: 0;
-        transform: scale(0.3);
-    }
-    0.6% {
-        opacity: 1;
-    }
-    3%,
-    100% {
-        opacity: 0;
-        transform: scale(1.1);
-    }
-}
-
-/* New Year: glints catching the light on the cards */
-.ny-glint {
-    position: absolute;
-    z-index: 2;
-    width: 8px;
-    height: 8px;
-    fill: var(--ghost-soft-light);
-    opacity: 0;
-    pointer-events: none;
-    animation: ny-glint 11s ease-in-out infinite;
-}
-
-.ny-glint--a {
-    top: 26px;
-    left: 40px;
-    animation-delay: 2s;
-}
-
-.ny-glint--b {
-    top: 28px;
-    left: 270px;
-    animation-delay: 7s;
-}
-
-.ny-glint--c {
-    top: 26px;
-    left: 150px;
-    animation-delay: 4.5s;
-}
-
-.ny-glint--d {
-    top: 28px;
-    left: 296px;
-    animation-delay: 9s;
-}
-
-@keyframes ny-glint {
-    0%,
-    100% {
-        opacity: 0;
-        transform: scale(0.4) rotate(0deg);
-    }
-    5% {
-        opacity: 0.95;
-        transform: scale(1) rotate(45deg);
-    }
-    10% {
-        opacity: 0;
-        transform: scale(0.5) rotate(90deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html[data-complete="true"] .xm-star,
-    .ny-burst,
-    .ny-glint {
-        animation: none;
-    }
-
-    .ny-burst,
-    .ny-glint {
-        display: none !important;
-    }
-
-    .ny-hand,
-    .ny-face,
-    .xm-orn,
-    .xm-star {
-        transition-duration: 0.01ms;
-    }
-}
-
-/* ── Seasonal identity ────────────────────────────
-   Each season has one thesis built on the ghost: Christmas puts a Santa hat on
-   it under a pine garland and snowfall; New Year a party hat under bunting with
-   a big gold year and confetti; Valentine's makes it blush, hangs hearts, fills
-   a row of six as you hide more and gives it heart-eyes at all six. Flat
-   geometry only. Nothing adds popup height. Motion stops under
-   prefers-reduced-motion. */
-
-.xm-garland,
-.xm-hat,
-.ny-bunting,
-.ny-hat,
-.ny-glasses,
-.vl-bunting,
-.vl-hearts,
-.vl-face,
-.vl-envelope {
-    display: none;
-}
-
-html[data-theme="christmas"] .xm-garland,
-html[data-theme="christmas"] .xm-hat,
-html[data-theme="newyear"] .ny-bunting,
-html[data-theme="newyear"] .ny-hat,
-html[data-theme="newyear"] .ny-glasses,
-html[data-theme="valentine"] .vl-bunting,
-html[data-theme="valentine"] .vl-hearts,
-html[data-theme="valentine"] .vl-face,
-html[data-theme="valentine"] .vl-envelope {
-    display: block;
-}
-
-html[data-theme="christmas"] .ambient-fx,
-html[data-theme="newyear"] .ambient-fx,
-html[data-theme="valentine"] .ambient-fx {
-    display: none;
-}
-
-html[data-theme="valentine"] .platform {
-    position: relative;
-}
-
-html[data-theme="christmas"] .brand-link,
-html[data-theme="newyear"] .brand-link,
-html[data-theme="valentine"] .brand-link {
-    position: relative;
-}
-
-.popup-shell {
-    position: relative;
-}
-
-.xm-garland,
-.ny-bunting,
-.vl-bunting {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 320px;
-    height: 22px;
-    pointer-events: none;
-}
-
-/* Christmas: pine garland with berries and baubles */
-.xm-rope {
-    fill: none;
-    stroke: var(--ghost-pine);
-    stroke-width: 2.4;
-    stroke-linecap: round;
-}
-
-.xm-needles {
-    fill: none;
-    stroke: var(--ghost-pine);
-    stroke-width: 1.3;
-    stroke-linecap: round;
-}
-
-.xm-berries circle {
-    fill: var(--ghost-soft);
-}
-
-.xm-baubles circle {
-    fill: var(--ghost-gold);
-}
-
-.xm-baubles circle:nth-of-type(even) {
-    fill: var(--ghost-soft-light);
-}
-
-.xm-baubles path {
-    fill: none;
-    stroke: var(--ghost-muted);
-    stroke-width: 0.8;
-}
-
-.xm-hat {
-    position: absolute;
-    top: -13px;
-    left: -4px;
-    width: 34px;
-    height: 24px;
-    pointer-events: none;
-}
-
-.xm-hat-body {
-    fill: var(--ghost-soft);
-}
-
-.xm-hat-fur {
-    fill: var(--ghost-text);
-}
-
-/* New Year: bunting, party hat, the year, glasses */
-.ny-string,
-.vl-string {
-    fill: none;
-    stroke: var(--ghost-muted);
-    stroke-width: 0.9;
-    opacity: 0.7;
-}
-
-.ny-flag--0 {
-    fill: var(--ghost-gold);
-}
-
-.ny-flag--1 {
-    fill: var(--ghost-silver);
-}
-
-.ny-flag--2 {
-    fill: var(--ny-rose);
-}
-
-.ny-flag--3 {
-    fill: var(--ny-sky);
-}
-
-.ny-hat {
-    position: absolute;
-    top: -13px;
-    left: -2px;
-    width: 34px;
-    height: 26px;
-    pointer-events: none;
-}
-
-.ny-hat-cone {
-    fill: var(--ghost-gold);
-}
-
-.ny-hat-stripe {
-    fill: none;
-    stroke: var(--ny-rose);
-    stroke-width: 2;
-    stroke-linecap: round;
-}
-
-.ny-hat-band {
-    fill: var(--ghost-soft-deep);
-}
-
-.ny-hat-pom {
-    fill: var(--ghost-text);
-}
-
-.ny-year {
-    position: absolute;
-    top: 19px;
-    left: 124px;
-    color: var(--ghost-gold);
-    font-size: 21px;
-    font-weight: 750;
-    line-height: 1;
-    letter-spacing: 0.03em;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
-}
-
-.ny-glasses {
-    position: absolute;
-    bottom: 11px;
-    left: 90px;
-    z-index: 2;
-    width: 44px;
-    height: 14px;
-    pointer-events: none;
-}
-
-.ny-glass {
-    fill: var(--ghost-silver);
-}
-
-.ny-glass-spark {
-    fill: none;
-    stroke: var(--ghost-gold);
-    stroke-width: 1;
-    stroke-linecap: round;
-}
-
-/* Valentine's: hearts, blush, a row of six that fills, heart-eyes at all six */
-.vl-b {
-    color: var(--ghost-soft);
-}
-
-.vl-b--1 {
-    color: var(--ghost-soft-light);
-}
-
-.vl-b--2 {
-    color: var(--ghost-soft-deep);
-}
-
-.vl-face {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 30px;
-    height: 30px;
-    pointer-events: none;
-}
-
-.vl-cheek {
-    fill: var(--ghost-soft);
-    opacity: 0.65;
-}
-
-.vl-eyes {
-    color: var(--ghost-soft);
-    opacity: 0;
-    transform-box: fill-box;
-    transform-origin: center;
-    transition: opacity 300ms var(--ease-out);
-}
-
-html[data-complete="true"] .vl-eyes {
-    opacity: 1;
-    animation: vl-beat 1.3s ease-in-out infinite;
-}
-
-.vl-hearts {
-    position: absolute;
-    top: 24px;
-    left: 126px;
-    width: 92px;
-    height: 12px;
-    pointer-events: none;
-}
-
-.vl-h {
-    color: var(--ghost-off);
-    transform-box: fill-box;
-    transform-origin: center;
-    transition: color 250ms var(--ease-out);
-}
-
-.vl-h.is-lit {
-    color: var(--ghost-soft);
-}
-
-html[data-complete="true"] .vl-h {
-    animation: vl-beat 1.3s ease-in-out infinite;
-}
-
-html[data-complete="true"] .vl-h:nth-of-type(2n) {
-    animation-delay: -0.35s;
-}
-
-@keyframes vl-beat {
-    0%,
-    60%,
-    100% {
-        transform: scale(1);
-    }
-    20% {
-        transform: scale(1.18);
-    }
-    40% {
-        transform: scale(0.96);
-    }
-}
-
-.vl-envelope {
-    position: absolute;
-    bottom: 11px;
-    left: 90px;
-    z-index: 2;
-    width: 44px;
-    height: 14px;
-    pointer-events: none;
-}
-
-.vl-env-body {
-    fill: var(--ghost-soft-light);
-}
-
-.vl-env-flap {
-    fill: none;
-    stroke: var(--ghost-soft-deep);
-    stroke-width: 1.1;
-    stroke-linejoin: round;
-}
-
-.vl-seal {
-    color: var(--ghost-soft-deep);
-}
-
-.vl-float {
-    color: var(--ghost-soft);
-    animation: vl-float 3.6s ease-in-out infinite;
-}
-
-.vl-float--b {
-    animation-delay: -1.4s;
-}
-
-@keyframes vl-float {
-    50% {
-        transform: translateY(-3px);
-    }
-}
-
-/* Counters light in the season's second colour */
-html[data-theme="christmas"] .count-glyph.is-lit {
-    color: var(--ghost-gold);
-}
-
-/* Ambient layer behind the UI: snow, confetti, rising hearts. It is built by
-   popup.js and only ever shows in the gaps, because the cards sit above it. */
-.season-layer {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.season-layer > * {
-    position: absolute;
-    left: var(--x);
-    opacity: 0;
-    animation-duration: var(--t);
-    animation-delay: var(--d);
-    animation-iteration-count: infinite;
-    animation-timing-function: linear;
-}
-
-html[data-theme="christmas"] .season-layer > * {
-    top: -10px;
-    width: var(--s);
-    height: var(--s);
-    border-radius: 50%;
-    background: var(--ghost-text);
-    animation-name: snow-fall;
-}
-
-html[data-theme="newyear"] .season-layer > * {
-    top: -10px;
-    width: var(--s);
-    height: calc(var(--s) * 0.55);
-    background: var(--ghost-gold);
-    animation-name: confetti-fall;
-}
-
-html[data-theme="newyear"] .season-layer > :nth-child(4n + 2) {
-    background: var(--ghost-silver);
-}
-
-html[data-theme="newyear"] .season-layer > :nth-child(4n + 3) {
-    background: var(--ny-rose);
-}
-
-html[data-theme="newyear"] .season-layer > :nth-child(4n) {
-    background: var(--ny-sky);
-}
-
-html[data-theme="valentine"] .season-layer > * {
-    bottom: -14px;
-    width: var(--s);
-    height: var(--s);
-    color: var(--ghost-soft);
-    animation-name: heart-rise;
-    animation-timing-function: ease-in;
-}
-
-html[data-theme="valentine"] .season-layer > :nth-child(3n) {
-    color: var(--ghost-soft-light);
-}
-
-@keyframes snow-fall {
-    0% {
-        opacity: 0;
-        transform: translate(0, -10px);
-    }
-    8% {
-        opacity: 0.4;
-    }
-    92% {
-        opacity: 0.28;
-    }
-    100% {
-        opacity: 0;
-        transform: translate(var(--drift), 460px);
-    }
-}
-
-@keyframes confetti-fall {
-    0% {
-        opacity: 0;
-        transform: translate(0, -10px) rotate(0deg);
-    }
-    8% {
-        opacity: 0.5;
-    }
-    92% {
-        opacity: 0.35;
-    }
-    100% {
-        opacity: 0;
-        transform: translate(var(--drift), 460px) rotate(var(--spin));
-    }
-}
-
-@keyframes heart-rise {
-    0% {
-        opacity: 0;
-        transform: translate(0, 0) scale(0.7);
-    }
-    12% {
-        opacity: 0.35;
-    }
-    85% {
-        opacity: 0.25;
-    }
-    100% {
-        opacity: 0;
-        transform: translate(var(--drift), -470px) scale(1);
-    }
-}
-
-/* Opening flourish: once per day, a short shower over the whole popup */
-.fl-piece {
-    position: absolute;
-    z-index: 80;
-    pointer-events: none;
-}
-
-.fl-snow {
-    border-radius: 50%;
-    background: var(--ghost-text);
-}
-
-.fl-conf--0 {
-    background: var(--ghost-gold);
-}
-
-.fl-conf--1 {
-    background: var(--ghost-silver);
-}
-
-.fl-conf--2 {
-    background: var(--ny-rose);
-}
-
-.fl-conf--3 {
-    background: var(--ny-sky);
-}
-
-.fl-gold {
-    color: var(--ghost-gold);
-}
-
-.fl-heart {
-    color: var(--ghost-soft);
-}
-
-.fl-heart--light {
-    color: var(--ghost-soft-light);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .season-layer,
-    .fl-piece {
-        display: none !important;
-    }
-
-    html[data-complete="true"] .vl-eyes,
-    html[data-complete="true"] .vl-h,
-    .vl-float {
-        animation: none;
-    }
-}
-
-/* Quiet pass: seasonal "on" chips are a soft tint with a light icon. */
-html[data-theme="christmas"] .row:has(input:checked) .feature-chip {
-    color: var(--ghost-gold);
-    background: color-mix(in srgb, var(--ghost-gold) 18%, transparent);
-}
-
-html[data-theme="valentine"] .row:has(input:checked) .feature-chip {
-    color: var(--ghost-soft-light);
-    background: color-mix(in srgb, var(--ghost-soft-light) 16%, transparent);
-}
-
-html[data-theme="newyear"] .row:has(input:checked) .feature-chip {
-    color: var(--ghost-soft-light);
-    background: color-mix(in srgb, var(--ghost-soft) 18%, transparent);
-}
-
-/* Softer decoration: bunting and garland a touch quieter, snow caps dimmer. */
-.xm-garland,
-.ny-bunting,
-.vl-bunting {
-    opacity: 0.85;
-}
-
-.xm-cap {
-    opacity: 0.55;
-}
-
-.vl-cheek {
-    opacity: 0.5;
-}
-
-.ny-year {
-    font-size: 19px;
-    font-weight: 700;
-}
-
-.xm-gifts,
-.ny-glasses,
-.vl-envelope {
-    opacity: 0.7;
 }

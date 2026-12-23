@@ -1,4 +1,7 @@
 {
+    "statusChecked": {
+        "message": "Verificado"
+    },
     "statusSummaryReview": {
         "message": "Revisar"
     },

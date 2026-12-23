@@ -405,7 +405,7 @@ async function testPausedPillAfterFeedFailureStaysPaused() {
     );
 }
 
-async function testCountsAndCelebrationWhilePaused() {
+async function testCountsWhilePaused() {
     const all = Object.fromEntries(SIX_KEYS.map((k) => [k, true]));
     const popup = createPopup({
         storage: { ghostifySettings: all, ghostifyPause: validPause() },
@@ -418,11 +418,6 @@ async function testCountsAndCelebrationWhilePaused() {
     for (const platform of popup.document.querySelectorAll(".platform")) {
         assert.strictEqual(platform.dataset.state, "paused");
     }
-    assert.strictEqual(
-        popup.document.documentElement.dataset.complete,
-        "false",
-        "paused is never complete",
-    );
 
     // The six switches keep their real values and stay editable.
     for (const input of popup.document.querySelectorAll(
@@ -432,21 +427,12 @@ async function testCountsAndCelebrationWhilePaused() {
         assert.strictEqual(input.disabled, false);
     }
 
-    let celebrated = 0;
-    popup.context.spawnParticles = () => {
-        celebrated += 1;
-    };
-    popup.document.documentElement.dataset.theme = "christmas";
-    popup.context.celebrate();
-    assert.strictEqual(celebrated, 0, "celebrate() is suppressed while paused");
-
     // Resume brings the real counts back.
     popup.$("pause-resume").click();
     await popup.flush();
     for (const count of popup.document.querySelectorAll(".platform-count")) {
         assert(!count.textContent.startsWith("Paused"));
     }
-    assert.strictEqual(popup.document.documentElement.dataset.complete, "true");
 }
 
 async function testPauseNeverTouchesSettings() {
@@ -507,7 +493,7 @@ async function testSixSwitchesWorkWhenPauseApisFail() {
     await testMissingOnChangedIsASilentNoOp();
     await testPausedPillIsNeverGreen();
     await testPausedPillAfterFeedFailureStaysPaused();
-    await testCountsAndCelebrationWhilePaused();
+    await testCountsWhilePaused();
     await testPauseNeverTouchesSettings();
     await testFailedWriteRevertsTheStrip();
     await testSixSwitchesWorkWhenPauseApisFail();

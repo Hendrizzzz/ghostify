@@ -342,200 +342,6 @@ function setupSoundToggle() {
     });
 }
 
-function pulseRow(input) {
-    const row = input.closest('.row');
-    if (!row) return;
-    row.classList.remove('is-pulsing');
-    void row.offsetWidth;
-    row.classList.add('is-pulsing');
-    setTimeout(() => row.classList.remove('is-pulsing'), 320);
-}
-
-// Per-theme particle sets for toggle/hover effects (symbols live in popup.html).
-const THEME_FX = {
-    halloween: ['fx-bat', 'fx-bat', 'fx-pumpkin', 'fx-ghost'],
-    christmas: ['fx-snow', 'fx-snow', 'fx-star'],
-    newyear: ['fx-spark', 'fx-spark', 'fx-ring'],
-    valentine: ['fx-heart', 'fx-heart', 'fx-spark']
-};
-
-const FX_COLORS = {
-    'fx-bat': 'var(--ghost-text)',
-    'fx-pumpkin': 'var(--ghost-soft)',
-    'fx-ghost': 'var(--ghost-text)',
-    'fx-snow': 'var(--ghost-text)',
-    'fx-star': 'var(--ghost-soft-light)',
-    'fx-spark': 'var(--ghost-soft-light)',
-    'fx-ring': 'var(--ghost-soft)',
-    'fx-heart': 'var(--ghost-soft)'
-};
-
-// Symbol used for the lit/unlit counter on each platform heading.
-const THEME_GLYPH = {
-    halloween: 'fx-pumpkin'
-};
-
-function getThemeFxSymbols(theme) {
-    return THEME_FX[theme] ? THEME_FX[theme].slice() : [];
-}
-
-function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-
-function spawnParticles(row, originSelector, count) {
-    try {
-        const symbols = getThemeFxSymbols(document.documentElement.dataset.theme);
-        if (!row || !symbols.length || prefersReducedMotion() || !row.animate) return;
-        if (row.querySelectorAll('.fx-particle').length > 14) return;
-
-        const origin = row.querySelector(originSelector) || row;
-        const rowRect = row.getBoundingClientRect();
-        const originRect = origin.getBoundingClientRect();
-        const x = originRect.left - rowRect.left + originRect.width / 2;
-        const y = originRect.top - rowRect.top + originRect.height / 2;
-
-        for (let i = 0; i < count; i++) {
-            const symbol = symbols[Math.floor(Math.random() * symbols.length)];
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-            use.setAttribute('href', '#' + symbol);
-            svg.appendChild(use);
-            svg.setAttribute('class', 'fx-particle');
-            svg.setAttribute('aria-hidden', 'true');
-            svg.style.left = x + 'px';
-            svg.style.top = y + 'px';
-            svg.style.color = FX_COLORS[symbol] || 'currentColor';
-            const size = 17 + Math.random() * 9;
-            svg.style.width = size + 'px';
-            svg.style.height = size + 'px';
-            row.appendChild(svg);
-
-            const dx = (Math.random() - 0.7) * 150;
-            const dy = -(34 + Math.random() * 44);
-            const turn = (Math.random() - 0.5) * 90;
-            const animation = svg.animate([
-                { transform: 'translate(-50%, -50%) scale(0.3) rotate(0deg)', opacity: 0 },
-                { opacity: 1, offset: 0.2 },
-                { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(1) rotate(' + turn + 'deg)', opacity: 0 }
-            ], { duration: 800 + Math.random() * 500, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', delay: i * 45 });
-            animation.onfinish = () => svg.remove();
-        }
-    } catch (e) {
-        // Effects are decoration only.
-    }
-}
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
-const SEASON_LAYER_COUNT = { christmas: 8, newyear: 8, valentine: 6 };
-const FLOURISH_STORAGE_KEY = 'ghostifyFlourishDay';
-
-function makeHeart(extraClass) {
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    const use = document.createElementNS(SVG_NS, 'use');
-    use.setAttribute('href', '#fx-heart');
-    svg.appendChild(use);
-    if (extraClass) svg.setAttribute('class', extraClass);
-    return svg;
-}
-
-// Snow, confetti or rising hearts drifting behind the UI. It only shows in the
-// gaps because the cards sit above it. Negative delays mean it is already
-// mid-air the moment the popup opens.
-function buildSeasonLayer(theme) {
-    const count = SEASON_LAYER_COUNT[theme];
-    const shell = document.querySelector('.popup-shell');
-    if (!count || !shell || prefersReducedMotion()) return;
-    const layer = document.createElement('div');
-    layer.className = 'season-layer';
-    layer.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < count; i++) {
-        const piece = theme === 'valentine' ? makeHeart() : document.createElement('span');
-        const size = theme === 'newyear' ? 5 + Math.random() * 4 : theme === 'valentine' ? 9 + Math.random() * 9 : 2.5 + Math.random() * 3;
-        piece.style.setProperty('--x', (3 + Math.random() * 94) + '%');
-        piece.style.setProperty('--s', size + 'px');
-        piece.style.setProperty('--t', (9 + Math.random() * 9) + 's');
-        piece.style.setProperty('--d', (-Math.random() * 18) + 's');
-        piece.style.setProperty('--drift', ((Math.random() - 0.5) * 50) + 'px');
-        piece.style.setProperty('--spin', (360 + Math.random() * 540) + 'deg');
-        layer.appendChild(piece);
-    }
-    shell.insertBefore(layer, shell.firstChild);
-}
-
-// The first time the popup opens each day: a short shower over the whole popup
-// (snow and stars, confetti, or rising hearts). After that the popup stays calm.
-// ?flourish=always forces it for previews.
-function seasonFlourish(theme) {
-    if (!SEASON_LAYER_COUNT[theme] || prefersReducedMotion()) return;
-    const forced = new URLSearchParams(window.location.search).get('flourish') === 'always';
-    if (forced) {
-        runFlourish(theme);
-        return;
-    }
-    const now = new Date();
-    const today = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
-    chrome.storage.local.get([FLOURISH_STORAGE_KEY], (result) => {
-        if (result[FLOURISH_STORAGE_KEY] === today) return;
-        chrome.storage.local.set({ [FLOURISH_STORAGE_KEY]: today });
-        runFlourish(theme);
-    });
-}
-
-function runFlourish(theme) {
-    try {
-        const shell = document.querySelector('.popup-shell');
-        if (!shell || !shell.animate) return;
-        const height = shell.offsetHeight || 420;
-        const total = theme === 'newyear' ? 28 : theme === 'christmas' ? 20 : 14;
-        for (let i = 0; i < total; i++) {
-            let piece;
-            if (theme === 'valentine') {
-                piece = makeHeart('fl-piece ' + (i % 3 === 0 ? 'fl-heart--light' : 'fl-heart'));
-            } else if (theme === 'christmas' && i % 5 === 0) {
-                piece = makeHeart('fl-piece fl-gold');
-                piece.firstChild.setAttribute('href', '#fx-star');
-            } else {
-                piece = document.createElement('span');
-                piece.className = theme === 'newyear' ? 'fl-piece fl-conf--' + (i % 4) : 'fl-piece fl-snow';
-            }
-            const size = theme === 'newyear' ? 6 + Math.random() * 5 : theme === 'valentine' ? 11 + Math.random() * 10 : 3 + Math.random() * 4;
-            piece.style.left = (2 + Math.random() * 96) + '%';
-            piece.style.width = size + 'px';
-            piece.style.height = (theme === 'newyear' ? size * 0.55 : size) + 'px';
-            piece.style.opacity = '0';
-            const rising = theme === 'valentine';
-            if (rising) piece.style.bottom = '-16px';
-            else piece.style.top = '-14px';
-            const drift = (Math.random() - 0.5) * 70;
-            const travel = (rising ? -1 : 1) * (height + 30);
-            const spin = rising ? 0 : 200 + Math.random() * 520;
-            shell.appendChild(piece);
-            const animation = piece.animate([
-                { opacity: 0, transform: 'translate(0, 0) rotate(0deg)' },
-                { opacity: 1, offset: 0.12 },
-                { opacity: 1, offset: 0.8 },
-                { opacity: 0, transform: 'translate(' + drift + 'px, ' + travel + 'px) rotate(' + spin + 'deg)' }
-            ], { duration: 1700 + Math.random() * 1300, delay: Math.random() * 800, easing: 'cubic-bezier(0.3, 0.55, 0.4, 1)', fill: 'both' });
-            animation.onfinish = () => piece.remove();
-        }
-    } catch (e) {
-        // Decoration only.
-    }
-}
-
-// All six switches on: Christmas lights the star, New Year strikes midnight.
-// While paused nothing is protected, so nothing celebrates.
-function celebrate() {
-    if (isPopupPaused()) return;
-    const theme = document.documentElement.dataset.theme;
-    const header = document.querySelector('.header');
-    if (!header) return;
-    if (theme === 'christmas') spawnParticles(header, '.xm-tree', 9);
-    if (theme === 'newyear') spawnParticles(header, '.ny-clock', 12);
-    if (theme === 'valentine') spawnParticles(header, '.vl-hearts', 10);
-}
-
 const SEASONAL_THEMES = ['halloween', 'christmas', 'newyear', 'valentine'];
 
 // Date windows are local time and inclusive; each season starts two days early
@@ -560,18 +366,6 @@ function applyTheme(forced) {
             : getSeasonalTheme();
         if (theme !== 'default') {
             document.documentElement.dataset.theme = theme;
-            buildSeasonLayer(theme);
-            seasonFlourish(theme);
-            const year = document.querySelector('.ny-year');
-            if (year) {
-                const now = new Date();
-                year.textContent = String(now.getFullYear() + (now.getMonth() === 11 ? 1 : 0));
-            }
-            const symbols = getThemeFxSymbols(theme);
-            const ambientSymbol = theme === 'halloween' ? 'fx-bat' : symbols[symbols.length - 1];
-            document.querySelectorAll('.ambient-fx use').forEach(use => {
-                use.setAttribute('href', '#' + ambientSymbol);
-            });
         }
     } catch (e) {
         // Theming is cosmetic; fall back to the default look.
@@ -1142,6 +936,10 @@ function loadSettings() {
             }
         });
         settingsLoaded = true;
+        // The saved state appears at once; only later changes animate.
+        const ready = () => { document.documentElement.dataset.ready = 'true'; };
+        if (window.requestAnimationFrame) requestAnimationFrame(() => requestAnimationFrame(ready));
+        else ready();
         if (pauseLoaded) updatePlatformCounts();
     });
 }
@@ -1153,53 +951,14 @@ function updatePlatformCounts() {
         if (!countElement) return;
         const inputs = getPlatformInputs(platform);
         const active = inputs.filter(input => input.checked).length;
-        // While paused nothing is protected: no count, no lit glyphs, no "all".
-        const shown = paused ? 0 : active;
+        // While paused nothing is protected: no count, no "all".
         const label = paused
             ? t('pausedLabel', 'Paused')
             : t('countOn', '$1 of $2 on', [active, inputs.length]);
-        const changed = countElement.dataset.label && countElement.dataset.label !== label;
         countElement.dataset.label = label;
-        countElement.textContent = '';
-
-        const text = document.createElement('span');
-        text.className = 'count-text';
-        text.textContent = label;
-        countElement.appendChild(text);
-
-        const glyph = THEME_GLYPH[document.documentElement.dataset.theme];
-        if (glyph) {
-            const glyphs = document.createElement('span');
-            glyphs.className = 'count-glyphs';
-            glyphs.setAttribute('aria-hidden', 'true');
-            inputs.forEach((input, index) => {
-                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-                use.setAttribute('href', '#' + glyph);
-                svg.appendChild(use);
-                svg.setAttribute('class', 'count-glyph' + (index < shown ? ' is-lit' : ''));
-                glyphs.appendChild(svg);
-            });
-            countElement.appendChild(glyphs);
-        }
-        if (changed) {
-            countElement.classList.remove('is-updating');
-            void countElement.offsetWidth;
-            countElement.classList.add('is-updating');
-        }
+        countElement.textContent = label;
         countElement.dataset.state = paused ? 'paused' : active === 0 ? 'none' : active === inputs.length ? 'all' : 'some';
         platform.dataset.state = countElement.dataset.state;
-    });
-
-    const { enabled, total } = countEnabled();
-    const shownEnabled = paused ? 0 : enabled;
-    document.documentElement.style.setProperty('--on-ratio', String(total ? shownEnabled / total : 0));
-    document.documentElement.dataset.complete = !paused && total && enabled === total ? 'true' : 'false';
-    document.querySelectorAll('.xm-orn').forEach((ornament, index) => {
-        ornament.classList.toggle('is-lit', index < shownEnabled);
-    });
-    document.querySelectorAll('.vl-h').forEach((heart, index) => {
-        heart.classList.toggle('is-lit', index < shownEnabled);
     });
 }
 
@@ -1221,22 +980,10 @@ function attachEventListeners() {
         });
     });
 
-    document.querySelectorAll('.row').forEach(row => {
-        let lastHover = 0;
-        row.addEventListener('mouseenter', () => {
-            const now = Date.now();
-            if (now - lastHover < 900) return;
-            lastHover = now;
-            spawnParticles(row, '.feature-chip', 1);
-        });
-    });
-
     getSettingInputs().forEach(input => {
         input.addEventListener('change', () => {
             saveSettings();
             updatePlatformCounts();
-            pulseRow(input);
-            spawnParticles(input.closest('.row'), '.switch', input.checked ? 6 : 2);
             const { enabled, total } = countEnabled();
             const paused = isPopupPaused();
             playTone(input.checked ? 'on' : 'off', {
@@ -1245,7 +992,6 @@ function attachEventListeners() {
                 vanished: !paused && input.checked && enabled === total,
                 reappeared: !paused && !input.checked && enabled === total - 1
             });
-            if (input.checked && enabled === total) celebrate();
         });
     });
 }

@@ -33,6 +33,10 @@ grouped by version, with the most recent changes first.
 
 ### Changed
 
+- Redesigned the popup. All six switches now fit in one small table, with
+  Instagram in one column and Facebook and Messenger in the other.
+- The Christmas, New Year, Valentine's, and Halloween looks are now just a
+  change of colors. The falling snow, confetti, and other decorations are gone.
 - Ghostify now asks the browser for two more permissions, alarms and context
   menus. Browsers show no warning for them, and existing users stay enabled.
   Context menus add the toolbar pause menu. The free edition schedules no

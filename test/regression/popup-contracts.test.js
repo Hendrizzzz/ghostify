@@ -209,47 +209,40 @@ function testPopupSupportLinksUseGuidedIssueForms() {
         "Popup should keep compact public status proof in the header and remove the local Ghostify-loaded checker",
     );
     assert(
-        popupCss.includes(".brand-link:hover .header-icon") &&
-            popupCss.includes(".brand-link:focus-visible .header-icon") &&
+        popupCss.includes(".brand-link:hover h1") &&
+            popupCss.includes(".brand-link:focus-visible h1") &&
             !popupCss.includes(".brand-link:hover::before") &&
             !popupCss.includes("drop-shadow(") &&
             !popupCss.includes("text-shadow:"),
-        "Popup hover feedback should use motion and color without decorative glow shadows",
+        "Popup hover feedback should use color without decorative glow shadows",
     );
     assert(
         popupHtml.indexOf('href="https://facebook.com/"') <
             popupHtml.indexOf('href="https://messenger.com/"') &&
             popupHtml.includes('id="facebook-messenger-heading"') &&
             popupHtml.includes(
-                'class="platform-heading-link platform-heading-link--with-icon" href="https://instagram.com/"',
+                'class="platform-heading-link" href="https://instagram.com/"',
             ) &&
             popupHtml.includes(
-                'class="platform-heading-link platform-heading-link--with-icon" href="https://facebook.com/"',
+                'class="platform-heading-link" href="https://facebook.com/"',
             ) &&
             popupHtml.includes(
-                'class="platform-heading-link platform-heading-link--with-icon" href="https://messenger.com/"',
-            ) &&
-            popupHtml.includes('class="platform-logo-facebook"') &&
-            popupHtml.includes('class="platform-logo-knockout"') &&
-            !popupCss.includes(".platform-heading-link--with-icon:hover svg") &&
-            !popupCss.includes(
-                ".platform-heading-link--with-icon:focus-visible svg",
+                'class="platform-heading-link" href="https://messenger.com/"',
             ),
-        "Popup should present optically balanced linked platform identities without hover motion",
+        "Popup should link each platform name to its site, Facebook before Messenger",
     );
     assert(
-        ["feature-seen", "feature-typing", "feature-story"].every(
-            (iconId) =>
-                popupHtml.includes(`id="${iconId}"`) &&
-                popupHtml.includes(`href="#${iconId}"`),
-        ) &&
-            popupCss.includes(".row:hover .feature-icon") &&
-            !popupCss.includes(".seen-icon::before") &&
-            !popupCss.includes(".typing-icon::before") &&
-            !popupCss.includes(".story-icon::before"),
-        "Popup controls should use reusable SVG feature icons instead of CSS-drawn placeholders",
+        popupCss.includes(
+            '.header-verification:not([data-status="verified"]) .status-verb',
+        ) && headerHtml.includes('data-i18n="statusChecked">Checked</span>'),
+        "Popup should say Checked only beside a verified date",
     );
-
+    assert(
+        popupHtml.includes('<svg class="header-icon"') &&
+            (popupHtml.match(/class="row-label"/g) || []).length === 6 &&
+            popupCss.includes(".platform:not(.platform--named) .row-label"),
+        "Popup should show the logo above a single table of six named switches",
+    );
     for (const file of issueTemplateFiles) {
         assert(
             fs.existsSync(file),
@@ -684,8 +677,8 @@ function testPopupTranslationsAndNewControls() {
         popupHtml.indexOf('id="pause-card"') <
             popupHtml.indexOf('id="instagram-heading"') &&
             popupHtml.indexOf('id="pause-card"') >
-                popupHtml.indexOf('id="main-view"'),
-        "The pause strip sits at the top of the main view, above Instagram",
+                popupHtml.indexOf('<header class="header">'),
+        "The pause strip sits in the header, above Instagram",
     );
     // Removed UI stays removed: no options menu, no Let Seen row, no display
     // options, no timed pause buttons or countdown.

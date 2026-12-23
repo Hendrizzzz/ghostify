@@ -1,4 +1,7 @@
 {
+    "statusChecked": {
+        "message": "Dicek"
+    },
     "statusSummaryReview": {
         "message": "Tinjau"
     },
@@ -169,7 +172,7 @@
         "message": "Sampai kamu lanjutkan"
     },
     "pausedHint": {
-        "message": "Tidak ada yang disembunyikan"
+        "message": "Tak ada yang disembunyikan"
     },
     "pausedLabel": {
         "message": "Dijeda"

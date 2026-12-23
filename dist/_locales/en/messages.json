@@ -1,4 +1,8 @@
 {
+    "statusChecked": {
+        "message": "Checked",
+        "description": "Word before the date of the latest verification, as in: Checked Dec 21."
+    },
     "statusSummaryReview": {
         "message": "Review",
         "description": "Short word in the header pill when the public status needs review or cannot load."

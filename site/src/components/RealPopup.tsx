@@ -1,7 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import popupHtml from '../../../dist/popup.html?raw';
 import popupCss from '../../../dist/css/popup.css?raw';
-import mark from '../assets/mark.svg';
 import { STATUS_DATA } from '../app/statusData';
 
 /* The shipped extension popup, embedded 1:1: the same markup and stylesheet
@@ -42,7 +41,6 @@ function shellMarkup() {
   const main = popupHtml.match(/<main[\s\S]*<\/main>/)?.[0] ?? '';
   const pill = statusPill();
   return main
-    .replace('src="icons/icon32.png"', `src="${mark}"`)
     .replace('data-status="review"', `data-status="${pill.tone}"`)
     .replace('>Review</span>', `>${pill.label}</span>`)
     .replace(
@@ -61,10 +59,8 @@ function shellStyles() {
 /* Page-only emphasis for the row being explained. */
 const EMPHASIS = `
   :host { display: block; }
-  .header-icon { opacity: var(--icon-op, 1); }
   .popup-root { border-radius: 14px; overflow: hidden; }
-  .row { transition: background-color 260ms ease, box-shadow 260ms ease; }
-  .row.is-focus { background: rgba(170, 152, 238, 0.12); box-shadow: inset 2px 0 0 #aa98ee; }
+  .row.is-focus .track { outline: 2px solid var(--ghost-text); outline-offset: 3px; }
   .platform { transition: opacity 260ms ease; }
   .popup-root.is-dimmed .platform:not(.is-focus) { opacity: 0.38; }
 `;
@@ -73,7 +69,6 @@ export type RealPopupHandle = {
   setSwitches: (on: readonly boolean[]) => void;
   focusRow: (index: number) => void;
   focusGroup: (group: number) => void;
-  iconRect: () => DOMRect | null;
 };
 
 export const RealPopup = forwardRef<RealPopupHandle, { className?: string }>(function RealPopup(
@@ -109,9 +104,6 @@ export const RealPopup = forwardRef<RealPopupHandle, { className?: string }>(fun
             ?.closest('.row')
             ?.classList.toggle('is-focus', i === index);
         });
-      },
-      iconRect() {
-        return root.current?.querySelector('.header-icon')?.getBoundingClientRect() ?? null;
       },
       focusGroup(group) {
         const s = root.current;

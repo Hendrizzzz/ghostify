@@ -45,14 +45,6 @@ async function testRowsThatAreNotSwitchesAreNotCounted() {
         );
         assert.strictEqual(popup.$(id).closest(".platform"), null);
     }
-    assert.strictEqual(
-        popup.document.documentElement.style["--on-ratio"],
-        "0.5",
-    );
-    assert.strictEqual(
-        popup.document.documentElement.dataset.complete,
-        "false",
-    );
 
     // Pausing and resuming never move the counters.
     popup.$("pause-start").click();
@@ -75,18 +67,6 @@ async function testRowsThatAreNotSwitchesAreNotCounted() {
             .map((c) => c.dataset.label),
         ["2 of 3 on", "1 of 3 on"],
     );
-}
-
-async function testAllSixStillCompleteTheStory() {
-    const popup = createPopup();
-    await popup.open();
-    assert.strictEqual(popup.document.documentElement.dataset.complete, "true");
-    assert.strictEqual(
-        popup.document.querySelectorAll(".xm-orn").length,
-        6,
-        "six ornaments",
-    );
-    assert.strictEqual(popup.document.querySelectorAll(".vl-h").length, 6);
 }
 
 // ── Pro row ─────────────────────────────────────────────────────────────
@@ -123,7 +103,6 @@ async function testProRowOpensTheHub() {
 (async () => {
     await testProRowOpensTheHub();
     await testRowsThatAreNotSwitchesAreNotCounted();
-    await testAllSixStillCompleteTheStory();
     console.log("popup rows and counting tests passed");
 })().catch((error) => {
     console.error(error);

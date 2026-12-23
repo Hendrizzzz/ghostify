@@ -212,7 +212,7 @@ function testGlossary() {
             en: "Nothing is hidden",
             es: "Nada está oculto",
             pt_BR: "Nada está oculto",
-            id: "Tidak ada yang disembunyikan",
+            id: "Tak ada yang disembunyikan",
         },
     );
     assert.strictEqual(en.pauseUntilResume.message, "Until you resume");
@@ -470,7 +470,7 @@ async function testEachLocaleRendersItsOwnText() {
             );
         }
         assert.strictEqual(
-            popup.document.querySelector("#instagram-heading span").textContent,
+            popup.document.querySelector("#instagram-heading a").textContent,
             "Instagram",
         );
         assert.strictEqual(
