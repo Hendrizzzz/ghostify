@@ -9,7 +9,7 @@ section, and GitHub Releases should match the facts recorded here.
 The format follows the spirit of Keep a Changelog: human-written entries,
 grouped by version, with the most recent changes first.
 
-## [2.3.0] - 2026-11-30
+## [2.3.0] - 2026-12-24
 
 ### Added
 
