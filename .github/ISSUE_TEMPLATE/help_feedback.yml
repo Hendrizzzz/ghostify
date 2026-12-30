@@ -73,4 +73,4 @@ body:
         - No thanks
       default: 1
     validations:
-      required: true
+      required: false
