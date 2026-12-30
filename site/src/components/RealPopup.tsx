@@ -45,7 +45,7 @@ function shellMarkup() {
     .replace('>Review</span>', `>${pill.label}</span>`)
     .replace(
       '<span id="version-number"></span>',
-      `<span id="version-number">v${STATUS_DATA.productVersion}</span>`,
+      `<span id="version-number">v${STATUS_DATA.release.publishedVersion}</span>`,
     );
 }
 

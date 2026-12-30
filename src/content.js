@@ -6,7 +6,7 @@ import { normalizePackagedConfig } from "./runtime-config.js";
 import { PAUSE_STORAGE_KEY, isPaused } from "./core/pause.js";
 
 const FALLBACK_CONFIG = {
-    version: "2.3.0",
+    version: "2.3.1",
     killSwitch: [],
     patterns: {
         igTyping: [
