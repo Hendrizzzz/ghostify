@@ -1,83 +1,83 @@
 name: Help & feedback
 description: Report a bug, share an idea, ask a question, or send feedback.
-title: "[Help & feedback]: "
 labels: ["feedback"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping improve Ghostify. This guided form keeps the details clear without making you start from scratch.
-        Do not include private messages, credentials, or account-sensitive details in reports, screenshots, or recordings.
+        **Something not working?** Refresh the Facebook, Messenger, or Instagram tab first, then check the [status page](https://ghostify-extension.vercel.app/status) for known issues.
+
+        Still stuck, or here for something else? Write a short title above and fill in what you can. Short answers are fine.
+
+        This page is public. Do not include private messages, credentials, or account-sensitive details.
   - type: dropdown
     id: request-type
     attributes:
       label: What would you like to do?
       options:
-        - Report a bug
+        - Report a bug (something is not working)
         - Share an idea
-        - Share feedback
         - Ask a question
+        - Share feedback
     validations:
       required: true
   - type: dropdown
     id: platform
     attributes:
-      label: Platform
-      description: Pick the closest match.
+      label: Which site?
+      description: Check the address bar. Chats on facebook.com and messenger.com work differently.
       options:
-        - Not platform-specific
-        - Facebook
-        - Messenger
-        - Instagram
-        - Multiple platforms
+        - facebook.com (including its chats)
+        - messenger.com
+        - instagram.com
+        - More than one of these
+        - None of these or not sure
     validations:
       required: true
   - type: dropdown
     id: feature
     attributes:
-      label: Area
+      label: What is it about?
       description: Pick the closest match.
       options:
+        - Messages not sending or chats not loading
         - Hide Seen
         - Hide Typing
         - Hide Story Views
         - Message Requests
-        - Popup UI
+        - The Ghostify popup
         - Website or docs
         - Privacy or trust
-        - Other
+        - Something else or not sure
     validations:
       required: true
   - type: textarea
     id: details
     attributes:
-      label: Details
-      description: Tell us what happened, what you expected, your idea, or your question.
+      label: Tell us more
+      description: "For a bug: what did you do, what happened, and what did you expect? If it is about a chat, say whether it is a group chat or one-to-one."
       placeholder: "Example: On facebook.com, I clicked New message requests and it opened a blank chat page instead of the request list. I expected Ghostify to keep the real UI working while Seen stays blocked."
     validations:
       required: true
-  - type: textarea
-    id: steps-or-context
+  - type: input
+    id: browser-and-version
     attributes:
-      label: Steps or context
-      description: Optional, but useful for bugs. Numbered steps, screenshots, browser, and Ghostify version help a lot.
-      placeholder: |
-        1. Go to facebook.com
-        2. Open Messenger
-        3. Click ...
+      label: Browser and Ghostify version
+      description: Optional, but it helps us fix bugs faster. The version is at the bottom of the Ghostify popup.
+      placeholder: "Example: Chrome, v2.3.0"
     validations:
       required: false
   - type: textarea
     id: attachments
     attributes:
       label: Screenshots or screen recording links
-      description: Optional. Drag screenshots or a short video into the GitHub comment box after creating the issue, or paste a safe link here. Remove private messages, credentials, and account-sensitive details first.
+      description: Optional. Drag or paste a screenshot or short video into this box. Remove private messages, credentials, and account-sensitive details first.
     validations:
       required: false
   - type: markdown
     attributes:
       value: |
-        **Thank-you credit preview:** Helpful bugs, ideas, feedback, and questions can be credited in Ghostify release notes and on the website.
+        **Thank-you credit preview:** Helpful reports, ideas, and questions can be credited in Ghostify release notes and on the website.
   - type: dropdown
     id: public-thanks
     attributes:
@@ -86,5 +86,6 @@ body:
       options:
         - Yes, name and avatar
         - No thanks
+      default: 1
     validations:
       required: true

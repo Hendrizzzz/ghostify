@@ -290,6 +290,11 @@ function testPopupSupportLinksUseGuidedIssueForms() {
         "Popup direct Help & feedback form should guide users into bug, idea, feedback, or question paths",
     );
     assert(
+        !/^title:/m.test(directHelpForm) &&
+            directHelpForm.includes("id: browser-and-version"),
+        "Help & feedback form should ask for a real title and for the browser and Ghostify version",
+    );
+    assert(
         forms.every(
             (form) =>
                 form.includes("type: dropdown") &&

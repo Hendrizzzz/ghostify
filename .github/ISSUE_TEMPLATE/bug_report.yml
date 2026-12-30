@@ -78,7 +78,7 @@ body:
     id: attachments
     attributes:
       label: Screenshots or screen recording links
-      description: Optional. Drag screenshots or a short video into the GitHub comment box after creating the issue, or paste a safe link here. Remove private messages, credentials, and account-sensitive details first.
+      description: Optional. Drag or paste a screenshot or short video into this box. Remove private messages, credentials, and account-sensitive details first.
     validations:
       required: false
   - type: markdown
