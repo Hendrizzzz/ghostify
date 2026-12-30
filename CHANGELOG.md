@@ -9,6 +9,13 @@ section, and GitHub Releases should match the facts recorded here.
 The format follows the spirit of Keep a Changelog: human-written entries,
 grouped by version, with the most recent changes first.
 
+## [2.3.1] - Unreleased
+
+### Changed
+
+- Report on GitHub in the popup now fills in your browser and Ghostify version
+  for you. You can change or remove them before you post.
+
 ## [2.3.0] - 2026-12-24
 
 ### Added

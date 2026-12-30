@@ -96,7 +96,7 @@
 
   // src/content.js
   var FALLBACK_CONFIG = {
-    version: "2.3.0",
+    version: "2.3.1",
     killSwitch: [],
     patterns: {
       igTyping: [

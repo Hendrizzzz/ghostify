@@ -388,6 +388,7 @@ function startPopup() {
     loadSettings();
     attachEventListeners();
     configureStoreRatingLink();
+    runSafely(prefillReportLink);
     setupHelpMenu();
     setupSoundToggle();
     runSafely(setupPauseStrip);
@@ -555,6 +556,37 @@ function configureStoreRatingLink(userAgent = navigator.userAgent) {
     ratingLink.href = EDGE_ADDONS_LISTING_URL;
     ratingLink.setAttribute('aria-label', t('rateAriaEdge', 'Rate Ghostify on Microsoft Edge Add-ons'));
     ratingLink.dataset.tooltip = t('rateTooltipEdge', 'Enjoying Ghostify? Leave a quick rating on Microsoft Edge Add-ons.');
+}
+
+// ── Report link ──────────────────────────────────────────────────────────
+// "Chrome 140", or just the name when the version is unknown. Browsers that
+// present themselves as Chrome or Firefox get that name; the form box stays
+// editable, so the person can correct it.
+function getBrowserLabel(userAgent, isBrave) {
+    const ua = userAgent || '';
+    const known = [
+        ['Edge', /\bEdg(?:A|iOS)?\/(\d+)/],
+        ['Opera', /\bOPR\/(\d+)/],
+        ['Vivaldi', /\bVivaldi\/(\d+)/],
+        ['Firefox', /\bFirefox\/(\d+)/],
+        [isBrave ? 'Brave' : 'Chrome', /\bChrome\/(\d+)/]
+    ];
+    for (const [name, pattern] of known) {
+        const match = pattern.exec(ua);
+        if (match) return `${name} ${match[1]}${/\bAndroid\b/.test(ua) ? ' on Android' : ''}`;
+    }
+    return '';
+}
+
+// Fills the form's "Browser and Ghostify version" box, whose id in
+// .github/ISSUE_TEMPLATE/help_feedback.yml is the query key. Nothing is sent
+// until the person opens the link. Without this the plain link still works.
+function prefillReportLink() {
+    const link = document.getElementById('help-report');
+    if (!link) return;
+    const browser = getBrowserLabel(navigator.userAgent, Boolean(navigator.brave));
+    const details = [browser, `v${chrome.runtime.getManifest().version}`].filter(Boolean).join(', ');
+    link.setAttribute('href', `${link.getAttribute('href')}&browser-and-version=${encodeURIComponent(details)}`);
 }
 
 // ── Popovers ─────────────────────────────────────────────────────────────
