@@ -10,7 +10,7 @@ import {
 } from '../app/statusData';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
-import { GITHUB_URL } from '../lib/links';
+import { GITHUB_URL, SUPPORT_EMAIL } from '../lib/links';
 
 type Tone = 'ok' | 'review' | 'issue' | 'none';
 type HistoryEvent = (typeof STATUS_DATA.history)[number];
@@ -436,8 +436,11 @@ export default function Status({ base, view }: { base: string; view: 'current' |
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Report a problem
+                Get help or report a problem
               </a>
+              <p className="st-email">
+                No GitHub account? Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+              </p>
             </section>
           </>
         )}

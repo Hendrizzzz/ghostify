@@ -396,6 +396,18 @@
   text-decoration: none;
 }
 
+/* The address stays readable, so it can be copied without a mail app. */
+.st .st-email {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.st-email a {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
 .st-report:hover {
   border-color: rgba(244, 241, 234, 0.4);
 }

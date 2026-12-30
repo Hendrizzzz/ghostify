@@ -1,6 +1,8 @@
 # Support
 
-Thanks for using Ghostify. Here's how to get help:
+Thanks for using Ghostify. For anything at all, use the short
+[Help & feedback form](https://github.com/Hendrizzzz/Ghostify/issues/new?template=help_feedback.yml).
+No GitHub account? Email <hendrizzzz.dev@gmail.com>. Any language is fine.
 
 ## Something broke on Instagram / Messenger / Facebook?
 

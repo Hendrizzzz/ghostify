@@ -46,9 +46,10 @@ body:
     id: expected
     attributes:
       label: What did you expect?
+      description: Optional if it is clear from what happened.
       placeholder: "Example: Message requests should open without sending Seen."
     validations:
-      required: true
+      required: false
   - type: textarea
     id: steps
     attributes:
@@ -93,5 +94,6 @@ body:
       options:
         - Yes, name and avatar
         - No thanks
+      default: 1
     validations:
       required: true

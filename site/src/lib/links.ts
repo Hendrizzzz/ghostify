@@ -5,6 +5,7 @@ export const EDGE_STORE_URL =
 export const FIREFOX_STORE_URL =
   'https://addons.mozilla.org/en-US/firefox/addon/ghostify-privacy-controls/';
 export const GITHUB_URL = 'https://github.com/Hendrizzzz/Ghostify';
+export const SUPPORT_EMAIL = 'hendrizzzz.dev@gmail.com';
 
 export type Store = {
   key: 'chrome' | 'edge' | 'firefox';

@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Something not working?** Refresh the Facebook, Messenger, or Instagram tab first, then check the [status page](https://ghostify-extension.vercel.app/status) for known issues.
+        Add a short title, answer the three questions marked *, and send. Any language is fine.
 
-        Still stuck, or here for something else? Write a short title above and fill in what you can. Short answers are fine.
+        If something stopped working, refresh the page first and check the [status page](https://ghostify-extension.vercel.app/status) for known issues.
 
         This page is public. Do not include private messages, credentials, or account-sensitive details.
   - type: dropdown
@@ -18,52 +18,37 @@ body:
         - Report a bug (something is not working)
         - Share an idea
         - Ask a question
-        - Share feedback
+        - Share feedback or anything else
     validations:
       required: true
   - type: dropdown
     id: platform
     attributes:
-      label: Which site?
-      description: Check the address bar. Chats on facebook.com and messenger.com work differently.
+      label: Which site is it about?
       options:
         - facebook.com (including its chats)
         - messenger.com
         - instagram.com
         - More than one of these
-        - None of these or not sure
-    validations:
-      required: true
-  - type: dropdown
-    id: feature
-    attributes:
-      label: What is it about?
-      description: Pick the closest match.
-      options:
-        - Messages not sending or chats not loading
-        - Hide Seen
-        - Hide Typing
-        - Hide Story Views
-        - Message Requests
-        - The Ghostify popup
-        - Website or docs
-        - Privacy or trust
-        - Something else or not sure
+        - None of these, or not sure
     validations:
       required: true
   - type: textarea
     id: details
     attributes:
-      label: Tell us more
-      description: "For a bug: what did you do, what happened, and what did you expect? If it is about a chat, say whether it is a group chat or one-to-one."
-      placeholder: "Example: On facebook.com, I clicked New message requests and it opened a blank chat page instead of the request list. I expected Ghostify to keep the real UI working while Seen stays blocked."
+      label: Tell us about it
+      description: A sentence or two is enough. For a bug, say what you did and what happened. If it involves a chat, say whether it is a group or one-to-one.
+      placeholder: |
+        Bug: My messages stay on "Sending" in one group chat. It works when I turn off Hide Seen.
+        Idea: I would like a shortcut to pause Ghostify.
+        Question: Does Hide Seen also work in group chats?
     validations:
       required: true
   - type: input
     id: browser-and-version
     attributes:
       label: Browser and Ghostify version
-      description: Optional, but it helps us fix bugs faster. The version is at the bottom of the Ghostify popup.
+      description: Optional, and most useful for bugs. The version is at the bottom of the Ghostify popup.
       placeholder: "Example: Chrome, v2.3.0"
     validations:
       required: false
