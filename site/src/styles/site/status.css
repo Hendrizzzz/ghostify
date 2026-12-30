@@ -10,8 +10,9 @@
   gap: 14px;
 }
 
+/* The .st prefix here and below outranks the .site h1 and .site p resets. */
 .st-now h1,
-.st-title {
+.st .st-title {
   margin-top: 6px;
   font-size: clamp(34px, 4.6vw, 56px);
   letter-spacing: -0.04em;
@@ -23,12 +24,39 @@
   font-size: 18px;
 }
 
-.st-lede {
+.st .st-lede {
   margin-top: 14px;
 }
 
-.st-lede + .st-months {
-  margin-top: clamp(48px, 6vw, 72px);
+.st-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 32px 0 clamp(36px, 5vw, 56px);
+}
+
+.st-filters button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.st-filters button:hover {
+  border-color: rgba(244, 241, 234, 0.4);
+  color: var(--fg);
+}
+
+.st-filters button[aria-pressed='true'] {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
 }
 
 .st-back {
@@ -204,7 +232,7 @@
   outline-offset: 2px;
 }
 
-.st-day-detail {
+.st .st-day-detail {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -309,18 +337,42 @@
   font-weight: 600;
 }
 
-/* What kind of update it is, as a quiet word before its title. */
+/* Releases are the landmarks of the list: the version leads at heading size. */
+.st-version {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.st-release-note {
+  flex-basis: 100%;
+}
+
+.st-event.is-release time {
+  padding-top: 5px;
+}
+
+/* What kind of update it is. The color follows the kind, never the status. */
 .st-tag {
   color: var(--soft);
   font-size: 14px;
   font-weight: 600;
 }
 
-.st-event.is-issue .st-tag {
+.st-event.is-release .st-tag {
+  color: var(--violet);
+}
+
+.st-event.is-fix .st-tag {
+  color: var(--ok);
+}
+
+.st-event.is-incident .st-tag {
   color: var(--issue);
 }
 
-.st-event.is-review .st-tag {
+.st-event.is-investigation .st-tag {
   color: var(--review);
 }
 
