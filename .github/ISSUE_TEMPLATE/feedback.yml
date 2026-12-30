@@ -58,5 +58,6 @@ body:
       options:
         - Yes, name and avatar
         - No thanks
+      default: 1
     validations:
       required: true

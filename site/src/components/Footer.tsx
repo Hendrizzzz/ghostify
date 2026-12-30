@@ -1,6 +1,6 @@
 /* The mark as a vector, sharp on any screen. */
 import mark from '../assets/mark.svg';
-import { GITHUB_URL } from '../lib/links';
+import { GITHUB_URL, SUPPORT_EMAIL } from '../lib/links';
 
 /* `credits` sets the footer as the last lines of the landing's end credits. */
 export function Footer({
@@ -34,6 +34,7 @@ export function Footer({
         >
           Help
         </a>
+        <a href={`mailto:${SUPPORT_EMAIL}`}>Email</a>
       </nav>
       <p>{note}</p>
     </footer>

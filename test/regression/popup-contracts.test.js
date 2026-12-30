@@ -53,8 +53,7 @@ function testPopupSupportLinksUseGuidedIssueForms() {
         "Enjoying Ghostify? Leave a quick rating on the Chrome Web Store.";
     const thanksTooltip =
         "Helpful bug reports or ideas will be credited in release notes and on the website, with permission.";
-    const directHelpPlaceholder =
-        "Example: On facebook.com, I clicked New message requests and it opened a blank chat page instead of the request list. I expected Ghostify to keep the real UI working while Seen stays blocked.";
+    const directHelpExamples = ["Bug: ", "Idea: ", "Question: "];
     const issueTemplateFiles = [
         ".github/ISSUE_TEMPLATE/config.yml",
         ".github/ISSUE_TEMPLATE/bug_report.yml",
@@ -286,8 +285,15 @@ function testPopupSupportLinksUseGuidedIssueForms() {
             directHelpForm.includes("Share an idea") &&
             directHelpForm.includes("Share feedback") &&
             directHelpForm.includes("Ask a question") &&
-            directHelpForm.includes(`placeholder: "${directHelpPlaceholder}"`),
+            directHelpExamples.every((example) =>
+                directHelpForm.includes(example),
+            ),
         "Popup direct Help & feedback form should guide users into bug, idea, feedback, or question paths",
+    );
+    assert(
+        !/^title:/m.test(directHelpForm) &&
+            directHelpForm.includes("id: browser-and-version"),
+        "Help & feedback form should ask for a real title and for the browser and Ghostify version",
     );
     assert(
         forms.every(
@@ -306,7 +312,7 @@ function testPopupSupportLinksUseGuidedIssueForms() {
                     "Yes means we can credit your GitHub name and avatar in release notes and on the Ghostify website.",
                 ) &&
                 form.includes("- Yes, name and avatar") &&
-                form.includes("- No thanks") &&
+                /- No thanks\r?\n\s+default: 1\b/.test(form) &&
                 !form.includes("- GitHub username only"),
         ),
         "Guided issue forms should collect structured details and public-thanks consent with a clear two-option thank-you credit",

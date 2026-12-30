@@ -225,7 +225,7 @@ Ghostify/
 
 Found a bug, have an idea, want to share feedback, or need to ask a question?
 
-Use the guided form: [Help & feedback](https://github.com/Hendrizzzz/Ghostify/issues/new?template=help_feedback.yml)
+Use the guided form: [Help & feedback](https://github.com/Hendrizzzz/Ghostify/issues/new?template=help_feedback.yml). No GitHub account? Email <hendrizzzz.dev@gmail.com>.
 
 Screenshots or short screen recordings are welcome when they help explain the issue, but do not include private messages, credentials, or account-sensitive details. Helpful confirmed reports can be credited in Ghostify release notes and on the website, with permission.
 
