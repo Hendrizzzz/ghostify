@@ -44,6 +44,26 @@ const TAG: Record<string, string> = {
   fix: 'Fix',
 };
 
+/* Store releases open with the version, so it can lead the entry. */
+const RELEASE_TITLE = /^Ghostify (\d+(?:\.\d+)+) (?:is )?(.+)$/;
+
+/* A fix logged as "Ghostify x.y.z published" shipped a version, so it reads as a release. */
+const isRelease = (e: HistoryEvent) =>
+  e.eventType === 'release' || (e.eventType === 'fix' && RELEASE_TITLE.test(e.title));
+
+/* What happened sets the color of an entry. Its status that day does not. */
+const kind = (e: HistoryEvent) => (isRelease(e) ? 'release' : e.eventType);
+
+const FILTERS = [
+  { id: 'all', label: 'All', match: () => true },
+  { id: 'releases', label: 'Releases', match: isRelease },
+  {
+    id: 'problems',
+    label: 'Issues & fixes',
+    match: (e: HistoryEvent) => ['incident', 'investigation', 'fix'].includes(e.eventType),
+  },
+];
+
 const RANK: Record<Tone, number> = { issue: 3, review: 2, ok: 1, none: 0 };
 const worst = (tones: Tone[]) => tones.reduce<Tone>((w, t) => (RANK[t] > RANK[w] ? t : w), 'none');
 
@@ -182,6 +202,27 @@ function DayStrip() {
   );
 }
 
+function EventTitle({ event }: { event: HistoryEvent }) {
+  const tag = <span className="st-tag">{TAG[kind(event)] ?? 'Update'}</span>;
+  const release = isRelease(event) ? RELEASE_TITLE.exec(event.title) : null;
+  if (!release) {
+    return (
+      <p className="st-event-title">
+        {tag}
+        {event.title}
+      </p>
+    );
+  }
+  const [, version, rest] = release;
+  return (
+    <p className="st-event-title">
+      <strong className="st-version">{version}</strong>
+      {tag}
+      <span className="st-release-note">{rest[0].toUpperCase() + rest.slice(1)}</span>
+    </p>
+  );
+}
+
 function Events({
   events,
   compactChecks,
@@ -209,19 +250,16 @@ function Events({
             <Heading>{monthLabel(key)}</Heading>
             <ol>
               {rest.map((e, i) => (
-                <li key={`${e.date}-${i}`} className={`st-event is-${tone(e.publicStatus)}`}>
+                <li key={`${e.date}-${i}`} className={`st-event is-${kind(e)}`}>
                   <time dateTime={e.date}>{fmtDay(e.date, false)}</time>
                   <div>
-                    <p className="st-event-title">
-                      <span className="st-tag">{TAG[e.eventType] ?? 'Update'}</span>
-                      {e.title}
-                    </p>
+                    <EventTitle event={e} />
                     {e.eventType !== 'verification' && <p>{e.summary}</p>}
                   </div>
                 </li>
               ))}
               {compactChecks && checks.length > 0 && (
-                <li className="st-event is-ok is-checks">
+                <li className="st-event is-verification">
                   <time>
                     {checks.length === 1
                       ? fmtDay(checks[0].date, false)
@@ -251,6 +289,28 @@ function Events({
   );
 }
 
+function History() {
+  const [active, setActive] = useState('all');
+  const filter = FILTERS.find((f) => f.id === active) ?? FILTERS[0];
+  return (
+    <>
+      <div className="st-filters" role="group" aria-label="Filter history">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={f.id === filter.id}
+            onClick={() => setActive(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      <Events events={history.filter(filter.match)} compactChecks heading="h2" />
+    </>
+  );
+}
+
 export default function Status({ base, view }: { base: string; view: 'current' | 'history' }) {
   // A store version newer than the checked one is never shown as all clear.
   const overall = worst([
@@ -275,7 +335,7 @@ export default function Status({ base, view }: { base: string; view: 'current' |
             <p className="st-lede">
               Every check, release, issue, and fix since launch, newest first.
             </p>
-            <Events events={history} compactChecks heading="h2" />
+            <History />
           </>
         ) : (
           <>
