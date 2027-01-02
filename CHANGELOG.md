@@ -16,6 +16,13 @@ grouped by version, with the most recent changes first.
 - Report on GitHub in the popup now fills in your browser and Ghostify version
   for you. You can change or remove them before you post.
 
+### Fixed
+
+- Fixed Facebook posts being held back with Hide Typing enabled when their text
+  contained certain words, such as "composing" or "decomposing".
+- Fixed Instagram messages and comments being held back when their text
+  contained certain technical words, such as "mark_read".
+
 ## [2.3.0] - 2026-12-24
 
 ### Added
