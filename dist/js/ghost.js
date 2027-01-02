@@ -770,6 +770,7 @@
       "mark_story_seen",
       "update_seen_for_reel",
       "reel_seen",
+      "viewer_seen",
       "stories_update_seen",
       "mark_story_read"
     ]
@@ -2937,7 +2938,81 @@
       return null;
     }
   }
+  var AUTHORED_TEXT_KEYS = /* @__PURE__ */ new Set([
+    "text",
+    "message",
+    "itemtext",
+    "replytext",
+    "commenttext",
+    "sensitivestringvalue",
+    "caption",
+    "biography"
+  ]);
+  function parseJsonContainer(text) {
+    const trimmed = text.trim();
+    if (trimmed[0] !== "{" && trimmed[0] !== "[") return null;
+    try {
+      return JSON.parse(trimmed);
+    } catch (e) {
+      return null;
+    }
+  }
+  function redactAuthoredValue(value, key = "", depth = 0) {
+    if (depth > 12) return value;
+    if (typeof value === "string") {
+      const parsed = parseJsonContainer(value);
+      if (parsed) {
+        const redacted = redactAuthoredValue(parsed, "", depth + 1);
+        return redacted === parsed ? value : JSON.stringify(redacted);
+      }
+      const authored = AUTHORED_TEXT_KEYS.has(
+        normalizeMessengerPayloadKey(key)
+      );
+      return authored ? "" : value;
+    }
+    if (!value || typeof value !== "object") return value;
+    let changed = false;
+    const copy = Array.isArray(value) ? [] : {};
+    for (const childKey of Object.keys(value)) {
+      const child = value[childKey];
+      copy[childKey] = redactAuthoredValue(child, childKey, depth + 1);
+      changed = changed || copy[childKey] !== child;
+    }
+    return changed ? copy : value;
+  }
+  function redactAuthoredBody(data) {
+    try {
+      if (typeof data === "string" && parseJsonContainer(data)) {
+        const redacted = redactAuthoredValue(data);
+        return redacted === data ? null : redacted;
+      }
+      const isForm = typeof FormData !== "undefined" && data instanceof FormData;
+      const isParams = typeof URLSearchParams !== "undefined" && data instanceof URLSearchParams;
+      const isEncoded = typeof data === "string" && /^[\w.%[\]-]+=/.test(data);
+      if (!isForm && !isParams && !isEncoded) return null;
+      const source = isEncoded ? new URLSearchParams(data) : data;
+      const copy = isForm ? new FormData() : new URLSearchParams();
+      let changed = false;
+      for (const [key, value] of source.entries()) {
+        const redacted = redactAuthoredValue(value, key);
+        changed = changed || redacted !== value;
+        copy.append(key, redacted);
+      }
+      if (!changed) return null;
+      if (!isEncoded) return copy;
+      const text = copy.toString();
+      return text.length > data.length && text.length > DEFAULT_DECODE_LIMIT ? null : text;
+    } catch (e) {
+      return null;
+    }
+  }
   function classifyBlock(data, url = "", options = {}) {
+    const blockType = classifyRequest(data, url, options);
+    if (!blockType || !(isFacebookDotCom || isInstagram)) return blockType;
+    const redacted = redactAuthoredBody(data);
+    return redacted === null ? blockType : classifyRequest(redacted, url, options);
+  }
+  function classifyRequest(data, url = "", options = {}) {
     var _a;
     const urlString = String(url || "");
     const method = String(options.method || "").toUpperCase();

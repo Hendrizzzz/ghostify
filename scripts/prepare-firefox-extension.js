@@ -129,10 +129,10 @@ function createFirefoxManifest() {
         );
     }
 
-    return {
-        ...chromiumManifest,
-        ...overlay,
-    };
+    const manifest = { ...chromiumManifest, ...overlay };
+    // Firefox has its own minimum in browser_specific_settings.
+    delete manifest.minimum_chrome_version;
+    return manifest;
 }
 
 function prepareFirefoxExtension(outputDir = defaultOutputDir) {

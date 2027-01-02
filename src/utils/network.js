@@ -129,6 +129,7 @@ const DEFAULT_PATTERNS = {
         "mark_story_seen",
         "update_seen_for_reel",
         "reel_seen",
+        "viewer_seen",
         "stories_update_seen",
         "mark_story_read",
     ],
@@ -2932,7 +2933,106 @@ function classifyLargeTaskBatch(data, urlString, options) {
     }
 }
 
+// Fields whose string value is something the user wrote.
+const AUTHORED_TEXT_KEYS = new Set([
+    "text",
+    "message",
+    "itemtext",
+    "replytext",
+    "commenttext",
+    "sensitivestringvalue",
+    "caption",
+    "biography",
+]);
+
+function parseJsonContainer(text) {
+    const trimmed = text.trim();
+    if (trimmed[0] !== "{" && trimmed[0] !== "[") return null;
+    try {
+        return JSON.parse(trimmed);
+    } catch (e) {
+        return null;
+    }
+}
+
+// Returns a copy with the user's own words blanked, or the same value when
+// there are none. Nested JSON strings are searched, never blanked whole, so a
+// command inside one stays visible.
+function redactAuthoredValue(value, key = "", depth = 0) {
+    if (depth > 12) return value;
+    if (typeof value === "string") {
+        const parsed = parseJsonContainer(value);
+        if (parsed) {
+            const redacted = redactAuthoredValue(parsed, "", depth + 1);
+            return redacted === parsed ? value : JSON.stringify(redacted);
+        }
+        const authored = AUTHORED_TEXT_KEYS.has(
+            normalizeMessengerPayloadKey(key),
+        );
+        return authored ? "" : value;
+    }
+    if (!value || typeof value !== "object") return value;
+
+    let changed = false;
+    const copy = Array.isArray(value) ? [] : {};
+    for (const childKey of Object.keys(value)) {
+        const child = value[childKey];
+        copy[childKey] = redactAuthoredValue(child, childKey, depth + 1);
+        changed = changed || copy[childKey] !== child;
+    }
+    return changed ? copy : value;
+}
+
+// The request body without the user's own words, or null when nothing could be
+// removed. Used for classification only; it is never sent.
+function redactAuthoredBody(data) {
+    try {
+        if (typeof data === "string" && parseJsonContainer(data)) {
+            const redacted = redactAuthoredValue(data);
+            return redacted === data ? null : redacted;
+        }
+
+        const isForm =
+            typeof FormData !== "undefined" && data instanceof FormData;
+        const isParams =
+            typeof URLSearchParams !== "undefined" &&
+            data instanceof URLSearchParams;
+        const isEncoded =
+            typeof data === "string" && /^[\w.%[\]-]+=/.test(data);
+        if (!isForm && !isParams && !isEncoded) return null;
+
+        const source = isEncoded ? new URLSearchParams(data) : data;
+        const copy = isForm ? new FormData() : new URLSearchParams();
+        let changed = false;
+        for (const [key, value] of source.entries()) {
+            const redacted = redactAuthoredValue(value, key);
+            changed = changed || redacted !== value;
+            copy.append(key, redacted);
+        }
+        if (!changed) return null;
+        if (!isEncoded) return copy;
+        // Re-encoding must not push later fields past the decode limit.
+        const text = copy.toString();
+        return text.length > data.length && text.length > DEFAULT_DECODE_LIMIT
+            ? null
+            : text;
+    } catch (e) {
+        return null;
+    }
+}
+
+// A post, comment, or message can contain the same words as a privacy signal.
+// Hold a request only if it still looks like one without the user's own words.
 function classifyBlock(data, url = "", options = {}) {
+    const blockType = classifyRequest(data, url, options);
+    if (!blockType || !(isFacebookDotCom || isInstagram)) return blockType;
+    const redacted = redactAuthoredBody(data);
+    return redacted === null
+        ? blockType
+        : classifyRequest(redacted, url, options);
+}
+
+function classifyRequest(data, url = "", options = {}) {
     const urlString = String(url || "");
     const method = String(options.method || "").toUpperCase();
     if (isStaticAsset(urlString, method)) return null;
