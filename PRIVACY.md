@@ -1,6 +1,6 @@
 # Privacy Policy for Ghostify
 
-**Last Updated:** December 3, 2026
+**Last Updated:** January 2, 2027
 
 ## 1. Introduction
 Ghostify ("we," "our," or "the Extension") is a browser extension designed to enhance user privacy on social media platforms by preventing the transmission of "read receipts," "typing indicators," and "story view" telemetry. We are committed to protecting your personal information and your right to privacy.
@@ -93,7 +93,7 @@ The Extension uses configuration files bundled with the installed extension pack
 ## 4. Voluntary Feedback and Verification Reports
 The extension may link to GitHub issue forms for optional feedback, bug reports, and public verification reports. When you choose Report on GitHub in the popup, the link includes your browser name and version and your Ghostify version, so the form can fill them in. You can change or remove them before you post. Those pages open outside the extension runtime and are governed by GitHub's privacy practices. The popup also displays a copyable email address for feedback. Displaying or copying the address does not open a mail app or send a message. If you contact us separately by email, that message is governed by your email provider. Do not submit private messages, credentials, or account-sensitive details in feedback forms or emails.
 
-Popup sounds are optional and off by default. They are synthesized locally with Web Audio; no audio files are downloaded. The sound preference and the local date used to limit the seasonal opening animation to once per day are stored locally in your browser and are not transmitted to Ghostify.
+Popup sounds are optional and off by default. They are synthesized locally with Web Audio; no audio files are downloaded. The sound preference is stored locally in your browser and is not transmitted to Ghostify.
 
 The popup also keeps a small counter in your browser's `chrome.storage.local`: how many times it was opened, the date of the first open, and your answer to its one-time rating question. This is used only so the question appears once and never again after you answer. It stays on your device and is not transmitted to Ghostify.
 
