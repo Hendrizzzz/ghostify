@@ -15,6 +15,8 @@ grouped by version, with the most recent changes first.
 
 - Report on GitHub in the popup now fills in your browser and Ghostify version
   for you. You can change or remove them before you post.
+- Ghostify now needs Chrome 111 or newer, or a browser based on it. Older
+  versions could install Ghostify, but most of its protection did not work.
 
 ### Fixed
 
