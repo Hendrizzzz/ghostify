@@ -93,6 +93,7 @@ const FALLBACK_CONFIG = {
             "seenByViewer",
             "updateLastSeenAt",
             "updateLastReadWatermark",
+            "update_last_read_watermark",
             "sendReadReceipt",
             "LSSendReadReceipt",
             "readReceipt",

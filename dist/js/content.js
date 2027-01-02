@@ -183,6 +183,7 @@
         "seenByViewer",
         "updateLastSeenAt",
         "updateLastReadWatermark",
+        "update_last_read_watermark",
         "sendReadReceipt",
         "LSSendReadReceipt",
         "readReceipt",

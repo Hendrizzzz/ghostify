@@ -129,6 +129,7 @@ const DEFAULT_PATTERNS = {
         "mark_story_seen",
         "update_seen_for_reel",
         "reel_seen",
+        "viewer_seen",
         "stories_update_seen",
         "mark_story_read",
     ],
